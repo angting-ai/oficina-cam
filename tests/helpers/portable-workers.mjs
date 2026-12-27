@@ -5,8 +5,11 @@ import vm from 'node:vm';
 // Inspect the actual Blob parts in a built or exported file. Only evaluate
 // the URL declarations and their optional shared core, never app startup.
 export async function readPortableWorkers(file=new URL('../../portable-output/Oficina-CAM.html',import.meta.url),{fixtures=false}={}){
- const html=fs.readFileSync(file,'utf8'),script=html.match(/<script>([\s\S]*)<\/script>/)?.[1];
- assert.ok(script,'portable app script exists');
+ const html=fs.readFileSync(file,'utf8'),app=html.match(/<script>([\s\S]*)<\/script>/)?.[1];
+ const core=html.match(/<script id="cam-core">([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(app&&core,'portable app scripts exist');
+ // The page runs both scripts in one scope, the shared core first.
+ const script=core+'\n'+app;
  new vm.Script(script,{filename:'portable-app.js'});
  const declarations=[...script.matchAll(/^const (?:workerCore|workerURL|fixturesWorkerURL)=[^\n]+/gm)];
  assert.ok(declarations[0]?.index>0,'embedded worker declarations exist');
@@ -20,7 +23,7 @@ export async function readPortableWorkers(file=new URL('../../portable-output/Of
  }
  const code=declarations.map(match=>match[0]).join('\n');
  const {workerURL,fixturesWorkerURL}=vm.runInNewContext(code+'\n({workerURL,fixturesWorkerURL})',
-  {Blob,URL:{createObjectURL}},{contextCodeGeneration:{strings:false,wasm:false}});
+  {Blob,URL:{createObjectURL},document:{getElementById:id=>id==='cam-core'?{textContent:core}:null}},{contextCodeGeneration:{strings:false,wasm:false}});
  assert.notEqual(workerURL,fixturesWorkerURL,'calculation and fixtures use independent URLs');
  const calculation=blobs.get(workerURL),fixture=blobs.get(fixturesWorkerURL);
  assert.notEqual(calculation,fixture,'calculation and fixtures use independent Blobs');
@@ -28,5 +31,5 @@ export async function readPortableWorkers(file=new URL('../../portable-output/Of
   assert.ok(blob instanceof Blob && blob.size>0,'embedded worker Blob exists');
   assert.equal(blob.type,'text/javascript');
  }
- return {html,script,prefix,calculationSource:await calculation.text(),fixtureSource:fixtures?await fixture.text():undefined};
+ return {html,script,core,prefix,calculationSource:await calculation.text(),fixtureSource:fixtures?await fixture.text():undefined};
 }

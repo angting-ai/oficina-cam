@@ -1,11 +1,17 @@
-import {getLanguage,setLanguage,subscribeLanguage} from './i18n.js';
+import {getLanguage,changeLanguage,subscribeLanguage,translateText} from './i18n.js';
 import {appStorage} from '../desktop/desktop.js';
 import {shouldShowStartup,setStartupHidden} from '../ui/ui-preferences.js';
 const languageUIBound=new WeakSet();
 export function bindLanguageSelect(select){
  if(!select)return ()=>{};
  select.value=getLanguage();
- select.onchange=()=>setLanguage(select.value);
+ select.onchange=async()=>{
+  select.setCustomValidity?.('');
+  if(await changeLanguage(select.value))return;
+  select.value=getLanguage();
+  select.setCustomValidity(translateText('Não foi possível baixar este idioma. Confira a conexão e tente novamente.'));
+  select.reportValidity();
+ };
  return subscribeLanguage(language=>{select.value=language;});
 }
 export function initLanguageControls(doc=document,storage=appStorage()){

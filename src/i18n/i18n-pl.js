@@ -1,5 +1,6 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Nie udało się pobrać tego języka. Sprawdź połączenie i spróbuj ponownie.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Wskaż górę (●) lub spód (◆) półfabrykatu, aby ustawić XYZ. Aby ustawić tylko XY, wskaż wyróżnioną krawędź otworu.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Sprawdź środek i osie. Kliknij krawędź otworu, aby zatwierdzić XY i zachować odniesienie Z.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"Zero XY ustawiono w środku otworu. Odniesienie Z pozostało bez zmian. Przelicz ścieżki.",

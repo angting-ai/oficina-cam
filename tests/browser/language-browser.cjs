@@ -24,7 +24,7 @@ const labels={
   await page.addInitScript(()=>{delete window.showOpenFilePicker;delete window.showSaveFilePicker});
   await page.goto(pathToFileURL(path.resolve(process.argv[2],'Oficina-CAM.html')).href);
   await by('startup-language').waitFor();
-  assert.equal(await by('startup-language').inputValue(),'en','a new profile defaults to English regardless of browser locale');
+  assert.equal(await by('startup-language').inputValue(),'de','a new profile starts in the language of the browser');
   for(const id of ['startup-language','settings-language','app-language']){
    const values=await by(id).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
    assert.deepEqual(values.sort(),Object.keys(labels).sort());

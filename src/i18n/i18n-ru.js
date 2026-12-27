@@ -1,5 +1,6 @@
 // Russian UI strings, keyed by the same authored phrases as the other catalogs.
 export const I18N_RU = {
+ "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Не удалось загрузить этот язык. Проверьте соединение и повторите попытку.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Для XYZ выберите верх (●) или низ (◆) заготовки. Чтобы задать только XY, укажите подсвеченную кромку отверстия.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Проверьте центр и оси. Щёлкните по кромке отверстия, чтобы подтвердить XY и сохранить отсчёт Z.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"Ноль XY задан по центру отверстия. Отсчёт Z сохранён. Пересчитайте траектории.",

@@ -1,6 +1,7 @@
 // Complete authored UI phrases found by the independent interface coverage audit.
 // User names, file paths and numerical values are handled by the i18n runtime.
 export const I18N_EXTRA = {
+ "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":{"en":"Could not download this language. Check the connection and try again.","es":"No se pudo descargar este idioma. Compruebe la conexión e inténtelo de nuevo."},
  "Dados compactados do projeto inválidos.":{"en":"Invalid compressed project data.","es":"Datos comprimidos del proyecto no válidos."},
  "Vínculo CAD incompatível. Torne a configuração independente antes de trocar a origem.":{"en":"Incompatible CAD link. Make this setup independent before changing the source.","es":"Vínculo CAD incompatible. Haz que la configuración sea independiente antes de cambiar el origen."},
  "Configurações do projeto inválidas. Confira os nomes, os identificadores e a configuração ativa.":{"en":"Invalid project setups. Check the names, IDs and active setup.","es":"Configuraciones del proyecto no válidas. Comprueba los nombres, los identificadores y la configuración activa."},

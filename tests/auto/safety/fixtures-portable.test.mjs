@@ -22,9 +22,9 @@ let shared=0;
 while(shared<fixtureSource.length&&fixtureSource[shared]===calculationSource[shared])shared++;
 const core=fixtureSource.slice(0,fixtureSource.lastIndexOf('\n',shared-1)+1);
 assert.ok(core.length>0&&shared<Math.min(calculationSource.length,fixtureSource.length),'shared code and independent worker entry points');
-const encoded=JSON.stringify(core).slice(1,-1).replaceAll('</script','<\\/script');
-const first=script.indexOf(encoded);
-assert.ok(first>=0&&script.indexOf(encoded,first+encoded.length)===-1,'the portable app embeds the common worker code exactly once');
+const count=text=>html.split(text).length-1,line=core.split('\n').find(text=>text.startsWith('function generate('));
+assert.equal(count(core.trimEnd()),1,'the page and its workers share one copy of the common code');
+assert.ok(line&&count(JSON.stringify(line).slice(1,-1))===1,'no worker string repeats the common code');
 const nodes=new Map();
 function element(tag='div'){
  return {tagName:tag.toUpperCase(),children:[],dataset:{},attributes:{},hidden:false,disabled:false,textContent:'',

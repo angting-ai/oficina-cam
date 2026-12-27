@@ -65,6 +65,8 @@
  const timer=setTimeout(()=>showRetry(false),20000);
  function onError(event){
   if(event.target!==window && event.target?.tagName!=='SCRIPT')return;
+  // The interface opens in English when a separate language does not arrive.
+  if(event.target.dataset?.language!==undefined)return;
   if(document.querySelector('.settings-recovery-error')){dismiss();return;}
   showRetry(true);
  }

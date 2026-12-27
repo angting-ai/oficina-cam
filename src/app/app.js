@@ -136,7 +136,7 @@ import {machineHolderResultMatches} from '../machines/machine-tool.js';
 import {initMachineLibraryUI} from '../machines/machine-library-ui.js';
 import {readMachineLibrary} from '../machines/machine-library.js';
 import {createMCPApplication} from '../desktop/mcp-app.js';
-import {bindOperationName,initI18n,setDisplayWorkOffset,getLanguage,translateText,subscribeLanguage,setLanguage,selectedOperationsLabel} from '../i18n/i18n.js';
+import {bindOperationName,initI18n,setDisplayWorkOffset,getLanguage,translateText,subscribeLanguage,changeLanguage,selectedOperationsLabel} from '../i18n/i18n.js';
 import {createProgram,validateControllerProgram,validateMach4Tools,snapshotOperationResult,operationNames,toolSignature,requiresToolChange,usesMachiningDependencies,machiningPreviewInvalidated,withPreviousPlanarHeight,prepareMachiningContext,invalidateMachiningDependencies} from '../postprocessors/program.js';
 // Complete any interrupted library transaction before default migrations run.
 try{recoverAppSettingsImport(appStorage());}catch(error){
@@ -3465,7 +3465,7 @@ function refreshImportedAppSettings(data){
  if(typeof unitUI!=='undefined')unitUI?.preferences();
  if(data.posts)refreshCustomPosts(document,getPostProcessor(selectedPostProcessor),getLanguage());
  toolLibrary.refresh({reset:true});presetLibraryUI.refresh({sync:false,reset:true});materialPresetsUI.refresh();machineLibraryUI.refresh();toolReachUI.refresh();
- setLanguage(data.preferences.language,{persist:false});refreshLanguagePreferences();
+ void changeLanguage(data.preferences.language,{persist:false});refreshLanguagePreferences();
 }
 const settingsBackupUI=initAppSettingsUI({
  isBusy:()=>projectIOBusy||!!worker||!!cavityWorker||!!recalculationRun||rotationPending,

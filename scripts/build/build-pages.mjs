@@ -4,17 +4,18 @@ import { fileURLToPath } from 'node:url';
 import {copyCADAssets} from './build-cad.mjs';
 import {runtimeBytes} from './sources.mjs';
 import { spawnSync } from 'node:child_process';
+import {applyWebPolicy} from './web-policy.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const output = path.join(root, 'site');
-const build = spawnSync(process.execPath, ['scripts/build/portable.mjs', output, '--separate-cad', '--separate-opencv', '--separate-rotary', '--separate-cps'], {
+const build = spawnSync(process.execPath, ['scripts/build/portable.mjs', output, '--separate-cad', '--separate-opencv', '--separate-rotary', '--separate-cps', '--separate-languages', '--minify'], {
   cwd: root,
   stdio: 'inherit',
 });
 if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status || 1);
 const portable = path.join(output, 'Oficina-CAM.html');
-fs.copyFileSync(portable, path.join(output, 'index.html'));
+fs.writeFileSync(path.join(output, 'index.html'), applyWebPolicy(fs.readFileSync(portable, 'utf8')));
 fs.unlinkSync(portable);
 copyCADAssets(output);
 // Only the HTTPS edition ships the on-demand plugin manager. Desktop

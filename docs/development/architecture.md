@@ -39,10 +39,12 @@ Use native relative imports between source files. The [shared asset catalog](../
 1. Pick a unique runtime filename across `src/`, including capitalization. Keep static ESM imports on individual lines. The desktop and development adapters rewrite these imports to public URLs, and the portable builder removes them when composing the bundle.
 2. Do not add new behavior to `app.js`. Put it in a module of its area and pass the state it needs. Lint limits the file size. Lower the limit after each extraction.
 3. Reference Worker and HTML assets by public URL. Keep relative dynamic imports in the same directory as their target. Update the [portable builder](../../scripts/build/portable.mjs) when introducing a new module or worker, including any separate worker scope it needs.
-4. Keep rotary features behind the [rotary loader](../../src/cam/rotary/rotary-loader.js). Update its asset list for new lazy modules. The web build splits CAD, OpenCV and rotary code. The portable HTML embeds their payloads for offline use.
+4. Keep rotary features behind the [rotary loader](../../src/cam/rotary/rotary-loader.js). Update its asset list for new lazy modules. The web build splits CAD, OpenCV, rotary code and six of the nine [languages](../../scripts/build/languages.mjs). The portable HTML embeds everything for offline use.
 5. Run `npm run test:build`, the affected domain tests and the distribution checks in [CONTRIBUTING.md](../../CONTRIBUTING.md). The build test checks script locations, relative dependencies and public worker URLs.
 
-Dynamic paths also include the desktop adapter's import of `./mcp-model-input.js` and that host's import of `./mcp-xyz.js`. The portable calculation and fixture workers share immutable script bytes in a Blob. Each has its own URL, message handler, Wasm memory and cancellation lifecycle.
+Dynamic paths also include the desktop adapter's import of `./mcp-model-input.js` and that host's import of `./mcp-xyz.js`. The page and its calculation and fixture workers run one copy of the CAM core. The builder writes it to the `cam-core` script and the workers read it from there. Each worker has its own URL, message handler, Wasm memory and cancellation lifecycle.
+
+The web page is [minified](../../scripts/build/minify.mjs) without renaming, so names in a stack trace match the source. Its [content policy](../../scripts/build/web-policy.mjs) allows inline scripts by hash. Add any new external address there and to the policy in `src-tauri/tauri.conf.json`.
 
 ## Build inputs and outputs
 

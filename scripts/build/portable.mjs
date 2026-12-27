@@ -1,11 +1,15 @@
 import {runtimeSource,runtimeBytes} from './sources.mjs';
 import {createPortableCADPayload} from './build-cad.mjs';
 import {ROTARY_ASSETS} from '../../src/cam/rotary/rotary-loader.js';
+import {minify} from './minify.mjs';
+import {separateLanguages} from './languages.mjs';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';import path from 'node:path';
 const appVersion=JSON.parse(fs.readFileSync('package.json','utf8')).version;
 if(!/^\d+\.\d+\.\d+$/.test(appVersion))throw Error('Versão inválida.');
 const out=process.argv[2];if(!out)throw Error('Passe o diretório de saída');fs.mkdirSync(out,{recursive:true});
+// The web page is downloaded on every release. The other editions stay readable.
+const compact=process.argv.includes('--minify')?minify:source=>source;
 // New feature modules retain their private scope in the standalone bundle.
 // Keeping helpers such as `words`, `text` and `epsilon` inside an IIFE avoids
 // changing runtime semantics when their imports are flattened below.
@@ -71,11 +75,12 @@ const workerCore=postProcessorsModule+'\n'+machineProfile+'\n'+machineMotion+'\n
 const previewModules=scopedModule('path-display.js')+'\n'+scopedModule('path-preview.js');
 const workerSuffix=previewModules+'\n'+runtimeSource('worker.js').replace(/^import[^\n]*\n/gm,'');
 const fixturesSuffix=runtimeSource('fixtures-worker.js').replace(/^import[^\n]*\n/gm,'');
-// Share only immutable script bytes. Each URL still starts a separate worker
-// with its own message handler, Wasm memory and cancellation lifecycle.
-const workerURLs=`const workerCore=new Blob([${JSON.stringify(workerCore+'\n')}]);
-const workerURL=URL.createObjectURL(new Blob([workerCore,${JSON.stringify(workerSuffix)}],{type:"text/javascript"}));
-const fixturesWorkerURL=URL.createObjectURL(new Blob([workerCore,${JSON.stringify(fixturesSuffix)}],{type:"text/javascript"}));`;
+// The page and its workers run the same core. Keep one copy in its own script
+// and let the workers read it. Each URL still starts a separate worker with
+// its own message handler, Wasm memory and cancellation lifecycle.
+const workerURLs=`const workerCore=new Blob([document.getElementById("cam-core").textContent]);
+const workerURL=URL.createObjectURL(new Blob([workerCore,${JSON.stringify('\n'+compact(workerSuffix))}],{type:"text/javascript"}));
+const fixturesWorkerURL=URL.createObjectURL(new Blob([workerCore,${JSON.stringify('\n'+compact(fixturesSuffix))}],{type:"text/javascript"}));`;
 let app=runtimeSource('app.js').replace(/^import[^\n]*\n/gm,'').replaceAll("new Worker('./worker.js',{type:'module'})",'new Worker(workerURL)');
 // Keep the optional implementation out of both the web entry and workerCore.
 // For file://, inert JSON can be decoded into local module URLs on demand.
@@ -101,7 +106,15 @@ const appSettingsModules=['app-settings.js','app-settings-ui.js'].map(name=>runt
 const stockRenderer=[scopedModule('stock-materials.js'),...['stock-renderer.js','model-renderer.js'].map(name=>runtimeSource(name).replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function'))].join('\n');
 const viewCube=runtimeSource('view-cube.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
 const projectModules=scopedModule('plugin-recipe.js')+'\n'+scopedModule('project-writer.js')+'\n'+scopedModule('model-identity.js')+'\n'+['project.js','project-files.js','project-persistence.js','project-regions.js','setup-update.js'].map(name=>runtimeSource(name).replace(/^import[^\n]*\n/gm,'').replaceAll('export async function','async function').replaceAll('export function','function').replaceAll('export const','const')).join('\n');
-const i18nModules=['i18n-ui.js','i18n-extra.js','i18n-help.js','i18n-gaps.js','i18n-europe.js','i18n-ru.js','i18n-tr.js','i18n-pl.js','dovetail.js','holes-ui.js','holes-errors.js','chamfer-i18n.js','screw-seat-i18n.js','drilling-cycles-i18n.js','tapping-i18n.js','pocket-order.js','leads-i18n.js','masso.js','estlcam-i18n.js','i18n.js','ui-preferences.js','language-ui.js'].map(name=>runtimeSource(name).replace(/^(?:import|export \{)[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const')).join('\n');
+const flatten=name=>runtimeSource(name).replace(/^(?:import|export \{)[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export async function','async function').replaceAll('export const','const');
+// The web page keeps three languages and downloads the others when needed.
+const languages=process.argv.includes('--separate-languages')?separateLanguages():null;
+if(languages)for(const [name,source] of Object.entries(languages.scripts))fs.writeFileSync(path.join(out,name),source);
+const languageCatalog=languages?'const I18N_CATALOG='+JSON.stringify(languages.catalog)+';'
+ :['i18n-ui.js','i18n-extra.js','i18n-help.js','i18n-gaps.js','i18n-europe.js','i18n-ru.js','i18n-tr.js','i18n-pl.js','dovetail.js','holes-ui.js','holes-errors.js','chamfer-i18n.js','screw-seat-i18n.js',
+  'drilling-cycles-i18n.js','tapping-i18n.js','pocket-order.js','leads-i18n.js','masso.js','estlcam-i18n.js','i18n-catalog.js'].map(flatten).join('\n');
+const languageLoader=languages?'<script id="language-loader">'+languages.loader.replaceAll('</script','<\\/script')+'</script>':'';
+const i18nModules=languageCatalog+'\n'+scopedModule('language-files.js')+'\n'+['i18n.js','ui-preferences.js','language-ui.js'].map(flatten).join('\n');
 const contextualHelp=['help-content.js','help.js'].map(name=>runtimeSource(name).replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const')).join('\n');
 const materialPresets=['material-presets.js','preset-library.js','material-presets-ui.js','preset-library-ui.js'].map(name=>runtimeSource(name).replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const')).join('\n');
 const brand=runtimeSource('brand.js').replaceAll('export function','function').replaceAll('export const','const');
@@ -115,14 +128,14 @@ const vectorCore=['raster-vector.js','raster-simplify.js','raster-centerline.js'
 // copy of the payload in the portable HTML.
 const vectorSessionModule=scopedModule('vector-session.js',[['new Blob([embedded.textContent]', 'new Blob(["const camBase64="+JSON.stringify(camBase64)+";\\n",embedded.textContent]']]);
 const vectorWorker=[dxfModule,scopedModule('drill-profile.js'),scopedModule('thread-mill.js'),scopedModule('form-profile.js'),scopedModule('tap-tool.js'),scopedModule('cutter.js'),scopedModule('cam-kernel.js'),scopedModule('vcarve-kernel.js'),scopedModule('vector-vcarve.js'),vectorCore,scopedModule('vector-fit.js'),scopedModule('vector-photo-trace.js'),scopedModule('vector-job.js'),runtimeSource('vector-worker.js').replace(/^import[^\n]*\n/gm,'')].join('\n');
-const vectorAsset='<script type="text/plain" id="vector-worker-source">'+vectorWorker.replace(/<\/script/gi,'<\\/script')+'</script>';
+const vectorAsset='<script type="text/plain" id="vector-worker-source">'+compact(vectorWorker).replace(/<\/script/gi,'<\\/script')+'</script>';
 const modelImportModules=vectorCore+'\n'+vectorSessionModule+'\n'+scopedModule('vector-project.js')+'\n'+scopedModule('vector-controls.js')+'\n'+scopedModule('vector-canvas.js')+'\n'+scopedModule('photo-local-contrast.js')+'\n'+scopedModule('raster-vector-ui.js')+'\n'+scopedModule('raster-image.js')+'\n'+scopedModule('heightmap.js')+'\n'+scopedModule('image-preview.js')+'\n'+scopedModule('relief-core.js')+'\n'+scopedModule('relief-recovery.js')+'\n'+scopedModule('relief-project.js')+'\n'+scopedModule('relief-png.js')+'\n'+scopedModule('relief-preview.js')+'\n'+scopedModule('relief-session.js')+'\n'+scopedModule('relief-editor.js')+'\n'+scopedModule('photo-wood.js')+'\n'+scopedModule('photo-view.js')+'\n'+scopedModule('photo-studio.js')+'\n'+scopedModule('heightmap-ui.js')+'\n'+scopedModule('obj-import.js')+'\n'+scopedModule('model-import.js')+'\n'+scopedModule('obj-import-ui.js');
 const stepProfileModule=scopedModule('step-profiles.js')+'\n'+scopedModule('origin-holes.js');
 const packingWorker=[scopedModule('cam-kernel.js'),scopedModule('assembly-kernel.js'),modelDimensions,scopedModule('assembly-clearance.js'),scopedModule('assembly.js'),scopedModule('assembly-packing.js'),runtimeSource('assembly-pack-worker.js').replace(/^import[^\n]*\n/gm,'')].join('\n');
 const packingUI=scopedModule('assembly-pack-ui.js',[["new Worker('./assembly-pack-worker.js',{type:'module'})","new Worker(packingWorkerURL)"]]);
 const assemblyModules=['assembly.js','assembly-view.js','assembly-i18n.js','assembly-simulation.js','assembly-packing.js','assembly-links.js','assembly-solidcraft.js','assembly-cam.js','assembly-cad.js','assembly-chamfer.js','assembly-targets.js','assembly-ui.js'].map(file=>scopedModule(file)).join('\n');
 const unitModules=['units.js','unit-fields.js','unit-display.js','unit-controls.js'].map(name=>scopedModule(name)).join('\n');
-const script=['configuration-work.js','configuration-stock.js','configuration-machining.js','setup-program.js'].map(name=>scopedModule(name)).join('\n')+'\n'+scopedModule('project-compression.js')+'\n'+scopedModule('configuration-model.js')+'\n'+scopedModule('configuration-cad-update.js')+'\n'+scopedModule('configuration-cad.js')+'\n'+scopedModule('configuration-import.js')+'\n'+scopedModule('project-configurations.js')+'\n'+scopedModule('configuration-tree.js')+'\n'+scopedModule('slot-tool-ui.js')+'\n'+scopedModule('dovetail-joint-ui.js')+'\n'+scopedModule('model-lines.js')+'\n'+scopedModule('profile-line-ui.js')+'\n'+scopedModule('dovetail-access.js')+'\n'+scopedModule('lead-ui.js')+'\n'+scopedModule('svg-curves.js')+'\n'+scopedModule('svg-import.js')+'\n'+scopedModule('vector-import-ui.js')+'\n'+scopedModule('dxf-ui.js')+'\n'+stepProfileModule+'\n'+modelImportModules+'\n'+desktop+'\n'+postProcessorsModule+'\n'+postProcessorUI+'\n'+contextualHelp+'\n'+i18nModules+'\n'+unitModules+'\n'+machineProfile+'\n'+machineMotion+'\n'+machineLibrary+'\n'+toolReachUI+'\n'+extras+'\n'+brand+'\n'+materialPresets+'\n'+curvedFaces+'\n'+projectModules+'\n'+stockRenderer+'\n'+viewCube+'\n'+feedPerToothModule+'\n'+library+'\n'+appSettingsModules+'\n'+workspace+'\n'+program+'\n'+adaptiveCorners+'\n'+engine+'\n'+scopedModule('adaptive-2d-cad.js')+'\n'+simulation+'\n'+timeEstimate+'\n'+pathDisplay+'\n'+fixturesViewModule+'\n'+fixturesUIModule+'\n'+fixtureManagerModule+'\n'+['simulation-stock-clearance.js','simulation-tool-view.js','simulation-safety.js','simulation-alerts.js'].map(name=>scopedModule(name)).join('\n')+'\n'+workerURLs+'\n'+driver+'\n'+assemblyModules+'\nconst packingWorkerURL=URL.createObjectURL(new Blob([\'const camBase64=\'+JSON.stringify(camBase64)+\';\\n\','+JSON.stringify(packingWorker)+'],{type:\'text/javascript\'}));\n'+packingUI+'\n'+app;
+const script=['configuration-work.js','configuration-stock.js','configuration-machining.js','setup-program.js'].map(name=>scopedModule(name)).join('\n')+'\n'+scopedModule('project-compression.js')+'\n'+scopedModule('configuration-model.js')+'\n'+scopedModule('configuration-cad-update.js')+'\n'+scopedModule('configuration-cad.js')+'\n'+scopedModule('configuration-import.js')+'\n'+scopedModule('project-configurations.js')+'\n'+scopedModule('configuration-tree.js')+'\n'+scopedModule('slot-tool-ui.js')+'\n'+scopedModule('dovetail-joint-ui.js')+'\n'+scopedModule('model-lines.js')+'\n'+scopedModule('profile-line-ui.js')+'\n'+scopedModule('dovetail-access.js')+'\n'+scopedModule('lead-ui.js')+'\n'+scopedModule('svg-curves.js')+'\n'+scopedModule('svg-import.js')+'\n'+scopedModule('vector-import-ui.js')+'\n'+scopedModule('dxf-ui.js')+'\n'+stepProfileModule+'\n'+modelImportModules+'\n'+desktop+'\n'+postProcessorUI+'\n'+contextualHelp+'\n'+i18nModules+'\n'+unitModules+'\n'+machineLibrary+'\n'+toolReachUI+'\n'+extras+'\n'+brand+'\n'+materialPresets+'\n'+curvedFaces+'\n'+projectModules+'\n'+stockRenderer+'\n'+viewCube+'\n'+feedPerToothModule+'\n'+library+'\n'+appSettingsModules+'\n'+workspace+'\n'+scopedModule('adaptive-2d-cad.js')+'\n'+timeEstimate+'\n'+pathDisplay+'\n'+fixturesViewModule+'\n'+fixturesUIModule+'\n'+fixtureManagerModule+'\n'+['simulation-stock-clearance.js','simulation-tool-view.js','simulation-safety.js','simulation-alerts.js'].map(name=>scopedModule(name)).join('\n')+'\n'+workerURLs+'\n'+driver+'\n'+assemblyModules+'\nconst packingWorkerURL=URL.createObjectURL(new Blob([\'const camBase64=\'+JSON.stringify(camBase64)+\';\\n\','+JSON.stringify(compact(packingWorker))+'],{type:\'text/javascript\'}));\n'+packingUI+'\n'+app;
 const css=runtimeSource('style.css').replace(/^@import[^\n]*\n/,'');
 function embeddedPhotoAssets(){
  const vendor='vendor/opencv-4.10.0/';
@@ -141,12 +154,14 @@ const boot=runtimeSource('boot.js');
 html=html.replace(bootTag,()=>'<script data-oficina-boot>'+boot.replace(/<\/script/gi,'<\\/script')+'</script>');
 for(const name of ['style.css','workspace.css','assembly.css','relief-editor.css','vector-studio.css','photo-studio.css','form-editor.css','fixtures.css','project-tabs.css','help.css','startup.css','desktop-updater.css','custom-editor.css']){
  const sheet=name==='style.css'?css:runtimeSource(name);
- html=html.replace('<link rel="stylesheet" href="'+name+'">',()=>'<style>'+sheet+'</style>');
+ html=html.replace('<link rel="stylesheet" href="'+name+'">',()=>'<style>'+compact(sheet,'css')+'</style>');
 }
 const separateCps=process.argv.includes('--separate-cps'),cpsBytes=runtimeBytes('cps-worker.js');
 if(separateCps)fs.writeFileSync(path.join(out,'cps-worker.js'),cpsBytes);
 const cpsPayload=separateCps?'':'<script type="text/plain" id="oficina-cps-worker">'+cpsBytes.toString('utf8').replace(/<\/script/gi,'<\\/script')+'</script>';
+const inline=source=>compact(source).replaceAll('</script','<\\/script');
 const notices='<script type="text/plain" id="oficina-cam-license">'+fs.readFileSync('LICENSE','utf8').replaceAll('</script','<\\/script')+'</script><script type="text/plain" id="spacemouse-sdk-license">'+runtimeSource('3dconnexion-LICENSE.txt').replaceAll('</script','<\\/script')+'</script>';
 html=html.replace(/<meta name="application-version" content="[^"]*">/,'<meta name="application-version" content="'+appVersion+'">')
- .replace(appTag,()=>photoAssets+vectorAsset+cpsPayload+notices+cadPayload+rotaryPayload+'<script>'+script.replaceAll('</script','<\\/script')+'</script>');
+ .replace(appTag,()=>photoAssets+vectorAsset+cpsPayload+notices+cadPayload+rotaryPayload
+  +languageLoader+'<script id="cam-core">'+inline(workerCore)+'</script><script>'+inline(script)+'</script>');
 fs.writeFileSync(path.join(out,'Oficina-CAM.html'),html);console.log('HTML portátil criado.');

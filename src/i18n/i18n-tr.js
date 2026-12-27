@@ -1,5 +1,6 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Bu dil indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"XYZ için kütüğün üstünü (●) veya altını (◆) seçin. Yalnızca XY için vurgulanan delik kenarını işaret edin.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Merkezi ve eksenleri kontrol edin. XY konumunu onaylamak ve Z referansını korumak için delik kenarına tıklayın.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"XY sıfırı delik merkezine ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",

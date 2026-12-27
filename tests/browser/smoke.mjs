@@ -14,6 +14,7 @@ for (const [script, ...args] of [
   ['development-browser'],
   ['boot-browser', app],
   ['manual-browser', site, evidence],
+  ['web-package-browser', site],
   ['language-browser', app],
   ['turkish-browser', app],
   ['origin-hole-browser', app],

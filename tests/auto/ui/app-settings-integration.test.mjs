@@ -33,7 +33,7 @@ importAppSettings(storage,serializeAppSettings(original));const h=dom(storage),n
 let toolApplications=0,machineApplications=0,presetApplications=0,materialRefreshes=0,reachRefreshes=0,languageUpdates=0,startupUpdates=0;
 const context={projectIOBusy:false,worker:null,cavityWorker:null,recalculationRun:null,rotationPending:false,appStorage:()=>storage,
  materialPresetsUI:{refresh(){materialRefreshes++;readPresetLibrary(storage);}},toolReachUI:{refresh(){reachRefreshes++;readToolLibrary(storage);}},
- setLanguage(language,options){assert.equal(language,'es');assert.equal(options.persist,false);languageUpdates++;},refreshLanguagePreferences(){startupUpdates++;},
+ async changeLanguage(language,options){assert.equal(language,'es');assert.equal(options.persist,false);languageUpdates++;},refreshLanguagePreferences(){startupUpdates++;},
  applyLibraryTool(){throw Error('settings import must not apply a library tool');},applyProjectMachine(){throw Error('settings import must not apply a library machine');},entries:project.entries,selectedMachine:project.machine
 };
 const externalBody=source.match(/onRefreshed:\(\)=>\{([^\n]*)\}/)?.[1];assert.ok(externalBody);
