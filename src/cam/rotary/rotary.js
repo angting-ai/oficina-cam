@@ -513,7 +513,7 @@ export function mountRotary(kit,host){
   if(s.busy||s.pendingRotation)refError('busy');
   if(session.guard.axis&&!machine.rotaryA)refError('disabled');
   const next=create(session.config,s.original,s.rotation,session.view.angle,machine);
-  for(const entry of s.entries)next.guard.angle((entry.parameters??entry.result?.p).rotaryAngle);
+  for(const entry of s.entries)next.guard.angle((entry.parameters??entry.result.p).rotaryAngle);
   next.prior=session.prior;
   return next;
  }

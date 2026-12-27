@@ -11,7 +11,7 @@ export function drawRotary(canvas,review,sim){
  const x=u=>54+414*(u/length+.5),y=a=>24+202*a/360;
  ctx.fillStyle='#627e91';ctx.fillRect(54,24,414,202);
  if(sim){
-  const {cells,nx,ny,nz,dx,dy,dz,x0,y0,z0}=sim.stock;
+  const {cells,nx,ny,dx,dy,dz,x0,y0,z0}=sim.stock;
   ctx.fillStyle='#103546';
   for(let j=0;j<101;j++){
    const a=(j+.5)*2*Math.PI/101,s=Math.sin(a),c=Math.cos(a);

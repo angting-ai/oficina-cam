@@ -4,7 +4,6 @@ import {operationContract,cutterFields,independentSetup,prepareRecipe} from './p
 // Neither the calculation nor its native projection is a
 // project operation. Keep the recipe separate from all calculated data.
 const prepared=new WeakMap(),accepted=new WeakMap();
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const grid=n=>Number.isFinite(n)&&Math.abs(Math.round(n*1000)-n*1000)<1e-8;
 const even=n=>grid(n)&&Math.round(n*1000)%2===0;
 const near=(a,b)=>Math.abs(a-b)<1e-8;

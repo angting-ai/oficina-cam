@@ -6,3 +6,12 @@
 - Preserve as verificações objetivas de segurança e os bloqueios de combinações incompatíveis. Reavalie as condições que mudarem. Não presuma autorização para a IA ou para plugins. Ao registrar a escolha de uma ferramenta, vincule-a à operação correspondente. Mantenha a revisão humana prevista antes da liberação do programa de usinagem.
 - Antes de propor um novo controle, demonstre por que a lógica interna e os controles atuais são insuficientes. Justifique sua necessidade e explique o impacto para o operador.
 - Preserve a compatibilidade com projetos existentes, a fluidez e os fluxos das versões desktop e web. Atualize os manuais e execute os testes pertinentes às mudanças, incluindo percursos, simulação e G-code quando aplicável.
+
+# Regras de código
+
+- Rode `npm run lint`, `npm run typecheck` e `npm test` completo antes de cada commit que altere `src/cam`, `src/assembly`, `src/simulation` ou `src/postprocessors`. Se algo falhar, não faça o commit.
+- Teste em peça única, montagem e 3+1 toda prova ou otimização nova aplicada ao resultado de `generate()`.
+- Não adicione funções nem variáveis globais a `src/app/app.js`. Crie um módulo com dependências explícitas e teste-o por `import`. O lint limita o tamanho do arquivo. Reduza esse limite a cada extração.
+- Não use `typeof nome!=='undefined'` para nomes declarados no mesmo módulo.
+- Em código novo, escreva uma instrução por linha, com até 140 caracteres, e comece o arquivo com `// @ts-check` sempre que possível.
+- Trabalhe em uma branch e abra um pull request. Integre somente com o CI aprovado.

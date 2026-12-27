@@ -205,7 +205,7 @@ function profilesFromRecords(records,translationMM,original,oriented,{detectLine
   seen.set(descriptor,profile);
   profiles.push(profile);
  }
- for(const [loopId,{type,params}] of records)if(type==='EDGE_LOOP'){
+ for(const [loopId,{type}] of records)if(type==='EDGE_LOOP'){
   try{
    addProfile(loopEdges(loopId).map(item=>edge(item.id,item.reverse)),[...(loopRoles.get(loopId)??[])].sort().join('+')||'unclassified',loopId);
   }catch{ /* Unsupported or non-planar loops remain unavailable for picking. */ }

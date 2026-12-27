@@ -332,7 +332,7 @@ ${textured?overhead?`
    if(stock.nx*stock.ny*96+fields.edges*256>112*1024*1024)throw Error('Superfície excede a memória disponível.');
    cache={stock,heights:stock.heights,signature,revision,tileSize,columns,rows,fields,workspace:{},snapshot:stock.heights.slice(),tiles:Array(columns*rows)};dirty=new Set(Array.from({length:columns*rows},(_,i)=>i));
   }else{
-   if(cache.revision===revision)return;dirty=new Set();const {nx,ny,heights}=stock,{snapshot,tileSize,columns}=cache;
+   if(cache.revision===revision)return;dirty=new Set();const {nx,heights}=stock,{snapshot,tileSize,columns}=cache;
    for(let k=0;k<heights.length;k++)if(snapshot[k]!==heights[k]||stock.voidChanges?.[k]>cache.revision){const value=heights[k];if(!Number.isFinite(value)||value<stock.bottom-1e-6)throw Error('Altura de simulação inválida.');snapshot[k]=value;cache.fields.maxHeight=Math.max(cache.fields.maxHeight,value);const i=k%nx,j=Math.floor(k/nx);
     for(let y=Math.max(0,Math.floor((j-3)/tileSize));y<=Math.min(cache.rows-1,Math.floor((j+3)/tileSize));y++)for(let x=Math.max(0,Math.floor((i-3)/tileSize));x<=Math.min(columns-1,Math.floor((i+3)/tileSize));x++)dirty.add(y*columns+x);
    }

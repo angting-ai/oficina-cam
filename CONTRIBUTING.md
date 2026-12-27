@@ -13,7 +13,7 @@ Open [the local development server](http://127.0.0.1:4173/). Reload after changi
 
 ## Find the right tests
 
-Run `npm test` for all self-contained Node regressions. To check one area while editing, use a command such as `npm run test:2d`, `npm run test:3d`, `npm run test:rotary`, `npm run test:simulation` or `npm run test:build`. Run `npm run` to list all groups.
+Run `npm run lint` and `npm run typecheck` first. Files that start with `// @ts-check` are checked against [the shared types](src/cam/types.d.ts). Then run `npm test` for all self-contained Node regressions. To check one area while editing, use a command such as `npm run test:2d`, `npm run test:3d`, `npm run test:rotary`, `npm run test:simulation` or `npm run test:build`. Run `npm run` to list all groups.
 
 Add a regression as `tests/auto/<domain>/<feature>.test.mjs`. Node discovers it automatically. Each file runs in its own process. Some tests prepare the desktop frontend, so avoid building desktop artifacts in the same checkout during the suite. If a new domain is needed, add its focused command to `package.json`.
 
@@ -47,6 +47,10 @@ If desktop help or the manual renderer changes, run `npm run desktop:prepare`, t
 Before qualifying a combined desktop, web and portable candidate, run the [integration checklist and rollback drill](docs/development/integration-checklist.md).
 
 After editing Rust code in `cam-core/`, rebuild the embedded WebAssembly with `npm run build:cam-core` before running `npm run test:kernel` and the affected operation tests. See the [CAM Core notes](cam-core/README.md) for the toolchain, parity checks and benchmark methodology.
+
+## Continuous integration
+
+[CI](.github/workflows/ci.yml) runs lint, types, the complete Node suite in four shards, the CAM Core tests and the packaged editions for every pull request and every push to `main`. Merge only when **CI complete** passes. The [nightly checks](.github/workflows/nightly.yml) add the browser scenarios and the native desktop tests on Linux. Workflows pin third-party actions by commit. Update the hash and its version comment together.
 
 ## Keep changes reproducible
 

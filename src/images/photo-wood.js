@@ -71,7 +71,7 @@ export function photoWoodView(doc){
  const ctx=tile.getContext('2d'),renderer=createStockRenderer({canvas:surface,overhead:true});
  let cache;
  function draw(target,frame,envelope,bounds,ratio,appearance){
-  const {box,w,h,l,t,scale}=bounds,{plan,tool,spacing,thickness}=frame;
+  const {box,h,l,t,scale}=bounds,{plan,tool,spacing,thickness}=frame;
   const {width:blankWidth,height:blankHeight}=plan;
   const xMin=Math.max(0,-l/scale),xMax=Math.min(blankWidth,(box.width-l)/scale);
   const yMin=Math.max(0,(t+h-box.height)/scale),yMax=Math.min(blankHeight,(t+h)/scale);

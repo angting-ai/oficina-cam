@@ -137,7 +137,7 @@ export function rasterVectorPanel(el,doc,tools,name,refresh,saved){
   key=reply=null;session.close();local.close();stopTrial();
  }
  function render(frame,result){
-  const {raster,output,view,width,height,crop}=frame;
+  const {raster,width,height,crop}=frame;
   const target=result?.target;
   const currentLabel=raster.width+' × '+raster.height+' px · '+outlineInfo(target);
   const originalLabel=outlineInfo(result?.original);

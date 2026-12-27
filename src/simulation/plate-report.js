@@ -83,7 +83,7 @@ export function checkedPlateProgram(entries){
  program.motionPost='mach3';
  // Bound the native lookahead allocation before asking for a timing table.
  let segments=0;
- for(const s of simulationMotionSegments(program))requireMotion(++segments<=maxSegments,'SIMULATION_LIMIT');
+ for(const _ of simulationMotionSegments(program))requireMotion(++segments<=maxSegments,'SIMULATION_LIMIT');
  return program;
 }
 

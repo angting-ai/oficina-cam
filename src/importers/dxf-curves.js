@@ -1,3 +1,4 @@
+// @ts-check
 // Exact curve definitions of a DXF are reduced to chords within a proven
 // distance. Every other CAM module only receives lines and circular arcs.
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);

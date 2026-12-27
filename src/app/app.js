@@ -841,6 +841,8 @@ function assertManualOutput(externalReview=false,setupIds){
  if(activeProjectTab()?.configurationBook?.assisted)
   throw Object.assign(Error('MCP · P01 · NC 🔒 · prepare_release'),{code:'NC_ACCESS_DENIED'});
 }
+// Browser qualification scripts read the program through this page function.
+// eslint-disable-next-line no-unused-vars
 function exportLines(r,options=postExportOptions()){
  assertManualOutput();
  return localOutputLines(r,{...options,machine:selectedMachine,workOffset:activeWorkOffset(),

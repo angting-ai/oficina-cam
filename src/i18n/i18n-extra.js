@@ -660,7 +660,6 @@ export const I18N_EXTRA = {
  "O STEP não apresentou superfícies compatíveis com o cálculo analítico. Contato calculado pela malha.":{"en":"The STEP contains no surfaces supported by analytic contact. Contact was calculated from the mesh.","es":"El STEP no contiene superficies compatibles con el contacto analítico. El contacto se calculó con la malla."},
  "Este arquivo IGES usa a malha importada para selecionar faces e calcular o contato.":{"en":"This IGES file uses the imported mesh for face selection and tool contact.","es":"Este archivo IGES usa la malla importada para seleccionar caras y calcular el contacto."},
  "Selecione uma ou mais faces CAD antes de calcular.":{"en":"Select one or more CAD faces before calculating.","es":"Seleccione una o más caras CAD antes de calcular."},
- "Seleção de faces CAD inválida.":{"en":"Invalid CAD face selection.","es":"Selección de caras CAD no válida."},
  "Fronteira CAD muito complexa. Selecione menos faces.":{"en":"The CAD boundary is too complex. Select fewer faces.","es":"El límite CAD es demasiado complejo. Seleccione menos caras."},
  "A projeção da face CAD está aberta ou é ambígua.":{"en":"The CAD face projection is open or ambiguous.","es":"La proyección de la cara CAD es abierta o ambigua."},
  "Furação":{"en": "Drilling", "es": "Taladrado"},

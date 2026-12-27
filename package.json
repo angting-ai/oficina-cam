@@ -2,6 +2,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 \"tests/auto/**/*.test.mjs\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --project jsconfig.json",
     "start": "node scripts/development/serve.mjs",
     "build": "node scripts/build/build-pages.mjs",
     "portable": "node scripts/build/portable.mjs portable-output",
@@ -44,7 +46,10 @@
   "private": true,
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "typescript": "7.1.2"
   },
   "license": "MIT",
   "dependencies": {

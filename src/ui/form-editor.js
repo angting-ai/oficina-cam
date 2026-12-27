@@ -169,7 +169,7 @@ export function openFormEditor({formProfile,tools=[],shankDiameter,trace=false,s
   state.points.forEach((p,i)=>{
    const row=document.createElement('div');row.className='fm-grid';
    row.innerHTML='<button></button><input type="number" min="0" step="any"><input type="number" min="0" step="any"><span></span>';
-   const [index,r,z,rad]=row.children;index.textContent=i+1;
+   const [index,r,z]=row.children;index.textContent=i+1;
    index.onclick=()=>{selected=i;selectRow();controls();draw();};
    for(const [input,key] of [[r,'r'],[z,'z']]){
     input.setAttribute('aria-label',key.toUpperCase()+' '+(i+1));

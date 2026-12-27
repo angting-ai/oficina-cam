@@ -153,7 +153,7 @@ export function mountCylinderTrace(kit,host){
   host.select([...byId.values()].filter(p=>p.parentId==null||!byId.has(p.parentId)).map(p=>p.id));
  }
  function activate(){
-  const {entries,model,machine,post,fixtures}=host.state();
+  const {entries,model,post,fixtures}=host.state();
   if(!host.engine.getPostProcessor(post).inverseTime||fixtures.length)throw Error(t('post'));
   if(!model.dxf||entries.some(e=>!wrapOf(e)))throw Error(t('mixed'));
   const stock=surface.stockFor(host.state());

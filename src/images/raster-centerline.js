@@ -169,7 +169,7 @@ function refineStrokes(strokes,mask,budget){
 
 export function skeletonizeInk(mask,spurMM=0,{adjusted=false}={}){
  if(!Number.isFinite(spurMM)||spurMM<0)throw Error('Confira o comprimento máximo das ramificações.');
- const {w,h,pitchX,pitchY}=mask,{bits,stride,directions,component}=thin(mask);
+ const {h,pitchX,pitchY}=mask,{bits,stride,directions,component}=thin(mask);
  const adjacent=new Map();
  for(let i=stride;i<bits.length-stride;i++){
   if(!bits[i])continue;

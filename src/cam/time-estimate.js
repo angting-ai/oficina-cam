@@ -45,7 +45,7 @@ function machineSequenceSummary(entries,machine,safe,motionPost){
   let cursor=0;
   for(let i=0;i<group.length;i++){
    let seconds=0;
-   for(const stage of stages[i])seconds+=summary.operationDurations[cursor++]??0;
+   for(const _ of stages[i])seconds+=summary.operationDurations[cursor++]??0;
    perOperation[group[i].index].duration=seconds;computed++;duration+=seconds;
   }
  }catch{/* Keep stale/invalid groups pending instead of displaying a false time. */}group=[];};

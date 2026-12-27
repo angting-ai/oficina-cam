@@ -82,7 +82,7 @@ export function vectorViewport(el,doc,onFocus,onCompare){
   const b=bounds(c),ratio=Math.min(2,doc.defaultView.devicePixelRatio||1);
   c.width=Math.round(b.box.width*ratio);c.height=Math.round(b.box.height*ratio);
   const ctx=c.getContext('2d');ctx.scale(ratio,ratio);
-  const {crop,bitmap,result,raster,inspect,tip,alternative}=frame;
+  const {crop,bitmap,result,inspect,tip,alternative}=frame;
   const target=c===right,photo=!target&&reference==='image'&&!alternative;
   const {mask,layers,shades}=result??{};
   const solid=fill&&!overlay&&frame.view==='edges';
