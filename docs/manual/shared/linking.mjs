@@ -38,7 +38,7 @@ export function linkingSections(language,chapters){
    note(['paralelo-3d','contorno-3d-z','crista-constante'].map(operationLink).join(' · '));
  return {
   operacoes:options,
-  'desbaste-2d':section('desbaste-2d',c.pockets,'links-pockets')+note(c.pocketAxis)+note(c.pocketOrder)+note(operationLink('adaptativo-2d')),
+  'desbaste-2d':section('desbaste-2d',c.pockets,'links-pockets')+note(c.pocketAxis)+note(c.pocketOrder)+note(c.levelTransfer)+note(operationLink('adaptativo-2d')),
   'adaptativo-2d':section('adaptativo-2d',c.adaptive,'links-adaptive'),
   'adaptativo-3d':section('adaptativo-3d',c.rough,'links-roughing')+heading('adaptativo-3d-ordem',ui('Ordem de usinagem'))+order,
   'gravacao-linha':section('gravacao-linha',c.trace,'links-trace')+note(c.slot),
