@@ -1,4 +1,4 @@
-import {setMeasureRenderer} from '../i18n/i18n.js';
+import {getLanguage,setMeasureRenderer} from '../i18n/i18n.js';
 import {getProjectUnit,formatMeasure,displayMeasure,measureSuffix,MM_PER_INCH} from './units.js';
 
 // All inputs, geometry and post-processors own their canonical values. This
@@ -23,6 +23,11 @@ export function reportMillimeters(value){
 }
 export function displayLength(value,digits=3){
  return getProjectUnit()==='in'?formatMeasure(value):value.toFixed(digits);
+}
+export function originPointLabel(center,unit){
+ const locale=getLanguage(),options={useGrouping:false,maximumFractionDigits:6};
+ const [x,y]=center.map(v=>displayMeasure(v,'length',unit).toLocaleString(locale,options));
+ return 'X '+x+' / Y '+y+' '+measureSuffix('length',unit);
 }
 export function drawingLength(value,locale){
  const digits=getProjectUnit()==='in'?5:3;
@@ -84,6 +89,7 @@ function inchText(text,el,skip,source){
  if(live&&live.text===source){
   if(!live.values.length)return text;
   if(id==='rotation-summary'||id==='stock-summary')return imperialText(text,live.values.values());
+  if(id==='zero-pick-message')return text.replace(/X [^·]+ (?:mm|мм)(?= ·)/u,originPointLabel(live.values,'in'));
   if(id==='sim-volume')return text.replace(/[\d.,]+\s*(?:cm|см)³/u,formatMeasure(live.values[0],'volume')+' in³');
   const values=live.values.map(n=>formatMeasure(n));
   return id==='sim-position'?values.map((v,i)=>'XYZ'[i]+' '+v).join('   '):values.join(' × ');

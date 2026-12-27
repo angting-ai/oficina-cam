@@ -1,3 +1,4 @@
+import {assertOriginReady,assertOriginOutput} from '../geometry/origin-geometry.js';
 import {createProgram,toolSignature,usesPreviousStock,usesPreviousPlanarHeight} from '../postprocessors/program.js';
 import {analyzeFixtureCollisions,assertFixtureClearance} from '../safety/fixtures.js';
 import {fixtureResultMatches} from '../safety/fixture-manager.js';
@@ -258,10 +259,12 @@ export function setupOutputJobs(book,live,ids,postProcessor,machine){
  for(const item of book.items){
   if(!selection.has(item.id))continue;
   const row=setupData(book,item,live),{document,entries}=row;
+  assertOriginReady(document.setup);
   if(document.postProcessor!==postProcessor||machineIdentity(document.machine)!==identity)fail('sameMachine',row);
   if(!setupWorkOffsets(postProcessor).includes(row.workOffset??'G54'))fail('incompatibleOffset',row);
   const chosen=entries?.filter(entry=>entry.selected!==false);
   if(!chosen?.length||document.draft?.editingDirty)fail('stockRecalculate',row);
+  assertOriginOutput(document,chosen.map(e=>e.result));
   if(row.stockFrom&&!included.has(row.stockFrom))fail('stockMissing',row);
   const history=setupHistory(book,live,item);
   for(const entry of chosen){

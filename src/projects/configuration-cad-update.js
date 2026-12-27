@@ -1,3 +1,4 @@
+import {reviewOrigin} from '../geometry/origin-geometry.js';
 import {profileLineSources} from '../ui/profile-line-ui.js';
 import {reversibleProfileLine} from '../cam/2d/profile-lines.js';
 import {stepParallelFacesForModel,stepPocketFloorsForModel,stepPocketFloorAt,stepHolesForModel,stepProfilesForModel,matchSTEPProfile} from '../importers/step-profiles.js';
@@ -9,7 +10,7 @@ import {leadPositionRefs} from '../cam/leads/options.js';
 import {isCADFaceAvailable} from '../geometry/selection-geometry.js';
 import {rotateModel} from '../cam/engine.js';
 import {assemblyWarnings,replaceAssemblySource} from '../assembly/assembly.js';
-import {updateAssemblyParameters} from '../assembly/assembly-cam.js';
+import {assemblyCamModel,updateAssemblyParameters} from '../assembly/assembly-cam.js';
 import {checkAssemblyBudget} from './project.js';
 
 // The active workspace and a linked, inactive setup must apply the exact
@@ -168,7 +169,8 @@ function refreshedAssembly(state,sourceId,model,source){
   if(Object.hasOwn(param,'zPrecleared'))param.zPrecleared=false;
   return {parameters:param,needsAreaReview:review};
  }
- return {...state,originalModel:root.model,modelName:root.name,source:root.source,assembly,
+ const setup=state.setup?.originGeometry?reviewOrigin(state.setup,root.source,root.model,assemblyCamModel(assembly),assembly):state.setup;
+ return {...state,setup,originalModel:root.model,modelName:root.name,source:root.source,assembly,
   draft:updatedInput(state.draft,remap),operations:state.operations.map(e=>updatedInput(e,remap))};
 }
 
@@ -179,7 +181,9 @@ export function updateConfigurationCAD(state,sourceId,model,source){
  if(state.assembly)return refreshedAssembly(state,sourceId,model,source);
  if(sourceId!=null)throw Error('Montagem do projeto inválida.');
  const oriented=m=>state.rotation.every(a=>a%360===0)?{...m,orientation:[0,0,0]}:rotateModel(m,state.rotation);
- const remap=remapConfigurationRegions(oriented(state.originalModel),state.originalModel,state.source,oriented(model),model,source);
- return {...state,originalModel:model,modelName:source.name,source,
+ const next=oriented(model);
+ const setup=reviewOrigin(state.setup,source,model,next);
+ const remap=remapConfigurationRegions(oriented(state.originalModel),state.originalModel,state.source,next,model,source);
+ return {...state,setup,originalModel:model,modelName:source.name,source,
   draft:updatedInput(state.draft,remap),operations:state.operations.map(e=>updatedInput(e,remap))};
 }

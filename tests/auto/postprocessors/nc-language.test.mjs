@@ -141,7 +141,7 @@ for(const post of postProcessors){
 
 // Exercise the actual preview and download iterator with the same calculation
 // after changing the current UI language, without reopening a project.
-const controls={'post-english-field':{},'post-english':{},'post-english-note':{},'post-manual-pause':{checked:true},
+const controls={originRef:{},'post-english-field':{},'post-english':{},'post-english-note':{},'post-manual-pause':{checked:true},
  'tool-number':{value:'3'},'operation-name':{value:''}};
 const $=id=>controls[id],document={getElementById:$};
 const rotaryNC=createCylindricalProgram(continuous,machine,kit,engine,'pt','mach3');
@@ -149,7 +149,7 @@ const tab={},units={display:'mm',output:'project'};
 const context={document,$,getLanguage,localOutputLines,stageLocalOutput,createProgram,machineHolderResultMatches,externalDependency,
  activeProjectTab:()=>tab,activeProjectTabId:'A',activeWorkOffset:()=>'G54',selectedMachine:machine,selectedPostProcessor:'mach3',
  setupIds:[],projectRevision:1,projectSessionVersion:1,version:1,model,originalModel:model,projectSource:null,appliedRotation:[0,0,0],
- entries:[],result,rotary:null,currentSetupHistory:null,rotationPending:false,editingDirty:false,projectRestoring:false,
+ entries:[],result,assembly:null,rotary:null,currentSetupHistory:null,rotationPending:false,editingDirty:false,projectRestoring:false,
  projectTabsBusy:false,projectTabNavigationBusy:()=>false,fixtureManager:{getFingerprint:()=>'[]'},toolFilesPanel:null,showCpsReport:()=>{},
  unitUI:{snapshot:()=>units,exportOptions:()=>({outputUnit:resolveOutputUnit(units),uiLanguage:getLanguage()}),
   check(){assertNcUnits(getPostProcessor(context.selectedPostProcessor),this.exportOptions());}},

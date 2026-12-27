@@ -1,3 +1,6 @@
+import {checkedOriginReference,originReviewMessage,reviewOrigin} from '../geometry/origin-geometry.js';
+import {assemblyCamModel} from '../assembly/assembly-cam.js';
+import {rotateModel} from '../cam/engine.js';
 import {isFinishingLeadOperation,leadErrors,leadGeometryKey,leadPositionRefs,normalizeLeads,validateFinishingLeadOptions,validateSpatialLeadOptions} from '../cam/leads/options.js';
 import {reviewSavedChamferProfiles,revokeFinishingClearance,usesFinishingLinkOptimization} from './project-regions.js';
 import {chamferCADId} from '../cam/2d/chamfer-geometry.js';
@@ -80,6 +83,9 @@ const projectFinishingLinksVersion=43,projectScallopRefineVersion=44,projectCham
 // A v45 reader cannot retain per-edge sides or a mixed STEP selection.
 const projectChamferSidesVersion=46,projectAssemblyChamferVersion=47;
 const projectVectorPocketVersion=49;
+// Wrap the complete prior format. Older readers must not discard a review
+// flag and recalculate a stale geometric datum as ordinary manual XY.
+const projectOriginVersion=50;
 const hasLeadVersion=version=>[projectVectorPocketVersion,projectLeadVersion,projectMultiLeadVersion,projectAdaptiveLeadVersion,projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(version);
 const projectInputs=item=>item?.parameters??item?.result?.p;
 const usesLeads=item=>projectInputs(item)?.leads?.enabled===true;
@@ -463,6 +469,10 @@ function projectParameters(input,triangleCount,budget,{setup=false,draft=false}=
  for(const key of projectNumericParameters)if(Object.hasOwn(input,key)&&(!setup||projectSetupKeys.includes(key)))out[key]=projectNumber(input[key],'Parâmetro '+key,100000000,true);
  for(const [key,choices] of Object.entries(projectParameterEnums))if(Object.hasOwn(input,key)&&(!setup||projectSetupKeys.includes(key)))out[key]=projectEnum(input[key],choices,'Parâmetro '+key);
  if(setup){
+  if(Object.hasOwn(input,'originGeometry')){
+   if(budget.rotary)throw Error(originReviewMessage);
+   out.originGeometry=checkedOriginReference({...out,originGeometry:input.originGeometry});
+  }
   if(Object.hasOwn(input,'assemblyIds'))throw Error('Seleção de peças da montagem inválida.');
   return out;
  }
@@ -858,6 +868,13 @@ function projectState(input,originalModel,layoutVersion=0,writing=false,encodeMe
  const scope=layoutVersion===projectAssemblyMachiningVersion?projectAssemblyScope(writing?input.assembly:assembly):null;
  const triangleCount=scope?.triangleCount??originalModel.triangles.length,budget={points:0,scope,rotary,drawing:originalModel.dxf,lineSource:originalModel.dxf?'dxf':source?.step?'step':'mesh'};
  const rotation=projectVector(input.rotation??[0,0,0],3,'Orientação',360000),setup=projectParameters(input.setup??{},triangleCount,budget,{setup:true});
+ if(setup.originGeometry){
+  if(input.workbench==='continuous')throw Error(originReviewMessage);
+  if(!writing&&!setup.originGeometry.stale){
+   const model=assembly?assemblyCamModel(assembly):originalModel.dxf?originalModel:rotateModel(originalModel,rotation);
+   setup.originGeometry=reviewOrigin(setup,source,originalModel,model,assembly).originGeometry;
+  }
+ }
  const draftInput=projectObject(input.draft,'Operação atual'),draft={parameters:projectParameters(draftInput.parameters,triangleCount,budget,{draft:true}),name:projectText(draftInput.name??'','Nome da operação atual',80,true),toolNumber:projectNumber(draftInput.toolNumber,'Número da ferramenta atual',100000000,true),editingId:draftInput.editingId===null||draftInput.editingId===undefined?null:projectInteger(draftInput.editingId,'Identificador da edição',1,Number.MAX_SAFE_INTEGER),editingDirty:projectBool(draftInput.editingDirty??false,'Estado da edição'),pending:draftInput.pending===undefined?false:projectBool(draftInput.pending,'Operação atual pendente'),needsAreaReview:projectBool(draftInput.needsAreaReview??false,'Revisão da área atual')};
  if(draftInput.rotationInputs!==undefined)draft.rotationInputs=projectVector(draftInput.rotationInputs,3,'Ângulos pendentes',360000,true);
  if(draftInput.rotationPending!==undefined)draft.rotationPending=projectBool(draftInput.rotationPending,'Orientação pendente');
@@ -1076,6 +1093,13 @@ function projectCheckMachining(entries){
  }
  return used;
 }
+function projectConfigurationVersionValid(state){
+ if(state.version!==projectOriginVersion)return state.version<projectConfigurationsVersion||hasLeadVersion(state.version);
+ const base=state.originBaseVersion;
+ if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectConfigurationsVersion&&!hasLeadVersion(base))return false;
+ checkedOriginReference(state.setup??{});
+ return true;
+}
 function projectConfigurationList(input){
  const {activeConfigurationId,configurations}=input;
  const invalid=()=>Error('Configurações do projeto inválidas. Confira os nomes, os identificadores e a configuração ativa.');
@@ -1087,7 +1111,8 @@ function projectConfigurationList(input){
   if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)||ids.has(id.toLowerCase())||
      typeof name!=='string'||!name.trim()||name.length>120||/[\u0000-\u001f\u007f]/.test(name)||
      !state||typeof state!=='object'||Array.isArray(state)||state.configurations!==undefined||state.activeConfigurationId!==undefined||
-     state.configurationAssets!==undefined||Object.hasOwn(state,'externalOperation')||state.version>=projectConfigurationsVersion&&!hasLeadVersion(state.version))throw invalid();
+     state.configurationAssets!==undefined||Object.hasOwn(state,'externalOperation')||
+     state.version!==undefined&&!projectConfigurationVersionValid(state))throw invalid();
   ids.add(id.toLowerCase());
  }
  if(!configurations.some(entry=>entry.id===activeConfigurationId))throw invalid();
@@ -1388,7 +1413,7 @@ function projectReadConfigurations(input,lazy,transferBytes,external=false){
   metadataRemaining-=bytes;
   if(transfer)checkTransferredPost(state);
   if(!state||Object.hasOwn(state,'externalOperation')||state.format!==PROJECT_FORMAT||projectHasConfigurations(state)||!Number.isInteger(state.version)||
-     state.version<1||state.version>=projectConfigurationsVersion&&!hasLeadVersion(state.version))throw invalidConfigurationAsset();
+     state.version<1||state.version!==undefined&&!projectConfigurationVersionValid(state))throw invalidConfigurationAsset();
   const refs=[],links=groups.read(cadLinks,state);
   projectConfigurationAssets(state,(kind,ref)=>{
    if(!Number.isInteger(ref)||ref<0||ref>=assets.length||assets[ref].kind!==kind)throw invalidConfigurationAsset();
@@ -1451,6 +1476,10 @@ function projectFileData(input,encodeMesh=projectEncodeModel){
   protection.leadBaseVersion=protection.version??fileVersion.version;
   protection.version=leadVersion;
  }
+ if(state.setup.originGeometry){
+  protection.originBaseVersion=protection.version??fileVersion.version;
+  protection.version=projectOriginVersion;
+ }
  return {format:PROJECT_FORMAT,...fileVersion,...protection,...metadata,model:encoded,...(drawing?{drawing}:{})};
 }
 // Legacy readers must reject assisted files instead of silently opening
@@ -1499,6 +1528,15 @@ export function parseProject(raw,{lazyConfigurations=false,externalTransfer=fals
  return {...projectReadData(data),...units};
 }
 function projectReadData(data,drawingModel){
+ const hasOrigin=data.version===projectOriginVersion;
+ if(hasOrigin!==Object.hasOwn(data.setup??{},'originGeometry')||hasOrigin!==Object.hasOwn(data,'originBaseVersion'))
+  throw Error(originReviewMessage);
+ if(hasOrigin){
+  if(!Number.isInteger(data.originBaseVersion)||data.originBaseVersion<PROJECT_VERSION||data.originBaseVersion>=projectOriginVersion)
+   throw Error(originReviewMessage);
+  data.version=data.originBaseVersion;
+  delete data.originBaseVersion;
+ }
  const wrappedLeads=hasLeadVersion(data.version),leadVersion=projectLeadWrapper(data);
  if(leadVersion===projectAssemblyChamferVersion&&data.version!==leadVersion)throw Error('Montagem do projeto inválida.');
  if((wrappedLeads?data.version:undefined)!==leadVersion||

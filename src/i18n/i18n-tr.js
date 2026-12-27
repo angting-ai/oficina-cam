@@ -29,6 +29,30 @@ export const I18N_TR = {
  "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
   "STL dosyası {limit} MiB sınırını aşıyor. İkili STL olarak dışa aktarın veya STEP kullanın.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Bu dil indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
+ "Vértice STEP":
+  "STEP köşesi",
+ "Ponto médio da aresta":
+  "Kenar orta noktası",
+ "Extremidade do segmento":
+  "Çizgi parçasının ucu",
+ "Ponto do desenho":
+  "Çizim noktası",
+ "Centro do furo":
+  "Delik merkezi",
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":
+  "XYZ için kütüğü seçin. Yalnızca XY için bir uç, orta nokta veya merkez gösterin.",
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":
+  "XY sıfırı ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",
+ "Confira os eixos e clique para confirmar XY.":
+  "Eksenleri kontrol edip XY onayı için tıklayın.",
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":
+  "Seçim belirsiz. Noktaları ayırmak için görünümü yakınlaştırın veya döndürün.",
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":
+  "Görünür nokta yok. XY girmek için Özel konum seçin.",
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":
+  "Sıfır noktası taşındı veya doğrulanamadı. Sıfırı yeniden seçin veya XY değerlerini düzenleyin.",
+ "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":
+  "Kütük XYZ değerlerini belirler. Üç eksen modunda etkin parçadaki bir noktayı veya delik kenarını gösterin. Tıklamadan önce XY ve eksenleri kontrol edin. Esc iptal eder.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"XYZ için kütüğün üstünü (●) veya altını (◆) seçin. Yalnızca XY için vurgulanan delik kenarını işaret edin.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Merkezi ve eksenleri kontrol edin. XY konumunu onaylamak ve Z referansını korumak için delik kenarına tıklayın.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"XY sıfırı delik merkezine ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",
@@ -2402,7 +2426,6 @@ export const I18N_TR = {
  "Restaurar orientação original":"İlk yönü geri yükle",
  "Volta aos ângulos zero do STL importado, mesmo com operações salvas. Todos os percursos ficam pendentes; confira as seleções, o zero e as alturas e use Recalcular operações.":"Kayıtlı operasyonlar olsa bile içe aktarılan STL modelinin açılarını sıfırlar. Tüm takım yolları beklemeye alınır. Seçimleri, sıfırı ve yükseklikleri kontrol edip Operasyonları yeniden hesapla seçeneğini kullanın.",
  "Escolher o zero na peça":"Parça sıfırını seç",
- "Os pontos no topo e na base do bloco definem XYZ. Em três eixos, a borda destacada de um furo circular no topo da peça permite definir só XY pelo centro. Confira os eixos antes de clicar.":"Kütüğün üst ve alt yüzeylerindeki noktalar XYZ sıfırını belirler. Üç eksen modunda yalnızca XY sıfırını delik merkezine ayarlamak için parçanın üst yüzeyindeki dairesel deliğin vurgulanan kenarını kullanın. Tıklamadan önce eksenleri kontrol edin.",
  "Referência XY do zero":"XY sıfır referansı",
  "Escolhe se os pontos do zero XY seguem os limites do bloco (padrão), os limites do STL ou uma posição digitada. A escolha muda as coordenadas exportadas, sem deslocar o corte em relação à peça.":"XY sıfır noktaları için kütük sınırlarını (varsayılan), STL sınırlarını veya girilen koordinatları seçin. Bu seçim, kesimi parçaya göre kaydırmadan dışa aktarılan koordinatları değiştirir.",
  "Posição XY do zero":"XY sıfır konumu",
@@ -2611,7 +2634,6 @@ export const I18N_TR = {
  "Limitar por cavidade":"Ceple sınırla",
  "Na aba Geometria da operação, ative este botão e clique dentro de cada abertura para acrescentar seu contorno. As ilhas internas são preservadas. Clique novamente na mesma cavidade para retirá-la; Concluir ou Esc encerra a seleção.":"Operasyonun Geometri sekmesinde bu düğmeyi etkinleştirin. Her açıklığın içine tıklayarak konturunu ekleyin. İç adalar korunur. Çıkarmak için aynı cebe tekrar tıklayın. Bitti veya Esc ile seçimi sonlandırın.",
  "Selecionar zero na vista":"Görünümde sıfır noktası seç",
- "Clique em um ponto do bloco para definir XYZ. Para manter Z, aponte para a borda destacada de um furo no topo da peça. Confira o centro e clique na borda para definir XY. Esc cancela.":"XYZ sıfırını ayarlamak için kütükte bir noktaya tıklayın. Z referansını korumak için işaretçiyi parçanın üst yüzeyindeki vurgulanan delik kenarına getirin. Merkezi kontrol edip XY sıfırını ayarlamak için kenara tıklayın. Esc ile iptal edebilirsiniz.",
  "3D":"3B",
  "Vista isométrica":"İzometrik görünüm",
  "Mostra a peça em perspectiva inclinada para enxergar topo e laterais. Muda somente a câmera, sem alterar a orientação de usinagem.":"Üst ve yan yüzleri görebilmeniz için parçayı açılı gösterir. Yalnızca kamerayı değiştirir. İşleme yönü aynı kalır.",

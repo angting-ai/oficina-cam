@@ -219,3 +219,28 @@ test('only completed Mach3 writers share an instance inside a synchronous privat
   for(const [key,value] of flags)if(value===undefined)delete process.env[key];else process.env[key]=value;
  }
 });
+
+test('a saved block result cannot authorize a geometry origin in local, preview or combined output',async()=>{
+ const geo=project([row(1)]),other=project([row(1)]);
+ const originGeometry={kind:'point',key:'p0',point:[12,7,0],support:[]};
+ geo.setup={originRef:'custom',originX:'12',originY:'7',originGeometry};
+ geo.originalModel=geo.model={dxf:{segments:[],sketchPoints:[[12,7]]},triangles:[],size:[32,24,8]};
+ for(const preview of [false,true])await assert.rejects(stageLocalOutput(()=>geo,{preview}),/zero/);
+ const items=[{id:'A',name:'Geometry',state:geo,session:{entries:geo.entries}},{id:'B',name:'Other',workOffset:'G57'}];
+ const book={activeId:'B',items},live=()=>({document:other,entries:other.entries});
+ Object.assign(other,{setupId:'B',identity:book,book,setups:items,live});
+ const combined=()=>stageLocalOutput(()=>other,{setupIds:['A','B']});
+ await assert.rejects(combined(),/zero/);
+ const result=geo.entries[0].result;
+ Object.assign(result.p,{originRef:'custom',originX:12,originY:7});
+ result.origin=resolveOrigin(result.modelSize,result.p);
+ await assert.doesNotReject(stageLocalOutput(()=>geo));
+ await assert.doesNotReject(combined());
+ result.origin.position[0]+=1;
+ await assert.rejects(combined(),/zero/);
+ result.origin.position[0]-=1;
+ geo.setup.originGeometry.stale=true;
+ await assert.rejects(combined(),/zero/);
+ await assert.rejects(stageLocalOutput(()=>geo),/zero/);
+ await assert.doesNotReject(stageLocalOutput(()=>other));
+});

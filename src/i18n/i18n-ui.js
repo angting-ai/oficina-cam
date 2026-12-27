@@ -1,5 +1,49 @@
 // Authored interface translations. Internal identifiers and user data are never translated.
 export const I18N_UI = {
+ "Vértice STEP":{
+  "en":"STEP vertex",
+  "es":"Vértice STEP"
+ },
+ "Ponto médio da aresta":{
+  "en":"Edge midpoint",
+  "es":"Punto medio de la arista"
+ },
+ "Extremidade do segmento":{
+  "en":"Segment endpoint",
+  "es":"Extremo del segmento"
+ },
+ "Ponto do desenho":{
+  "en":"Drawing point",
+  "es":"Punto del dibujo"
+ },
+ "Centro do furo":{
+  "en":"Hole center",
+  "es":"Centro del agujero"
+ },
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":{
+  "en":"Pick the stock for XYZ. Point to an endpoint, midpoint or center to set only XY.",
+  "es":"Elija el bloque para XYZ. Apunte a un extremo, punto medio o centro para definir solo XY."
+ },
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":{
+  "en":"XY zero set. Z reference unchanged. Recalculate the toolpaths.",
+  "es":"Cero XY definido. Se conserva la referencia Z. Recalcule las trayectorias."
+ },
+ "Confira os eixos e clique para confirmar XY.":{
+  "en":"Check the axes and click to confirm XY.",
+  "es":"Compruebe los ejes y haga clic para confirmar XY."
+ },
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":{
+  "en":"Ambiguous selection. Zoom in or rotate the view to separate the points.",
+  "es":"Selección ambigua. Amplíe o gire la vista para separar los puntos."
+ },
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":{
+  "en":"No visible point. Use Custom position to enter XY.",
+  "es":"No hay ningún punto visible. Use Posición personalizada para introducir XY."
+ },
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":{
+  "en":"The zero point moved or could not be verified. Pick zero again or edit XY.",
+  "es":"El punto cero se movió o no pudo verificarse. Vuelva a elegir el cero o edite XY."
+ },
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":{"en":"Pick the stock top (●) or bottom (◆) to set XYZ. To set only XY, point to a highlighted hole rim.","es":"Elija la cara superior (●) o inferior (◆) del bloque para definir XYZ. Para definir solo XY, apunte al borde resaltado de un agujero."},
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":{"en":"Check the center and axes. Click the hole rim to confirm XY and keep the Z reference.","es":"Compruebe el centro y los ejes. Haga clic en el borde del agujero para confirmar XY y conservar la referencia Z."},
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":{"en":"XY zero set to the hole center. Z reference unchanged. Recalculate the toolpaths.","es":"Cero XY en el centro del agujero. Se conserva la referencia Z. Recalcule las trayectorias."},

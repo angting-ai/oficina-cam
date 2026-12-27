@@ -33,7 +33,7 @@ function appStatement(prefix){
  }
  throw Error('Cannot isolate '+prefix);
 }
-const functions=['captureProjectState','projectTabFields','captureProjectTabState','restoreProjectTabState','applyProjectState','setModel','replaceProjectModel','updateModelLabels','fixturesChanged','programReady'];
+const functions=['captureSharedSetup','captureProjectState','projectTabFields','captureProjectTabState','restoreProjectTabState','applyProjectState','setModel','replaceProjectModel','updateModelLabels','fixturesChanged','programReady'];
 const fixture={id:'left',name:'Left clamp',type:'box',x:-10,y:5,z:-2,width:8,depth:20,height:5,diameter:10,rotation:30,clearance:2};
 const cylinder={id:'right',name:'Right bolt',type:'cylinder',x:20,y:5,z:-2,width:10,depth:10,height:10,diameter:6,rotation:0,clearance:1};
 const geometry=width=>({size:[width,10,2],triangles:[[0,0,-2,width,0,0,0,10,0]]});
@@ -157,7 +157,7 @@ for(const button of ['export','code']){
  Object.assign(c,{fixtureResultIds:new WeakMap(),fixtureNextResultId:1,activeProjectTabId:'A',result:target,entries:[]});
  c.getLanguage=()=>'pt';
  const tab={};
- Object.assign(c,{stageLocalOutput,unitUI:null,toolFilesPanel:null,showCpsReport:()=>{},activeProjectTab:()=>tab,rotary:null,
+ Object.assign(c,{stageLocalOutput,assembly:null,unitUI:null,toolFilesPanel:null,showCpsReport:()=>{},activeProjectTab:()=>tab,rotary:null,
   projectTabsBusy:false,projectTabNavigationBusy:()=>false,activeWorkOffset:()=>'G54',captureSharedSetup:()=>({}),currentSetupHistory:()=>null});
  vm.runInContext(['assertManualOutput','localOutputState','selectedEntries','fixtureTargetIdentity','postExportOptions'].map(appFunction).join('\n'),c);
  c.exportTarget=()=>null;c.fixtureManager.assertExport=async value=>{calls.push(['check',value]);await gate.promise;};

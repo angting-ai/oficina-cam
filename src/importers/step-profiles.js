@@ -63,7 +63,10 @@ function stepFaceKey(type,regions){
 export function readSTEPProfiles(text,translationMM,original,oriented,options){
  return profilesFromRecords(stepRecords(text),translationMM,original,oriented,options);
 }
-function profilesFromRecords(records,translationMM,original,oriented,{detectLines=false,includeArcs=false,detectHoles=false,detectPocketFloors=false,detectContourFaces=false,detectParallelFaces=false,detectAdaptiveFaces=false}={}){
+function profilesFromRecords(records,translationMM,original,oriented,{
+ detectOrigins=false,detectLines=false,includeArcs=false,detectHoles=false,detectPocketFloors=false,
+ detectContourFaces=false,detectParallelFaces=false,detectAdaptiveFaces=false
+}={}){
  if(detectAdaptiveFaces)detectParallelFaces=true;
  const scale=millimeterFactor(records);
  const transform=setupRotationTransform(original,oriented);
@@ -126,7 +129,13 @@ function profilesFromRecords(records,translationMM,original,oriented,{detectLine
   const placedCenter=map(center);
   if(!allowTilted&&Math.abs(Math.abs(normalReference[2]-placedCenter[2])-1)>1e-8)throw Error('O arco CAD não é paralelo ao plano XY.');
   if(detectLines&&Math.hypot(normalReference[0]-placedCenter[0],normalReference[1]-placedCenter[1])>1e-8)return null;
+  if(detectOrigins&&!['.T.','.F.'].includes(sense))throw Error('Arco STEP inconsistente.');
   const point=t=>center.map((x,i)=>x+radius*(Math.cos(t)*u[i]+Math.sin(t)*v[i]));
+  if(detectOrigins){
+   const count=Math.ceil(span/.1);
+   const guide=Array.from({length:count+1},(_,i)=>map(point(alpha+sign*span*i/count)));
+   return {center:placedCenter,full,radius,middle:map(point(alpha+sign*span/2)),guide};
+  }
   // Keep the actual STEP vertices. Reserve their radial error in the 1 µm
   // chord budget for individual arcs, even on the first and last spans.
   const error=detectLines?Math.max(Math.hypot(...sub(point(alpha),a)),Math.hypot(...sub(point(beta),b))):0;
@@ -144,16 +153,52 @@ function profilesFromRecords(records,translationMM,original,oriented,{detectLine
   return {curveId,start,end,points,circle,full,sweep:span,identity,arcIdentity:'A:'+quantized([...center,radius])+':'+quantized(mid),kind:'arc'};
  }
 
- if(detectLines){
+ if(detectLines||detectOrigins){
   // Only topological edges of real faces. Do not expose construction lines,
   // loose EDGE_CURVEs or unrelated geometry stored in the STEP document.
-  const ids=new Set(),lines=[];
+  const ids=new Set(),lines=[],seams=new Set();
   for(const {type,params} of records.values())if(type==='ADVANCED_FACE'){
+   const faceEdges=new Map();
    for(const id of params[1]?.match(/#\d+/g)??[]){
     const bound=records.get(id);
     if(!['FACE_BOUND','FACE_OUTER_BOUND'].includes(bound?.type))continue;
-    try{for(const item of loopEdges(bound.params[1]))ids.add(item.id);}catch{/* Malformed loop. */}
+    try{
+     for(const item of loopEdges(bound.params[1])){
+      ids.add(item.id);
+      // A face may traverse the same LINE in both directions to close
+      // the parametric seam of a cylinder. It has no physical crease.
+      if(detectOrigins&&faceEdges.has(item.id)&&faceEdges.get(item.id)!==item.reverse)seams.add(item.id);
+      faceEdges.set(item.id,item.reverse);
+     }
+    }catch{/* Malformed loop. */}
    }
+  }
+  if(detectOrigins){
+   const snaps=[],vertices=new Set();
+   for(const id of ids){
+    const record=records.get(id);
+    if(record?.type!=='EDGE_CURVE')continue;
+    const [,first,last]=record.params;
+    // A closed circle's arbitrary seam is not a sketch endpoint. An actual
+    // incident open edge may still supply a topological vertex there.
+    if(seams.has(id)||records.get(record.params[3])?.type==='SEAM_CURVE')continue;
+    if(first!==last)for(const key of [first,last])vertices.add(key);
+    try{
+     const item=edge(id,false,true);
+     if(item.kind==='line'){
+      const [a,b]=item.points;
+      snaps.push({kind:'midpoint',key:id,point:a.map((v,i)=>(v+b[i])/2),support:[...a,...b],guide:[a,b]});
+     }else{
+      const support=[...item.center,item.radius];
+      snaps.push({kind:item.full?'circle':'arc',key:id,point:item.center,support,guide:item.guide});
+      if(!item.full)snaps.push({kind:'midpoint',key:id,point:item.middle,support});
+     }
+    }catch{/* Other curve types can still have exact end vertices. */}
+   }
+   for(const key of vertices)try{
+    snaps.push({kind:'vertex',key,point:map(vertex(key)),support:[]});
+   }catch{/* Invalid STEP vertex. */}
+   return snaps;
   }
   for(const id of ids)try{
    const item=edge(id,false);
@@ -572,6 +617,11 @@ function stepDataForModel(source,original,oriented,{detectHoles=false,detectPock
  const profiles=profilesFromRecords(recordsForStep(source.step),source.step.translationMM,original,oriented,{detectHoles,detectPocketFloors,detectContourFaces,detectParallelFaces,detectAdaptiveFaces});
  cache.set(oriented,{source:source.step,profiles});
  return profiles;
+}
+export function stepOriginsForModel(source,original,oriented){
+ if(!source?.step)return [];
+ const {step}=source;
+ return profilesFromRecords(recordsForStep(step),step.translationMM,original,oriented,{detectOrigins:true});
 }
 export function stepLinesForModel(source,original,oriented,{includeArcs=false}={}){
  if(!source?.step)return [];

@@ -99,7 +99,7 @@ export function resolveModelContourLine(model,saved,options){
  return line;
 }
 
-function occluded(triangles,project,x,y,depth){
+export function occluded(triangles,project,x,y,depth){
  for(const t of triangles){
   const a=project(edgePoint(t,0)),b=project(edgePoint(t,1)),c=project(edgePoint(t,2));
   if(Math.max(a[2],b[2],c[2])<=depth+epsilon)continue;
