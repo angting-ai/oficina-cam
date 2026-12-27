@@ -59,6 +59,7 @@ import {exportBinarySTL,stlExportFilename} from '../importers/stl-export.js';
 import {syncToolPresets,readPresetLibrary,getPresetForTool} from '../tools/preset-library.js';
 import {initPresetLibraryUI} from '../tools/preset-library-ui.js';
 import {initMaterialPresets} from '../tools/material-presets-ui.js';
+import {pickDrawingPath,paintPocketSelection,pickDrawingPocket,pocketPointer,showPocketSelection} from '../ui/pocket-selection.js';
 import {selectedCavities} from '../cam/3d/cavity.js';
 import {demoAdaptive3D} from '../cam/adaptive/adaptive-3d.js';
 import {cadPocketTarget,demoContours2D} from '../cam/2d/contours-2d.js';
@@ -79,7 +80,7 @@ import {sameVectorSettings} from '../images/vector-project.js';
 import {pointOnFixturePlane} from '../safety/fixtures-view.js';
 import {readSVG} from '../importers/svg-import.js';
 import {confirmSVGImport} from '../images/vector-import-ui.js';
-import {vcarvePick,vcarveRegions} from '../cam/2d/vector-vcarve.js';
+import {vcarveRegions} from '../cam/2d/vector-vcarve.js';
 import {readDXF,prepareDXFDrawing,dxfStockModel,dxfPaths,dxfTracePaths} from '../importers/dxf.js';
 import {confirmDXFImport} from '../importers/dxf-ui.js';
 import {profileSilhouetteLoops,resolveProfileGeometry,selectedCADProfiles,cadProfileParameters} from '../cam/2d/profile-2d.js';
@@ -374,6 +375,8 @@ function readParameters(){const p={operation};if($('tool').value==='form')p.form
   }
  }
  if(operation==='contours2d'&&$('contourMultiLayer')?.checked)p.contourMultiLayer=true;
+ if(p.areaMode==='dxf-profile'&&dxfProfileIds.length&&roughing2dDraft.dxfPocketIslands?.length)
+  p.dxfPocketIslands=structuredClone(roughing2dDraft.dxfPocketIslands);
  if($('areaMode').value==='dxf-profile'){p.dxfProfileIds=[...dxfProfileIds];p.contourDepthMode=$('contourDepthMode').value;if(p.contourDepthMode==='fixed')p.contourDepth=Number($('contourDepth').value);}
  }
  if(operation==='trace'&&!model.dxf){
@@ -1373,6 +1376,7 @@ function applyParameterInputs(p,{refresh=true}={}){
  }else if(typeof drillHoles!=='undefined')drillHoles=[];
  roughing2dDraft={legacy:p.operation==='adaptive2d'&&!p.adaptive2dStrategy,circular:p.adaptive2dCircular};
  $('roughing2dStrategy').value=p.operation==='adaptive2d'?p.adaptive2dStrategy??'engagement':'contour';
+ if(p.dxfPocketIslands)roughing2dDraft.dxfPocketIslands=structuredClone(p.dxfPocketIslands);
  roughing2dDraft.leadStrategy=$('roughing2dStrategy').value;
  $('adaptive2dMotion').value=p.adaptive2dMotion??(roughing2dDraft.legacy?'exact':'hybrid');
  $('adaptive2dHelixDiameter').value=String(p.adaptive2dHelixDiameter??'');
@@ -1627,7 +1631,8 @@ function updateProfileUI(){
   $('step-field').hidden=$('direction-field').hidden=$('allowance-field').hidden=$('surface-hint').hidden=true;
  }
  $('profile-fields').hidden=!active;$('profile-geometry').hidden=!active;$('common-area-fields').hidden=['drill','bore','thread','screwSeat','tap'].includes(operation);
- $('area-usage-hint').hidden=['vcarve','trace','chamfer'].includes(operation)||active||cadPocket||operation==='adaptive2d'&&!!model.dxf;
+ $('area-usage-hint').hidden=['vcarve','trace','chamfer'].includes(operation)||active||pocket;
+ $('pocket-usage-hint').hidden=!pocket;
  const vector=!!model.dxf,area=$('areaMode');
  if(operation==='trace'&&!vector)area.value='model-lines';
  if(active&&(lateral||['dovetail','t-slot','keyhole'].includes($('tool')?.value)))area.value='model-lines';
@@ -1804,7 +1809,10 @@ function updateAreaUI(){
  const pickingCADCavity=pickingArea&&mode==='cad-pocket'&&$('pick-cavity').dataset.cadPicking==='true';
  const pickingFaces=pickingArea&&!pickingCADCavity&&['faces','cad-profile','cad-pocket'].includes(mode);
  $('pick-curved-boundary').textContent=pickingFaces?'✓ Concluir faces':'◒ Limitar por faces';$('pick-curved-boundary').setAttribute('aria-pressed',String(pickingFaces));$('curved-face-fields').hidden=!faces||!!(sharedCAD||cadParallel);
- $('pick-cavity').textContent=cavityWorker?'✕ Cancelar busca':pickingArea&&(cavity||pickingCADCavity)?'✓ Concluir ('+(pickingCADCavity?[].concat(cadPocketSelection??[]).length:cavitySelections.length)+')':'◎ Limitar por cavidade';$('pick-cavity').setAttribute('aria-pressed',String(pickingArea&&(cavity||pickingCADCavity)));
+ const pickingCavity=pickingArea&&(cavity||pickingCADCavity);
+ const pocketCount=pickingCADCavity?Number(!!cadPocketSelection):cavitySelections.length;
+ $('pick-cavity').textContent=cavityWorker?'✕ Cancelar busca':pickingCavity?'✓ Concluir ('+pocketCount+')':'◎ Limitar por cavidade';
+ $('pick-cavity').setAttribute('aria-pressed',String(pickingCavity));
  $('cavity-fields').hidden=!cavity;$('cavity-height-field').hidden=$('cavity-height-mode').value!=='manual';
  const outline=draftFaceOutline(),bounds=outline?.bounds;
  const activeCAD=['profile2d','chamfer'].includes(operation)&&mode==='cad-profile',summary=$('area-summary');
@@ -1850,33 +1858,18 @@ function updateAreaUI(){
   const geometry=profileGeometryLoops();
   if(geometry.error)summary.textContent=geometry.error;
  }
- if(mode==='cad-pocket'){
-  const floors=cadPocketSelection?[].concat(cadPocketSelection):[],floor=floors[0],origin=currentOrigin();
-  const prompt=operation==='contours2d'?'Clique nos fundos planos para adicionar ou remover bolsões. Conclua a seleção quando terminar.':pickingCADCavity?'Clique no fundo plano do bolsão na vista superior.':'Clique no fundo plano visível do bolsão.';
-  summary.textContent=prompt;
-  if(operation==='contours2d'&&floor&&origin){
-   const title=document.createElement('span');title.textContent='Fundos CAD selecionados';
-   summary.replaceChildren(title,' · '+floors.length);
-   list.hidden=false;
-   floors.forEach((item,index)=>{
-    const row=document.createElement('div'),info=document.createElement('span'),remove=document.createElement('button');
-    row.className='cavity-item';
-    info.textContent=(index+1)+' · '+item.bounds.max.map((v,i)=>(v-item.bounds.min[i]).toFixed(2)).join(' × ')+' mm · Z'+(item.planeZ-origin.position[2]).toFixed(3);
-    remove.type='button';remove.textContent='×';remove.title='Remover cavidade '+(index+1);
-    remove.setAttribute('aria-label',remove.title);
-    remove.onclick=()=>{
-     const rest=floors.filter(f=>f!==item);
-     cadPocketSelection=rest.length>1?rest:rest[0]??null;
-     invalidate();
-    };
-    row.append(info,remove);list.append(row);
-   });
-  }else if(floor&&origin){
-   const label=document.createElement('span'),islands=document.createElement('span');
-   label.textContent='Fundo CAD';islands.textContent='ilha(s)';
-   summary.replaceChildren(label,' · G54 Z'+(floor.planeZ-origin.position[2]).toFixed(3)+' mm · '+(floor.loops.length-1)+' ',islands);
-  }
-  $('area-message').textContent=prompt;
+ if(['contours2d','adaptive2d'].includes(operation)){
+  if(model.dxf&&!dxfProfileIds.length)delete roughing2dDraft.dxfPocketIslands;
+  const floors=mode==='cad-pocket'?[].concat(cadPocketSelection??[]):[];
+  const cad=operation==='adaptive2d'?floors.slice(0,1):floors;
+  const selected=mode==='cad-pocket'?cad:cavity?cavitySelections:mode==='dxf-profile'?dxfProfileIds:[];
+  showPocketSelection({$,document,operation,model,mode,step:facePickerMode()==='cad-pocket',
+   origin:cavity||mode==='cad-pocket'?currentOrigin():null,selected,
+   cadCavity:pickingCADCavity,groups:model.dxf?roughing2dDraft.dxfPocketIslands:null,remove:item=>{
+    const rest=selected.filter(f=>f!==item);
+    cadPocketSelection=rest.length>1?rest:rest[0]??null;
+    invalidate();
+   }});
  }
  list.setAttribute('aria-label','Cavidades selecionadas');
  if(activeCAD){
@@ -1984,10 +1977,13 @@ for(const id of ['cavity-height-mode','cavity-height'])$(id).addEventListener('i
  for(const id of ['zSlopeMin','zSlopeMax','zPrecleared','scallopHeight','scallopRefine'])$(id).addEventListener('input',()=>invalidate());
  $('z-pick-region').onclick=()=>{const enable=!zRegionPicking;setAreaPicking(false);if(enable){setZeroPicking(false);yaw=-workAxisAngle();pitch=Math.PI/2;roll=0;pickingArea=true;zRegionPicking=true;}updateAreaUI();draw();};
  for(const id of ['profileOffsetEnabled','profileOffset'])$(id).addEventListener('input',()=>invalidate());
-function pickCADPocketAt(x,y){
+function pickCADPocketAt(x,y,preview=false){
  const fromCavity=$('pick-cavity').dataset.cadPicking==='true';
  if(!faceProjection)return;
- if(fromCavity&&Math.abs(Math.cos(pitch))>1e-6){status('Use a vista superior para selecionar o fundo CAD.','error');return;}
+ if(fromCavity&&Math.abs(pitch-Math.PI/2)>1e-6){
+  if(!preview)status('Use a vista superior para selecionar o fundo CAD.','error');
+  return;
+ }
  try{
   let floors=model.assemblyParts?null:stepPocketFloorsForModel(projectSource,originalModel,model),xy;
   if(!fromCavity){
@@ -1997,13 +1993,12 @@ function pickCADPocketAt(x,y){
    floors=floors.filter(floor=>hit.vertices.every(vertex=>Math.abs(vertex[2]-floor.planeZ)<1e-5));
    xy=hit.point.slice(0,2);
   }else{
-   const a=faceProjection([0,0,0]),b=faceProjection([1,0,0]),c=faceProjection([0,1,0]);
-   const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],det=ux*vy-uy*vx;
-   if(Math.abs(det)<1e-9)return;
-   xy=[((x-a[0])*vy-(y-a[1])*vx)/det,(ux*(y-a[1])-uy*(x-a[0]))/det];
+   xy=pointOnFixturePlane(faceProjection,x,y,0)?.slice(0,2);
+   if(!xy)return;
   }
   if(!floors)floors=assemblyCAD(assembly,model).pocketFloors(assemblyTargets.read());
   const floor=stepPocketFloorAt(floors,model,xy);
+  if(preview)return floor;
   if(!floor)throw Error('Nenhum fundo plano CAD de bolsão foi identificado. Selecione novamente no fundo visível, longe das paredes e ilhas.');
   if(operation==='contours2d'){
    const selected=cadPocketSelection?[].concat(cadPocketSelection):[];
@@ -2013,9 +2008,17 @@ function pickCADPocketAt(x,y){
    selectedFaces.clear();cavitySelections=[];draftNeedsAreaReview=false;
    invalidate();status('Clique nos fundos planos para adicionar ou remover bolsões. Conclua a seleção quando terminar.','success');return;
   }
-  cadPocketSelection=floor;selectedFaces.clear();cavitySelections=[];draftNeedsAreaReview=false;
+  if([].concat(cadPocketSelection??[])[0]?.matchKey===floor.matchKey){
+   cadPocketSelection=null;
+   invalidate();
+   return;
+  }
+  cadPocketSelection=floor;
+  selectedFaces.clear();
+  cavitySelections=[];
+  draftNeedsAreaReview=false;
   pickingArea=false;invalidate();status('Fundo CAD selecionado. Confira a altura e calcule o percurso.','success');
- }catch(error){status(error.message,'error');}
+ }catch(error){if(!preview)status(error.message,'error');}
 }
 function cadContourFacePrompt(loops){
  return loops.length?'Escolha um perfil CAD na lista ou clique na linha azul. Para trocar de face, clique longe dos contornos destacados.':'Clique em uma face visível para mostrar seus contornos CAD fechados.';
@@ -2329,47 +2332,22 @@ function pickLineAt(x,y){
 }
 function pickDXFAt(x,y){
  if(!model.dxf||!faceProjection)return;
- const hits=[];
- const candidates=['trace','chamfer'].includes(operation)&&$('trace-segments').checked?dxfTracePaths(model.dxf).segments:dxfPaths(model.dxf);
- for(const path of candidates){
-  const screen=path.chains.map(chain=>chain.map(point=>faceProjection([...point,0])));
-  const {distance}=profileNearestPoint([x,y],screen);
-  if(distance<=10)hits.push({path,distance});
- }
- hits.sort((a,b)=>a.distance-b.distance);
- if(operation==='vcarve'){
+ if(['adaptive2d','contours2d'].includes(operation)){
   try{
-   let id;
-   if(hits[0]?.distance<1){
-    if(hits[1]?.distance<1)throw Error('Os contornos se cruzam, se tocam ou são ambíguos.');
-    id=hits[0].path.id;vcarveRegions(model.dxf,[id]);
-   }else{
-    const xy=pointOnFixturePlane(faceProjection,x,y,0);
-    if(!xy)throw Error('Selecione uma região fechada do desenho.');
-    id=vcarvePick(model.dxf,xy);
-   }
-   dxfProfileIds=dxfProfileIds.includes(id)?dxfProfileIds.filter(value=>value!==id):[...dxfProfileIds,id];
+   const next=pickDrawingPocket(model,readParameters(),faceProjection,profileNearestPoint,x,y);
+   dxfProfileIds=next.dxfProfileIds;
+   roughing2dDraft.dxfPocketIslands=next.dxfPocketIslands;
    invalidate();
   }catch(error){status(error.message,'error');}
   return;
  }
- const hit=hits[0];
- if(!hit){status('Clique em um perfil do desenho.');return;}
- if(hits[1]&&hits[1].distance-hit.distance<.5){status('Há mais de um caminho neste ponto. Clique em um segmento exclusivo.','error');return;}
- const {id,kind}=hit.path;
- if(operation==='chamfer'&&chamferEditor.kind()==='loop'&&kind==='open'){
-  status('A cadeia está aberta. Escolha Cadeia para selecionar um trecho aberto.','error');return;
- }
- if(kind!=='closed'&&(kind!=='open'||!['trace','chamfer'].includes(operation))){status(kind==='open'?'O caminho está aberto. Use Trace para gravá-lo.':'O caminho está ramificado.','error');return;}
- try{if(!['trace','chamfer'].includes(operation))resolveProfileGeometry(model,{...readParameters(),dxfProfileIds:[id],profileOffsetEnabled:false});}
- catch(error){status(error.message,'error');return;}
  const previous=dxfProfileIds;
- if(dxfProfileIds.includes(id))dxfProfileIds=dxfProfileIds.filter(value=>value!==id);
- else if(['trace','chamfer'].includes(operation)){
-  const {byId}=dxfTracePaths(model.dxf);
-  dxfProfileIds=dxfProfileIds.filter(value=>value!==hit.path.parentId&&byId.get(value)?.parentId!==id);
-  dxfProfileIds.push(id);
- }else dxfProfileIds.push(id);
+ try{
+  const next=pickDrawingPath({model,operation,ids:previous,project:faceProjection,nearest:profileNearestPoint,x,y,
+   segments:$('trace-segments').checked,loopOnly:operation==='chamfer'&&chamferEditor.kind()==='loop',readParameters});
+  if(!next)return status('Clique em um perfil do desenho.');
+  dxfProfileIds=next;
+ }catch(error){return status(error.message,'error');}
  if(operation==='chamfer'){
   const kept=new Set(dxfProfileIds);
   for(const value of previous)if(!kept.has(value))chamferEditor.drop('dxf-'+value);
@@ -2512,7 +2490,11 @@ function adaptiveCADJob(p,view=model){
 }
 function pickCavityAt(x,y){
  if(cavityWorker){status('Aguarde a seleção atual antes de clicar em outra cavidade.','busy');return;}
- if(!faceProjection)return;if(Math.abs(Math.cos(pitch))>1e-6){status('Use a vista Topo para clicar dentro da abertura da cavidade.');return;}
+ if(!faceProjection)return;
+ if(Math.abs(Math.cos(pitch))>1e-6||pitch<0&&['contours2d','adaptive2d'].includes(operation)){
+  status('Use a vista Topo para clicar dentro da abertura da cavidade.');
+  return;
+ }
  const a=faceProjection([0,0,0]),b=faceProjection([1,0,0]),c=faceProjection([0,1,0]),ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],det=ux*vy-uy*vx;if(Math.abs(det)<1e-9)return;
  const seed={x:((x-a[0])*vy-(y-a[1])*vx)/det,y:(ux*(y-a[1])-uy*(x-a[0]))/det};
  if($('cavity-height-mode').value==='manual'){seed.z=$('cavity-height').value.trim()===''?NaN:Number($('cavity-height').value);if(!Number.isFinite(seed.z)){status('Informe uma altura válida para a silhueta.','error');return;}}
@@ -2846,8 +2828,11 @@ if(zPreview&&zRegion&&!pickingZero){
 if(simActive&&sim&&!pickingZero&&$('sim-show-tool').checked)drawTool(project,line,scale);
 if(heightView)drawLimits(project,box,heightView.origin,heightView);
  if((['vcarve','trace','profile2d','chamfer'].includes(operation)||['contours2d','adaptive2d'].includes(operation)&&['silhouette','dxf-profile'].includes($('areaMode').value))&&!simActive&&!simulationPanelOpen&&!pickingZero)drawProfileGeometry(project,line);
- if(['contours2d','adaptive2d'].includes(operation)&&$('areaMode').value==='cad-pocket'&&cadPocketSelection&&!simActive&&!simulationPanelOpen&&!pickingZero){
-  for(const {loops,planeZ} of [].concat(cadPocketSelection))for(const loop of loops)for(let i=0;i<loop.length;i++)line([...loop[i],planeZ],[...loop[(i+1)%loop.length],planeZ],'#ffb6f2',2);
+ if(!reachDisplay&&!simActive&&!simulationPanelOpen&&!pickingZero&&['contours2d','adaptive2d'].includes(operation)&&
+    ['cavity','cad-pocket','dxf-profile'].includes(displayMode)){
+  paintPocketSelection({canvas,ctx,project,model,p:readParameters(),picking:pickingArea,topView:Math.abs(pitch-Math.PI/2)<=1e-6,
+   hitFloor:pickCADPocketAt,nearest:profileNearestPoint,sameCavity:sameCavitySelection,getFloors:()=>model.assemblyParts?
+    assemblyCAD(assembly,model).pocketFloors(assemblyTargets.read()):stepPocketFloorsForModel(projectSource,originalModel,model)});
  }
  if(['drill','bore','thread','screwSeat','tap'].includes(operation)&&!simActive&&!simulationPanelOpen&&!pickingZero)drawDrillHoles(project,line);
 if(typeof vectorHighlight!=='undefined'&&vectorHighlight&&vectorHighlight.drawing===model.dxf&&!simActive&&!simulationPanelOpen&&!pickingZero){
@@ -3196,9 +3181,14 @@ canvas.onpointerdown=e=>{
  canvas.classList.add(drag.mode==='pan'?'is-panning':'is-rotating');canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointerleave=e=>{
+ if(pocketPointer(canvas))cameraRedraw.request();
  if(!drag&&zeroPick?.preview&&e.pointerType!=='touch')pointAtZeroHole(-Infinity,-Infinity);
 };
 canvas.onpointermove=e=>{
+ if(!drag&&pickingArea&&e.pointerType!=='touch'&&['contours2d','adaptive2d'].includes(operation)){
+  pocketPointer(canvas,e);
+  cameraRedraw.request();
+ }
  if(!drag&&pickingZero&&e.pointerType!=='touch'){
   const r=canvas.getBoundingClientRect();pointAtZeroHole(e.clientX-r.left,e.clientY-r.top);
  }

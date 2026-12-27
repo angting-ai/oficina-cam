@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {showPocketSelection} from '../../../src/ui/pocket-selection.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
 
 // Exercise the actual event handlers, controlling worker completion order.
@@ -24,7 +25,7 @@ function node(){return {value:'',checked:false,disabled:false,hidden:false,textC
  parentElement:{classList:{toggle(){}}}};}
 function harness(){
  const nodes=new Map(),workers=[],messages=[];
- const context={zeroPick:null,simActive:false,simulationPanelOpen:false,originHoles:()=>[],originalModel:null,assembly:null,fixtureManager:null,projectSource:null,cadProfileSelections:[],
+ const context={showPocketSelection,zeroPick:null,simActive:false,simulationPanelOpen:false,originHoles:()=>[],originalModel:null,assembly:null,fixtureManager:null,projectSource:null,cadProfileSelections:[],
   operation:'parallel',profileTabPoints:[],pickingProfileTabs:false,
   cavitySelections:[],cavityWorker:null,pickingArea:true,pickingZero:false,selectedFaces:new Set(),
   faceProjection:([x,y,z])=>[20+2*x,100-2*y,z],pitch:Math.PI/2,yaw:0,
@@ -61,6 +62,11 @@ const a=cavity(2,0),b=cavity(19,-3);
 const h=harness(),c=h.context;
 const adaptive=harness();
 adaptive.context.operation='adaptive2d';
+adaptive.context.pitch=-Math.PI/2;
+adaptive.click(5,8);
+assert.equal(adaptive.workers.length,0,'bottom view cannot launch an opening search');
+assert.match(adaptive.messages.at(-1).message,/Topo/);
+adaptive.context.pitch=Math.PI/2;
 adaptive.complete(adaptive.click(5,8),a);
 adaptive.complete(adaptive.click(22,8),b);
 assert.deepEqual(adaptive.selected(),[a,b],'2D Adaptive can retain two operation-local mesh cavities');

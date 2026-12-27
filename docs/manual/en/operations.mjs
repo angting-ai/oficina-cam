@@ -353,6 +353,18 @@ export const operationChapters = [
  html:`
 <p class="lead"><a href="#desbaste-2d">2D Roughing</a> → <strong>Passes → Roughing strategy</strong></p>
 <ul><li><strong>Standard roughing</strong> — The default. Cuts offset contours at the specified stepover, at one depth or in vertical steps. Engagement can rise at corners.</li><li><strong>Adaptive (experimental)</strong> — Tracks remaining material at each level. Shortens the lateral advance where a fixed stepover would engage too much of the tool.</li><li><strong>Trochoidal (experimental)</strong> — Favors cutting arcs with a return through cleared space. Adaptive cuts complete areas where a loop will not fit.</li><li><strong>Adaptive + automatic trochoidal (experimental)</strong> — Tries loops in channels and adaptive passes in open areas. Compare the full estimated time, including entries and transfers. A valid result may use no loops.</li></ul>
+<p><strong>Select one pocket in Geometry.</strong> For STEP or a linked solid with STEP, choose <strong>Select by
+Face</strong> and click the visible flat floor. For a mesh, choose <strong>Limit by cavity</strong> and click
+inside the opening in top view. For DXF or SVG, choose <strong>Select vector profiles</strong> and click inside the
+desired closed profile. A new Adaptive selection preserves the directly enclosed loops as islands. Existing
+projects retain their original selections.</p>
+<p>Blue outlines show available pockets. Yellow marks the pocket under the pointer, pink the selected area and
+dashed green the islands. Check the count and floor Z when known. On a mesh or drawing, click another pocket to add
+it or click again to remove it. If a pick is unclear, zoom in and click away from walls and islands. Fix crossing
+or touching contours before calculating.</p>
+<p>On meshes, blue outlines show closed openings at the selection height. A click can also find a pocket at another
+level or with an open side. In a drawing, click the edge to choose an outer profile containing other
+profiles.</p>
 <h2 id="adaptativo-2d-programar">Set up the cut</h2><ol><li>Use a flat end mill with a shank no wider than the cutter. In <strong>Geometry</strong>, click a visible planar STEP floor or a pocket on an STL mesh. Check islands and the highlighted side of a projected silhouette. For DXF or SVG, select a closed region.</li>
 <li>Set <strong>Optimal load · mm</strong> between 1.1% and 50% of cutter diameter. The first switch from standard roughing suggests 25%. With a Ø4 mm cutter, 1.2 mm is 30%. This geometric width does not measure cutting force.</li><li>Keep <strong>Maximum stepdown · mm</strong> within the flute length. Check stock to leave and both Z limits in <strong>Heights</strong>. On CAD and mesh models, stock to leave protects the pocket floor, and the cut respects the lower Z limit. For a fixed-depth DXF profile, axial stock to leave does not change the programmed depth.</li></ol>
 <p>The grid limit depends on geometry and tolerance. No fixed part size requires a change of strategy. If the grid exceeds the limit, select a smaller region or increase the tolerance if the part allows it. The app rejects toolpaths that leave part of the reachable area uncovered.</p>

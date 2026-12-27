@@ -350,6 +350,19 @@ html:`
  html:`
 <p class="lead"><a href="#desbaste-2d">Desbaste 2D</a> → <strong>Pasadas → Estrategia de desbaste</strong></p>
 <ul><li><strong>Desbaste convencional</strong> — Opción predeterminada. Sigue contornos con el paso lateral indicado, a una altura o por capas. La carga puede aumentar en las esquinas.</li><li><strong>Adaptativo (experimental)</strong> — Sigue el material restante en cada nivel y reduce el avance lateral donde un paso fijo exigiría demasiado a la fresa.</li><li><strong>Trocoidal (experimental)</strong> — Da prioridad a arcos de corte con retorno por la zona libre. Las pasadas adaptativas completan las zonas donde no cabe un ciclo.</li><li><strong>Adaptativo + trocoidal automático (experimental)</strong> — Prueba ciclos en canales y pasadas adaptativas en áreas abiertas. Compara el tiempo total estimado con entradas y enlaces. Un resultado válido puede prescindir de ciclos.</li></ul>
+<p><strong>Seleccionar una cavidad en Geometría.</strong> En STEP o un sólido vinculado con STEP, use
+<strong>Seleccionar por cara</strong> y haga clic en el fondo plano visible. En una malla, use <strong>Limitar por
+cavidad</strong> y pulse dentro de la abertura en la vista superior. En DXF o SVG, use <strong>Seleccionar perfiles
+vectoriales</strong> y pulse dentro del perfil cerrado. Una nueva selección adaptativa conserva los contornos
+interiores directos como islas. Los proyectos anteriores mantienen la selección
+original.</p>
+<p>El azul indica los contornos disponibles, el amarillo la cavidad bajo el puntero, el rosa la zona seleccionada y
+el verde discontinuo las islas. Compruebe la cantidad y la Z del fondo si se conoce. En mallas y dibujos, pulse
+otra cavidad para añadirla o repita el clic para quitarla. En caso de duda, amplíe la vista y pulse lejos de
+paredes e islas. Corrija los contornos que se cruzan o se tocan antes de calcular.</p>
+<p>En la malla, el azul muestra las aberturas cerradas a la altura de selección. Un clic también puede detectar una
+cavidad en otro nivel o con un lado abierto. En el dibujo, pulse el borde para elegir un perfil exterior que
+contenga otros perfiles.</p>
 <h2 id="adaptativo-2d-programar">Preparar el corte</h2><ol><li>Utilice una fresa plana cuyo vástago tenga un diámetro igual o inferior al de corte. En <strong>Geometría</strong>, pulse en un fondo plano visible del STEP o en una cavidad de la malla STL. Compruebe las islas y el lado resaltado de la silueta proyectada. Para DXF o SVG, elija una región cerrada.</li>
 <li>Ajuste <strong>Carga óptima · mm</strong> entre el 1,1 % y el 50 % del diámetro. Al salir por primera vez del desbaste convencional se sugiere un 25 %. Para una fresa de Ø4 mm, una carga de 1,2 mm equivale al 30 %. Esta anchura geométrica no mide la fuerza de corte.</li><li>Limite <strong>Descenso máximo · mm</strong> a la longitud útil de corte. Compruebe el sobrematerial y los dos límites Z en <strong>Alturas</strong>. En modelos CAD o de malla, el sobrematerial protege el fondo de la cavidad y el corte respeta el límite inferior de Z. En un perfil DXF con profundidad fija, el sobrematerial axial no altera la profundidad programada.</li></ol>
 <p>El límite de la cuadrícula depende de la geometría y la tolerancia. No hay un tamaño fijo que obligue a cambiar de estrategia. Si se supera el límite, reduzca la región seleccionada o aumente la tolerancia si la pieza lo permite. Se rechazan las trayectorias que no cubren toda el área accesible.</p>

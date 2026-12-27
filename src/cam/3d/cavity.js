@@ -99,6 +99,36 @@ function cavityOpenSection(loops,seed,size,state){
  if(!outer.some((a,i)=>{const channel=channels.get(edgeKey(a,outer[(i+1)%outer.length]));return channel&&span[channel.axis]>channel.width+Math.max(width,height,1)*1e-10;}))throw Error('O ponto não pertence a uma cavidade com canal até a borda.');
  return selected;
 }
+// Preview just one section. Only detectCavity, in the selection worker,
+// can accept a seed, search other levels or certify an open channel.
+export function cavitySectionOpenings(model,z){
+ const data=cavityPrepare(model);
+ const state={work:0};
+ const manual=z!==undefined;
+ const height=manual?z:data.levels[0];
+ if(!Number.isFinite(height)||height>0||height< -data.size[2])return [];
+ const exact=cavitySectionPlane(height,data);
+ const planeZ=manual?exact:Math.min(exact,height-Math.max(...data.size,1)*1e-9);
+ const active=data.triangles.filter(t=>t.maxZ>planeZ&&t.minZ<planeZ).sort((a,b)=>b.maxZ-a.maxZ);
+ const loops=cavitySection(data,active,planeZ,state);
+ const rings=loops.map(loop=>({loop,area:Math.abs(cavityLoopArea(loop)),bounds:cavityLoopBounds(loop),depth:0,parent:null}));
+ for(const ring of rings){
+  for(const other of rings){
+   cavityTick(state);
+   if(other.area<=ring.area||!cavityPointInBounds(other.bounds,ring.loop[0]))continue;
+   state.work+=other.loop.length;
+   cavityTick(state);
+   if(!cavityInLoop(other.loop,...ring.loop[0]))continue;
+   ring.depth++;
+   if(!ring.parent||other.area<ring.parent.area)ring.parent=other;
+  }
+ }
+ return rings.filter(r=>r.depth%2).map(ring=>{
+  const {minX,minY,maxX,maxY}=ring.bounds;
+  const islands=rings.filter(other=>other.parent===ring).map(other=>other.loop);
+  return {planeZ,loops:[ring.loop,...islands],bounds:{min:[minX,minY],max:[maxX,maxY]}};
+ });
+}
 export function detectCavity(model,{x,y,z}={},progress=()=>{}){
  const data=cavityPrepare(model),[width,height,depth]=data.size,seed=[x,y],manual=z!==undefined&&z!==null;
  if(!seed.every(Number.isFinite)||x<0||x>width||y<0||y>height)throw Error('Clique dentro da peça para selecionar uma cavidade.');
