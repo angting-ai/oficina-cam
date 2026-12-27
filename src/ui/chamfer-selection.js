@@ -38,29 +38,35 @@ function lineAnchor(edge){
  const a=points[end-1],b=points[end],dx=(b[0]-a[0])/span,dy=(b[1]-a[1])/span;
  const along=closed?span/2:d;
  const left=closed?(edge.side==='inside')===(area>0):edge.side!=='right';
- return {x:a[0]+dx*along,y:a[1]+dy*along,dx,dy,sign:left?1:-1};
+ return {x:a[0]+dx*along,y:a[1]+dy*along,dx,dy,sign:edge.side?(left?1:-1):0};
 }
 
 function drawBadge(ctx,anchor,project,z,color,active,placed){
  const {x,y,dx,dy,sign}=anchor;
- const a=project([x,y,z]),b=project([x+dx,y+dy,z]),normal=project([x-sign*dy,y+sign*dx,z]);
+ // An unresolved side has no tool direction. Keep the reference arrow, and
+ // place a neutral marker on the edge instead of suggesting a default cut.
+ const a=project([x,y,z]),b=project([x+dx,y+dy,z]),normal=project([x-(sign||1)*dy,y+(sign||1)*dx,z]);
  const tx=b[0]-a[0],ty=b[1]-a[1],nx=normal[0]-a[0],ny=normal[1]-a[1];
  const length=Math.hypot(tx,ty);
  if(length<1e-6||Math.abs(tx*ny-ty*nx)<1e-7)return;
  const s=Math.sign(tx*ny-ty*nx),ux=-ty*s/length,uy=tx*s/length;
- const x0=a[0]+ux*25,y0=a[1]+uy*25;
+ const x0=a[0]+(sign?ux*25:tx/length*20),y0=a[1]+(sign?uy*25:ty/length*20);
  if(placed.some(q=>Math.hypot(q.x-x0,q.y-y0)<31))return;
  ctx.save();
  ctx.translate(a[0],a[1]);ctx.rotate(Math.atan2(ty,tx));
  ctx.strokeStyle='#182634';ctx.fillStyle='#fff';ctx.lineWidth=2;
  ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-5,-4);ctx.lineTo(-5,4);ctx.closePath();ctx.stroke();ctx.fill();
  ctx.restore();
- ctx.save();ctx.translate(x0,y0);ctx.rotate(Math.atan2(uy,ux));
+ ctx.save();ctx.translate(x0,y0);if(sign)ctx.rotate(Math.atan2(uy,ux));
  ctx.strokeStyle=color;ctx.fillStyle='#112432';ctx.lineWidth=active?2.5:1.5;
- ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-11,0);ctx.stroke();
+ if(sign){ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-11,0);ctx.stroke();}
  ctx.beginPath();ctx.arc(0,0,active?12:10,0,2*Math.PI);ctx.fill();ctx.stroke();
  ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
- ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.moveTo(1,-4);ctx.lineTo(5,0);ctx.lineTo(1,4);ctx.stroke();
+ if(sign){
+  ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.moveTo(1,-4);ctx.lineTo(5,0);ctx.lineTo(1,4);ctx.stroke();
+ }else{
+  ctx.fillStyle=color;ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',0,0);
+ }
  ctx.restore();
  return {x:x0,y:y0};
 }
@@ -115,7 +121,11 @@ export function createChamferEditor({invalidate,redraw,startPicking}){
  }
  function flip(id){
   const pick=selection?.picks.find(e=>e.id===id);
-  if(pick)change(id,opposite[pick.side]??(pick.closed?'inside':'left'));
+  if(!pick)return;
+  if(!opposite[pick.side]){
+   focusId=id;showFocus();redraw();side.focus();return;
+  }
+  change(id,opposite[pick.side]);
  }
  function showFocus(){
   const pick=selection?.picks.find(e=>e.id===focusId);
@@ -132,6 +142,7 @@ export function createChamferEditor({invalidate,redraw,startPicking}){
    const opt=document.createElement('option');opt.value=value;opt.textContent=translateText(label[value]);side.append(opt);
   }
   side.value=choices.get(pick.id)??'';
+  field('chamfer-flip').disabled=!opposite[pick.side];
   field('chamfer-reset-sides').disabled=!choices.size;
  }
  function show(){
@@ -159,10 +170,9 @@ export function createChamferEditor({invalidate,redraw,startPicking}){
     fragment.append(opt);
    }
    menu.replaceChildren(fragment);showFocus();
-   if(edges.length){
-    summary.hidden=false;
-    summary.textContent=translateText('Arestas selecionadas')+' · '+wireCount(edges)+' / '+translateText('Cadeias de arestas')+' · '+edges.length;
-   }
+   summary.hidden=false;
+   summary.textContent=translateText('Arestas selecionadas')+' · '+picks.length;
+   if(edges.length&&wireCount(edges)===picks.length)summary.append(' / '+translateText('Cadeias de arestas')+' · '+edges.length);
   }
  }
  function evaluateAssembly(model,p,context,options){
@@ -202,14 +212,27 @@ export function createChamferEditor({invalidate,redraw,startPicking}){
    state.picks=corrected;
    const defaults=choices.size?chamferResolvedSelections(model,{...p,chamferSides:undefined},context,raw):corrected;
    state.defaultSides=new Map(defaults.map(e=>[e.id,e.side]));
-   state.edges=chamferEdges(model,p,context,raw,corrected);
+   try{state.edges=chamferEdges(model,p,context,raw,corrected);}
+   catch(error){
+    // Use the original chain only to locate contradictory overrides. Never
+    // preview or calculate a substitute toolpath for the invalid selection.
+    if(error.conflictingSides&&p.chamferAutoSide&&defaults!==corrected&&defaults.every(e=>e.side&&!e.error)){
+     const ids=new Set(error.chamferIds);
+     const changed=corrected.filter(e=>ids.has(e.id)&&e.side!==state.defaultSides.get(e.id));
+     if(changed.length){
+      state.conflicts=new Set(changed.map(e=>e.id));
+      state.edges=chamferEdges(model,{...p,chamferSides:undefined},context,raw,defaults);
+     }
+    }
+    throw error;
+   }
    const preview=previewChamfer(model,p,context,state.edges);
    state.chains=preview.chains;
    if(preview.error)throw preview.error;
   }catch(error){
    state.error=error;
-   state.problem=new Set(error.chamferIds??[]);
-   for(const pick of state.picks)if(pick.error)state.problem.add(pick.id);
+   state.problem=state.conflicts??new Set(error.chamferIds??[]);
+   if(!state.conflicts)for(const pick of state.picks)if(pick.error)state.problem.add(pick.id);
    if(!state.problem.size)for(const pick of state.picks)state.problem.add(pick.id);
   }
   return state;
@@ -236,6 +259,12 @@ export function createChamferEditor({invalidate,redraw,startPicking}){
   timer=setTimeout(()=>{
    if(version!==generation||model!==sourceModel)return;
    selection=evaluate(model,p,context,options);
+   // Move focus to the unresolved edge only on a new evaluation. Inspecting
+   // other arrows or changing the language must not steal the user's focus.
+   if(selection.error&&!selection.problem.has(focusId)){
+    focusId=selection.picks.find(q=>selection.problem.has(q.id)&&!q.side)?.id??
+     selection.picks.find(q=>selection.problem.has(q.id))?.id;
+   }
    show();redraw();
   },45);
  }

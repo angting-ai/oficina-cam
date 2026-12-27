@@ -15,7 +15,7 @@ export const I18N_PL = {
  "Selecione arestas sem ramificações.":"Wybierz krawędzie bez rozgałęzień.",
  "Confira o lado de corte das arestas da mesma cadeia.":"Sprawdź stronę skrawania krawędzi w tym samym łańcuchu.",
  "Não foi possível identificar a aresta. Aproxime a vista e clique longe dos vértices.":"Nie udało się rozpoznać krawędzi. Powiększ widok i kliknij z dala od wierzchołków.",
- "Não foi possível identificar o lado livre da aresta. Desative a detecção automática e confira o lado de corte.":"Nie udało się rozpoznać wolnej strony krawędzi. Wyłącz wykrywanie automatyczne i sprawdź stronę skrawania.",
+ "Não foi possível identificar o lado livre da aresta. Escolha o lado de corte da aresta destacada.":"Nie można ustalić wolnej strony. Wybierz stronę skrawania wyróżnionej krawędzi.",
  "Selecione arestas horizontais na mesma altura. No STEP, também é possível selecionar arcos.":"Wybierz krawędzie poziome na tej samej wysokości. W modelach STEP można też wybierać łuki.",
  "Aresta":"Krawędź",
  "Cadeia":"Łańcuch",

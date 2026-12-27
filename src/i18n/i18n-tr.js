@@ -15,7 +15,7 @@ export const I18N_TR = {
  "Selecione arestas sem ramificações.":"Dallanmayan kenarlar seçin.",
  "Confira o lado de corte das arestas da mesma cadeia.":"Aynı zincirdeki kenarların kesme tarafını kontrol edin.",
  "Não foi possível identificar a aresta. Aproxime a vista e clique longe dos vértices.":"Kenar belirlenemedi. Yakınlaştırın ve köşelerden uzağa tıklayın.",
- "Não foi possível identificar o lado livre da aresta. Desative a detecção automática e confira o lado de corte.":"Kenarın boş tarafı belirlenemedi. Otomatik algılamayı kapatın ve kesme tarafını kontrol edin.",
+ "Não foi possível identificar o lado livre da aresta. Escolha o lado de corte da aresta destacada.":"Boş taraf belirlenemedi. Vurgulanan kenarın kesme tarafını seçin.",
  "Selecione arestas horizontais na mesma altura. No STEP, também é possível selecionar arcos.":"Aynı yükseklikteki yatay kenarları seçin. STEP modellerinde yayları da seçebilirsiniz.",
  "Aresta":"Kenar",
  "Cadeia":"Zincir",
