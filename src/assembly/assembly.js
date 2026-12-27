@@ -1,4 +1,4 @@
-import {MODEL_MAX_TRIANGLES} from '../importers/model-limits.js';
+import {sourceMaxTriangles} from '../importers/model-limits.js';
 import {MODEL_MIN_DIMENSION_MM,MODEL_MAX_DIMENSION_MM} from '../geometry/model-dimensions.js';
 import {assemblyKernelBounds} from './assembly-kernel.js';
 import {createFootprintXY,footprintsConflict} from './assembly-clearance.js';
@@ -18,7 +18,7 @@ function checkSource(model,source){
  if(model?.dxf||model?.photo||source?.vectorEditor||source?.photo||['dxf','photo'].includes(source?.format))fail('unsupported');
  if(source!=null&&(typeof source!=='object'||Array.isArray(source)))fail('invalid');
  if(!vector(model?.size,MODEL_MIN_DIMENSION_MM,MODEL_MAX_DIMENSION_MM))fail('model');
- if(!Array.isArray(model.triangles)||!model.triangles.length||model.triangles.length>MODEL_MAX_TRIANGLES)fail('model');
+ if(!Array.isArray(model.triangles)||!model.triangles.length||model.triangles.length>sourceMaxTriangles(source))fail('model');
 }
 
 // Same absolute Rz * Ry * Rx as rotateModel. Rotating about the source

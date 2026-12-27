@@ -6,6 +6,12 @@ import {stockBottom,stockMargins} from '../geometry/stock.js';
 import {createNativeSelectionService} from './selection-service.js';
 import {requireInput} from './input-resources.js';
 
+// At most three distinct vertices per triangle. The largest key at 500k
+// triangles is below 2.26e12 and is represented exactly by a Number.
+export function meshEdgeKey(x,y,triangleCount){
+ return Math.min(x,y)*(3*triangleCount+1)+Math.max(x,y);
+}
+
 // A diagnostic, not a proof of machinability. Count incident faces and their
 // directions on each welded edge. No edge or triangle indices leave the host.
 function meshQuality(model,removed=0){
@@ -23,7 +29,7 @@ function meshQuality(model,removed=0){
    return vertices.get(key);
   });
   for(const [i,x] of ids.entries()){
-   const y=ids[(i+1)%3],key=Math.min(x,y)*1000000+Math.max(x,y);
+   const y=ids[(i+1)%3],key=meshEdgeKey(x,y,model.triangles.length);
    const edge=edges.get(key)??{count:0,balance:0};
    edge.count++;edge.balance+=x<y?1:-1;edges.set(key,edge);
   }

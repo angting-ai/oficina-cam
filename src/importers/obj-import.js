@@ -1,5 +1,5 @@
+import {OBJ_MAX_TRIANGLES} from './model-limits.js';
 export const OBJ_UNITS = Object.freeze({mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8});
-const objTriangleLimit = 250000;
 const objNumber = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 function triangulateOBJFace(vertices, line) {
@@ -82,7 +82,7 @@ export function readOBJ(text) {
     const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
     if(uy*vz-uz*vy||uz*vx-ux*vz||ux*vy-uy*vx)triangles.push(triangle);
    }
-   if(triangles.length>objTriangleLimit)throw Error('Limite: 250 mil triângulos.');
+   if(triangles.length>OBJ_MAX_TRIANGLES)throw Error('Limite: 250 mil triângulos.');
   }
  }
  if(!triangles.length)throw Error('OBJ inválido ou sem faces poligonais.');

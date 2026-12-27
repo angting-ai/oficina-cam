@@ -1,4 +1,4 @@
-import {MODEL_MAX_TRIANGLES} from './model-limits.js';
+import {MODEL_MAX_TRIANGLES,checkSTLTriangleCount} from './model-limits.js';
 export const STL_EXPORT_MAX_TRIANGLES=MODEL_MAX_TRIANGLES;
 
 // The caller supplies the project's embedded originalModel. Coordinates are
@@ -7,7 +7,7 @@ export const STL_EXPORT_MAX_TRIANGLES=MODEL_MAX_TRIANGLES;
 export function exportBinarySTL(model){
  const triangles=model?.triangles;
  if(!Array.isArray(triangles)||!triangles.length)throw Error('Não há malha STL para exportar.');
- if(triangles.length>STL_EXPORT_MAX_TRIANGLES)throw Error('STL excede o limite de 250 mil triângulos do aplicativo.');
+ checkSTLTriangleCount(triangles.length);
  for(let index=0;index<triangles.length;index++){
   const triangle=triangles[index];
   if((!Array.isArray(triangle)&&!ArrayBuffer.isView(triangle))||triangle?.length!==9)throw Error('Triângulo '+(index+1)+' inválido: são necessárias nove coordenadas.');

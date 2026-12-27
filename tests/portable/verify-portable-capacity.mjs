@@ -16,7 +16,7 @@ const embeddedParser=new Function('self',worker+'\nreturn parseSTL;')(workerSelf
  assert.deepEqual(embeddedParser(bytes.buffer),parseSTL(bytes.buffer));
  const binary=new ArrayBuffer(84+612000*50);
  new DataView(binary).setUint32(80,612000,true);
- assert.throws(()=>embeddedParser(binary),/612\.000.*STEP/);
+ assert.throws(()=>embeddedParser(binary),/612\.000.*500\.000.*STEP/);
 }
 const fixture=fs.readFileSync(new URL('../auto/adaptive/adaptive-capacity.test.mjs',import.meta.url),'utf8');
 const setup=fixture.slice(fixture.indexOf('function largePyramid'),fixture.indexOf('const before='));

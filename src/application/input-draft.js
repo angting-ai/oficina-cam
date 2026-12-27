@@ -28,7 +28,8 @@ async function importInput(ports,base,args,modelId,signal,phase){
  if(link)input.linked={source:base.source,originalModel:base.originalModel};
  else{
   const file=grant.file;
-  requireInput(file?.size>0&&file.size<=modelMaxBytes(format)&&modelFileFormat(file.name)===format,'INVALID_GEOMETRY');
+  requireInput(file?.size>0&&modelFileFormat(file.name)===format,'INVALID_GEOMETRY');
+  requireInput(file.size<=modelMaxBytes(format),format==='stl'?'STL_SIZE_LIMIT':'INVALID_GEOMETRY');
   input.buffer=await file.arrayBuffer();
   requireInput(input.buffer.byteLength===file.size,'INVALID_GEOMETRY');
   phase('converting',1,3);

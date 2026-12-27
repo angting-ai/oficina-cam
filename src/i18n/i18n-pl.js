@@ -3835,7 +3835,6 @@ export const I18N_PL = {
  "Qualidade de simulação inválida.":"Nieprawidłowa jakość symulacji.",
  "Modal indisponível":"Okno dialogowe niedostępne",
  "Não há malha STL para exportar.":"Brak siatki STL do eksportu.",
- "STL excede o limite de 250 mil triângulos do aplicativo.":"STL przekracza limit aplikacji wynoszący 250 tys. trójkątów.",
  "Coordenada inválida no triângulo":"Nieprawidłowa współrzędna w trójkącie",
  "Malha de simulação inválida.":"Nieprawidłowa siatka symulacji.",
  "Índices da superfície indisponíveis.":"Indeksy powierzchni niedostępne.",

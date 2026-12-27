@@ -9,7 +9,7 @@ use std::{env, fs, io::{BufRead, BufReader, Read, Write}, net::{IpAddr, Ipv4Addr
 const MAX_REPLY: usize = 16 * 1024 * 1024;
 const MAX_STEP_BYTES: u64 = 25 * 1024 * 1024;
 const MAX_STL_BYTES: u64 = 128 * 1024 * 1024;
-const MAX_STL_TRIANGLES: u64 = 250_000;
+const MAX_STL_TRIANGLES: u64 = 500_000;
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 #[derive(Default)]

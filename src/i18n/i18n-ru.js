@@ -1222,7 +1222,6 @@ export const I18N_RU = {
  "Qualidade de simulação inválida.": "Недопустимое качество симуляции.",
  "Modal indisponível": "Диалоговое окно недоступно",
  "Não há malha STL para exportar.": "Нет сетки STL для экспорта.",
- "STL excede o limite de 250 mil triângulos do aplicativo.": "STL превышает предел приложения в 250 тыс. треугольников.",
  "Coordenada inválida no triângulo": "Недопустимая координата в треугольнике",
  "Malha de simulação inválida.": "Недопустимая сетка симуляции.",
  "Índices da superfície indisponíveis.": "Индексы поверхности недоступны.",

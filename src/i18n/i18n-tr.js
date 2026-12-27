@@ -3835,7 +3835,6 @@ export const I18N_TR = {
  "Qualidade de simulação inválida.":"Geçersiz simülasyon kalitesi.",
  "Modal indisponível":"İletişim kutusu kullanılamıyor",
  "Não há malha STL para exportar.":"Dışa aktarılacak STL ağı yok.",
- "STL excede o limite de 250 mil triângulos do aplicativo.":"STL, uygulamanın 250.000 üçgen sınırını aşıyor.",
  "Coordenada inválida no triângulo":"Geçersiz koordinat içeren üçgen",
  "Malha de simulação inválida.":"Geçersiz simülasyon ızgarası.",
  "Índices da superfície indisponíveis.":"Yüzey indisleri kullanılamıyor.",

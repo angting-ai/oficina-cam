@@ -1,6 +1,5 @@
-import {createConfigurationBook,changeConfiguration,configurationDocument} from '../../../src/projects/project-configurations.js';
-import {propagateConfigurationCAD,dropConfigurationSources} from '../../../src/projects/configuration-cad.js';
-import {remapConfigurationRegions,updateConfigurationCAD} from '../../../src/projects/configuration-cad-update.js';
+import {createConfigurationBook,changeConfiguration,configurationDocument,stageConfigurationModels} from '../../../src/projects/project-configurations.js';
+import {remapConfigurationRegions} from '../../../src/projects/configuration-cad-update.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -84,7 +83,7 @@ const front=()=>tab.configurationBook.items[0];
 // data with the same realm as the project reader.
 const serializeSnapshot=value=>serializeProject(structuredClone(value));
 Object.assign(c,{activeProjectTab:()=>tab,captureProjectState:doc,configurationDocument,serializeProject:serializeSnapshot,
- updateConfigurationCAD,propagateConfigurationCAD,dropConfigurationSources,translateText:t=>t});
+ stageConfigurationModels,translateText:t=>t});
 vm.runInContext(extract('stageConfigurationSources')+'\n'+extract('shareModelRevision'),c);
 plateBytes=renamed;revision++;
 assert.equal(await controller.updateNow(),true,controller.getState().error);

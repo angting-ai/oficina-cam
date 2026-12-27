@@ -1,5 +1,6 @@
 // Shared by the desktop adapter before negotiation and by the lazy V2 host.
 const fields={
+ STL_SIZE_LIMIT:'model',STL_TRIANGLE_LIMIT:'model',
  RELEASE_UNAVAILABLE:'planId',RELEASE_FAILED:'jobId',
  REPORT_NOT_FOUND:'reportId',TOOLPATH_MISMATCH:'toolpathIds',SIMULATION_FAILED:'jobId',SIMULATION_LIMIT:'jobId',
  INVALID_SELECTION:'selectionRefs',UNSUPPORTED_GEOMETRY:'modelId',UNSUPPORTED_BASE:'projectId',INVALID_SEQUENCE:'operations',
@@ -20,6 +21,8 @@ export function inputFailure(error,revision=null,entityId=null){
  const retryable=['APP_BUSY','TIME_LIMIT','REVISION_CONFLICT'].includes(code);
  const action=code==='REVISION_CONFLICT'?'Refresh the target revision.':code==='APP_BUSY'?'Wait for the active task.':
   ['POLICY_DENIED','REQUEST_EXPIRED','NEGOTIATION_REQUIRED','UNSUPPORTED_VERSION'].includes(code)?'Negotiate capabilities again.':
+  code==='STL_SIZE_LIMIT'?'Export a binary STL or use STEP.':
+  code==='STL_TRIANGLE_LIMIT'?'Export the STL with a larger tolerance or use STEP.':
   code==='INTENT_CONFLICT'?'Use a new intent for different content.':'Review the indicated field with the local operator.';
  return {code,field:fields[code],entityId,revision,retryable,evidenceRef:null,action};
 }

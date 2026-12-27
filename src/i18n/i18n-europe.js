@@ -1234,7 +1234,6 @@ export const I18N_EUROPE = {
  "Qualidade de simulação inválida.":{"de":"Ungültige Simulationsqualität.","it":"Qualità della simulazione non valida.","fr":"Qualité de simulation non valide."},
  "Modal indisponível":{"de":"Dialog nicht verfügbar","it":"Dialog non disponibile","fr":"Boîte de dialogue non disponible"},
  "Não há malha STL para exportar.":{"de":"Kein STL-Netz zum Exportieren vorhanden.","it":"Nessuna mesh STL da esportare.","fr":"Aucun maillage STL à exporter."},
- "STL excede o limite de 250 mil triângulos do aplicativo.":{"de":"Das STL-Modell überschreitet die Anwendungsgrenze von 250000 Dreiecken.","it":"Il modello STL supera il limite di 250000 triangoli dell’applicazione.","fr":"Le STL dépasse la limite de 250000 triangles de l’application."},
  "Coordenada inválida no triângulo":{"de":"Ungültige Koordinate im Dreieck","it":"Coordinata non valida nel triangolo","fr":"Coordonnée non valide en triangle"},
  "Malha de simulação inválida.":{"de":"Ungültiges Simulationsgitter.","it":"Griglia di simulazione non valida.","fr":"Grille de simulation non valide."},
  "Índices da superfície indisponíveis.":{"de":"Oberflächenindizes nicht verfügbar.","it":"Indici di superficie non disponibili.","fr":"Indices de surface non disponibles."},

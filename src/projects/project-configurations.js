@@ -1,8 +1,10 @@
-import {PROJECT_MAX_CONFIGURATIONS,loadConfigurationState} from './project.js';
+import {PROJECT_MAX_CONFIGURATIONS,loadConfigurationState,checkModelProjectSize} from './project.js';
 import {copyConfigurationDocument,configurationCADSources} from './configuration-model.js';
 import {externalDependency,validatedExternalOperation} from './plugin-recipe.js';
 import {checkSetupOrder} from './configuration-work.js';
 import {importConfigurationItems} from './configuration-import.js';
+import {updateAssemblyParameters} from '../assembly/assembly-cam.js';
+import {propagateConfigurationCAD,dropConfigurationSources} from './configuration-cad.js';
 import {linkConfigurationCopy,detachConfiguration,trimConfigurationLinks} from './configuration-cad.js';
 
 // The active setup lives in the existing CAM workspace. Only inactive setups
@@ -44,6 +46,71 @@ export function stageExternalOperation(book,expected,recipe,current,defaultName,
  const next={...book,items:book.items.map(item=>item===row?
   {...item,name:item.name??defaultName,externalOperation:validatedExternalOperation(recipe)}:item)};
  serialize(configurationDocument(next,current));
+ return next;
+}
+
+// The active editor has already remapped the replacement in its own workbench.
+// Preserve that proposal, including selections that require operator review.
+function revisedModel(current,after,update){
+ const proposed={...current,originalModel:after.model,modelName:after.source.name,source:after.source};
+ if(!update)return proposed;
+ const {draftRegion,updated}=update;
+ const draft={...current.draft,parameters:draftRegion.parameters,
+  needsAreaReview:!!current.draft.needsAreaReview||draftRegion.needsAreaReview};
+ const operations=current.operations.map((entry,i)=>({...entry,parameters:updated[i].parameters,
+  needsAreaReview:updated[i].needsAreaReview}));
+ return {...proposed,draft,operations};
+}
+function revisedAssembly(current,assembly,update){
+ const root=assembly.sources[0];
+ const proposed={...current,assembly,originalModel:root.model,source:root.source,modelName:root.name};
+ if(!update)return proposed;
+ // Apply the same selection rules as the editor will on commit. An unrelated
+ // addition can preserve chamfer indices, whereas a replacement may lose them.
+ function remap(entry){
+  const {param,review}=updateAssemblyParameters(entry.parameters,assembly,update);
+  return {...entry,parameters:param,needsAreaReview:!!entry.needsAreaReview||review};
+ }
+ return {...proposed,draft:remap(current.draft),operations:current.operations.map(remap)};
+}
+
+// Validate the proposed document before any peer or live source changes.
+// An independent setup can overflow the same file as a linked setup.
+export function stageConfigurationModels(book,changes,nextAssembly,capture,serialize,update=null){
+ if(!book||!nextAssembly&&book.items.length<2&&!update)return book;
+ const links=book.items.find(item=>item.id===book.activeId)?.cadLinks??[];
+ let next=book,revision;
+ for(const {before,after,handle} of changes){
+  const key=before.source?.key;
+  const linked=links.some(link=>link.key===key);
+  if(!after||before.source?.solidcraft&&!after.source?.solidcraft&&before.model===after.model){
+   if(linked)next=dropConfigurationSources(next,new Set([key]));
+   continue;
+  }
+  if(after.source===before.source&&before.model===after.model)continue;
+  const geometry=before.model!==after.model;
+  if(linked)next=propagateConfigurationCAD(next,before.source,after.model,after.source,{geometry,handle});
+  revision=after;
+ }
+ // New assembly sources do not appear among the previous source IDs.
+ const added=nextAssembly?.sources.some(part=>!changes.some(change=>change.before.id===part.id));
+ if(!revision&&!added)return next;
+ const proposed=nextAssembly?revisedAssembly(capture(),nextAssembly,update):revisedModel(capture(),revision,update);
+ if(hasNamedConfigurations(next))serialize(configurationDocument(next,proposed));
+ else checkModelProjectSize(proposed);
+ return next;
+}
+
+// Loading a new part in an empty setup replaces the built-in sample only.
+// Skip serialization for ordinary one-setup imports and built-in examples.
+export function stageConfigurationImport(book,model,name,source,capture,serialize){
+ const links=book.items.find(item=>item.id===book.activeId)?.cadLinks;
+ const next=links?dropConfigurationSources(book,new Set(links.map(link=>link.key))):book;
+ if(source&&book.items.length>1){
+  const {assembly,rotary,rotaryStock,...current}=capture();
+  const proposed={...current,originalModel:model,modelName:name,source,operations:[],fixtures:[],rotation:[0,0,0]};
+  serialize(configurationDocument(next,proposed));
+ }
  return next;
 }
 

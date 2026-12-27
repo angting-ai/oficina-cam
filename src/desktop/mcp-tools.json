@@ -1594,9 +1594,9 @@
                 "items": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 249999
+                  "maximum": 499999
                 },
-                "maxItems": 250000,
+                "maxItems": 500000,
                 "uniqueItems": true
               },
               "limitTopRef": {
@@ -1999,9 +1999,9 @@
                 "items": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 249999
+                  "maximum": 499999
                 },
-                "maxItems": 250000,
+                "maxItems": 500000,
                 "uniqueItems": true
               },
               "limitTopRef": {

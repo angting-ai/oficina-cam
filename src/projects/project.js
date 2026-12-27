@@ -31,7 +31,7 @@ import {instanceGeometry,validateAssembly} from '../assembly/assembly.js';
 import {isCADFaceAvailable} from '../geometry/selection-geometry.js';
 import {MODEL_MIN_DIMENSION_MM,MODEL_MAX_DIMENSION_MM} from '../geometry/model-dimensions.js';
 
-import {MODEL_MAX_TRIANGLES,modelMaxBytes} from '../importers/model-limits.js';
+import {MODEL_MAX_TRIANGLES,modelMaxBytes,sourceMaxTriangles} from '../importers/model-limits.js';
 import {externalRow} from './plugin-recipe.js';
 
 export const PROJECT_FORMAT='oficina-cam-project';
@@ -787,7 +787,9 @@ function projectSourceMetadata(input){
   ...(input.reliefEditor!==undefined?{reliefEditor:validateReliefEditor(input.reliefEditor)}:{}),
   ...(format?{format}:{}),...(format==='image'?{relief:reliefSettings(input.relief)}:{}),...(objUnit?{objUnit}:{}),...(stlUnit?{stlUnit}:{}),...(step?{step}:{})};
 }
-function projectCheckCADSource(model,source){
+function projectCheckModelSource(model,source){
+ if((model.triangles?.length??model.triangleCount)>sourceMaxTriangles(source))
+  throw Error('Modelo do projeto vazio, muito grande ou com dimensões inválidas.');
  if(model.cadFaceRanges&&(!source?.step||source.step.toleranceMM!==model.cadTessellationToleranceMM))throw Error('A associação de faces CAD exige a malha vinculada ao STEP original.');
 }
 // The working mesh concatenates instances in placement order. One shared
@@ -824,7 +826,7 @@ function projectAssemblyScope(assembly){
  }
  return {parts,size:assembly.size,triangleCount,partAt,checkPoints};
 }
-function projectState(input,originalModel,layoutVersion=0,writing=false,packing=false){
+function projectState(input,originalModel,layoutVersion=0,writing=false,encodeMesh=projectEncodeModel){
  const id=input?.postProcessor,custom=typeof id==='string'&&id.startsWith('custom-');
  if(custom)customRevision(input.postProfile??(writing?getProfile(id):null),id);
  else if(input?.postProfile!==undefined)throw Error('OFPOST · project revision');
@@ -836,9 +838,9 @@ function projectState(input,originalModel,layoutVersion=0,writing=false,packing=
   const vectorEditor=validateVectorEditor(input.source.vectorEditor,originalModel.dxf);
   source={name:originalModel.dxf.name,vectorEditor};
  }else source=projectSourceMetadata(input.source);
- projectCheckCADSource(originalModel,source);
+ projectCheckModelSource(originalModel,source);
  const rotary=input.rotary==null?null:projectRotary(input,originalModel,source);
- const assembly=layoutVersion?projectAssembly(input.assembly,{originalModel,source:writing?input.source:source},writing,packing):null;
+ const assembly=layoutVersion?projectAssembly(input.assembly,{originalModel,source:writing?input.source:source},writing,encodeMesh):null;
  const scope=layoutVersion===projectAssemblyMachiningVersion?projectAssemblyScope(writing?input.assembly:assembly):null;
  const triangleCount=scope?.triangleCount??originalModel.triangles.length,budget={points:0,scope,rotary,drawing:originalModel.dxf,lineSource:originalModel.dxf?'dxf':source?.step?'step':'mesh'};
  const rotation=projectVector(input.rotation??[0,0,0],3,'Orientação',360000),setup=projectParameters(input.setup??{},triangleCount,budget,{setup:true});
@@ -970,7 +972,7 @@ export function checkAssemblyBudget(a){
 
 // The first source is the project's existing model, including its CAD/relief
 // metadata. Instances refer to sources by ID and never carry their own mesh.
-function projectAssembly(input,state,writing,packing){
+function projectAssembly(input,state,writing,encodeMesh){
  const invalid=()=>{throw Error('Montagem do projeto inválida.');};
  if(!input||!Array.isArray(input.sources)||!input.sources.length||input.sources.length>256||
     !Array.isArray(input.instances)||!input.instances.length||input.instances.length>256||
@@ -999,9 +1001,9 @@ function projectAssembly(input,state,writing,packing){
    return {id,name,model:state.originalModel,source:state.source};
   }
   if(model?.dxf||source?.vectorEditor!==undefined)invalid();
-  const geometry=writing?(packing?projectMeshAsset(model):projectEncodeModel(model)):projectDecodeModel(model);
+  const geometry=writing?encodeMesh(model):projectDecodeModel(model);
   const metadata=projectSourceMetadata(source);
-  projectCheckCADSource(geometry,metadata);
+  projectCheckModelSource(geometry,metadata);
   return {id,name,model:geometry,source:metadata};
  });
  const assembly={size:input.size,sources,instances,selectedId:input.selectedId};
@@ -1250,7 +1252,7 @@ function projectWriteConfigurations(input){
  const configurations=entries.map(({id,name:label,state,cadLinks,...fields})=>{
   const pending=projectDeferredStates.get(state);
   if(!pending&&!state.originalModel)throw invalidConfigurationAsset();
-  const data=pending?projectRefCopy(pending.data,name):projectFileData({...state,name},true);
+  const data=pending?projectRefCopy(pending.data,name):projectFileData({...state,name},projectMeshAsset);
   const refs=[];
   projectConfigurationAssets(data,(kind,value)=>{
    const asset=pending||kind==='model'?projectUpgradeAsset(value):projectPackAsset(kind,value);
@@ -1397,12 +1399,14 @@ function projectHasConfigurations(input){
 
 // Projects deliberately contain editable parameters, not cached toolpaths. Every
 // operation must be recalculated after opening, using the embedded geometry.
-function projectFileData(input,packing=false){
+function projectFileData(input,encodeMesh=projectEncodeModel){
  const drawing=input.originalModel.dxf&&validateDXFDrawing(input.originalModel.dxf);
  const targeted=input.assembly&&[input.draft,...(Array.isArray(input.operations)?input.operations:[])].some(
   item=>Object.hasOwn(item?.parameters??item?.result?.p??{},'assemblyIds'));
  const layoutVersion=input.assembly==null?0:targeted?projectAssemblyMachiningVersion:projectAssemblyVersion;
- const encoded=drawing?null:packing?projectMeshAsset(input.originalModel):projectEncodeModel(input.originalModel),state=projectFaceReferences(projectState(input,input.originalModel,layoutVersion,true,packing)),{originalModel,assembly,...metadata}=state;
+ const state=projectFaceReferences(projectState(input,input.originalModel,layoutVersion,true,encodeMesh));
+ const encoded=drawing?null:encodeMesh(input.originalModel);
+ const {originalModel,assembly,...metadata}=state;
  const operations=[state.draft,...state.operations];
  const layered=operations.some(({parameters})=>parameters.contourMultiLayer||projectPocketOperations.has(parameters.operation)&&parameters.areaMode==='dxf-profile');
  const hasTrace=operations.some(item=>item.parameters.operation==='trace')||state.tools.some(tool=>tool.tool==='vbit'||isUndercutTool(tool));
@@ -1432,14 +1436,30 @@ function projectFileData(input,packing=false){
 // Legacy readers must reject assisted files instead of silently opening
 // them for unrestricted manual output. Never serialize a review or a grant.
 const assistedFormat='oficina-cam-assisted-v2';
-export function serializeProject(input){
+function projectEnvelope(input,encodeMesh=projectEncodeModel){
  if(Object.hasOwn(input,'externalOperation')||Object.hasOwn(input,'configurationVersion'))throw invalidConfigurationAsset();
- const envelope=projectHasConfigurations(input)?projectWriteConfigurations(input):projectFileData(input);
+ const envelope=projectHasConfigurations(input)?projectWriteConfigurations(input):projectFileData(input,encodeMesh);
  // Only the document owns the units. Embedded setups always contain metric
  // values and cannot override the destination when imported separately.
  if(input.assisted||input.configurations?.some(row=>row.state.assisted))envelope.format=assistedFormat;
  if(input.units!==undefined)envelope.units=projectUnitSettings(input.units);
- const raw=JSON.stringify(envelope);
+ return envelope;
+}
+
+// A single setup has an uncompressed mesh per source. Count its exact ASCII
+// payload separately, without allocating Base64 copies just to check a change.
+export function checkModelProjectSize(input){
+ let bytes=0;
+ const envelope=projectEnvelope(input,model=>{
+  const triangleCount=model.triangles.length;
+  bytes+=96*triangleCount;
+  return {encoding:'triangles-f64le-base64',triangleCount,size:model.size,data:'',...projectCADFaceMetadata(model,triangleCount)};
+ });
+ if(!projectTextFits(JSON.stringify(envelope),PROJECT_MAX_BYTES-bytes))throw Error('Projeto maior que 64 MB.');
+}
+
+export function serializeProject(input){
+ const raw=JSON.stringify(projectEnvelope(input));
  if(!projectTextFits(raw,PROJECT_MAX_BYTES))throw Error('Projeto maior que 64 MB.');return raw;
 }
 export function parseProject(raw,{lazyConfigurations=false,externalTransfer=false}={}){
