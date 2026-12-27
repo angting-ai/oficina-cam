@@ -27,7 +27,7 @@ function box(w=42,h=28,d=8){
   assert.equal(await by('operation-library-select').inputValue(),'default-vbit-90-01-3175');
   assert.equal(await by('chamferDepth').isDisabled(),true);
   assert.equal(await by('chamferPrepared').isChecked(),false);
-  for(const [lang,title] of Object.entries({en:'2D Chamfer',es:'Chaflán 2D',de:'2D-Fase',it:'Smusso 2D',fr:'Chanfrein 2D',ru:'2D-фаска',tr:'2B Pah Kırma',pt:'Chanfro 2D'})){
+  for(const [lang,title] of Object.entries({en:'2D Chamfer',es:'Chaflán 2D',de:'2D-Fase',it:'Smusso 2D',fr:'Chanfrein 2D',ru:'2D-фаска',tr:'2B Pah Kırma',pl:'Fazowanie 2D',pt:'Chanfro 2D'})){
    await page.evaluate(lang=>setLanguage(lang),lang);
    assert.equal(await by('chamfer-controls').locator('h3').innerText(),title);
    if(lang!=='pt')assert.doesNotMatch(await by('chamfer-auto-fields').textContent(),/Unir arestas|Detectar lado/);
@@ -155,6 +155,6 @@ function box(w=42,h=28,d=8){
   await by('area-clear').click();
   assert.equal(await page.evaluate(()=>profileLines.length),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS: 2D Chamfer, eight languages, silhouette, edge picking and chaining, two passes, project, Mach3, edit and recalculation.');
+  console.log('PASS: 2D Chamfer, nine languages, silhouette, edge picking and chaining, two passes, project, Mach3, edit and recalculation.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
