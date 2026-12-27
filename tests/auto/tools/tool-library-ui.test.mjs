@@ -12,7 +12,7 @@ import {syncToolPresets,readPresetLibrary,presetProposal,serializePresetLibrary,
 // Application errors must stay beside the initiating control; no panel changes
 // or edits are synthesized by this harness when the application rejects a tool.
 function harness({observe=false,initialStorageFailure=false,onCommitted,onRefreshed,getOperation,getDrillKind,allowFlatDrilling,allowDovetail,allowSpecialMill}={}){
- const nodes=new Map(),listeners=new Map(),data=new Map(),applications=[],events=[],notifications=[],refreshNotifications=[];let opens=0,applicationFailure=null,storageFailure=initialStorageFailure,writeFailure=false,observerFailure=null;
+ const nodes=new Map(),listeners=new Map(),data=new Map(),applications=[],events=[],notifications=[],refreshNotifications=[];let opens=0,edits=0,applicationFailure=null,storageFailure=initialStorageFailure,writeFailure=false,observerFailure=null;
  function element(tag='div'){
   const e={tagName:tag.toUpperCase(),children:[],attributes:{},dataset:{},value:'',textContent:'',hidden:false,disabled:false,
    setAttribute(name,value){this.attributes[name]=String(value);},getAttribute(name){return this.attributes[name]??null;},
@@ -29,9 +29,9 @@ function harness({observe=false,initialStorageFailure=false,onCommitted,onRefres
  globalThis.document={createElement:element,getElementById:id=>nodes.get(id)??null};
  globalThis.window={localStorage:storage,addEventListener:(type,fn)=>listeners.set(type,fn)};
  globalThis.Option=class{constructor(text,value){this.textContent=text;this.value=value;}};
- const ui=initToolLibrary({getOperation,getDrillKind,allowFlatDrilling,allowDovetail,allowSpecialMill,getCurrent:()=>first,openLibrary(){opens++;},applyTool(tool,event){if(applicationFailure)throw Error(applicationFailure);applications.push(tool);events.push(event);},onRefreshed(){refreshNotifications.push(readToolLibrary(storage));onRefreshed?.(storage);},...(observe||onCommitted?{onChanged(tools){notifications.push({tools,committed:readToolLibrary(storage)});if(observerFailure)throw Error(observerFailure);onCommitted?.(tools,storage);}}:{})});
+ const ui=initToolLibrary({getOperation,getDrillKind,allowFlatDrilling,allowDovetail,allowSpecialMill,getCurrent:()=>first,onEdited(){edits++;},openLibrary(){opens++;},applyTool(tool,event){if(applicationFailure)throw Error(applicationFailure);applications.push(tool);events.push(event);},onRefreshed(){refreshNotifications.push(readToolLibrary(storage));onRefreshed?.(storage);},...(observe||onCommitted?{onChanged(tools){notifications.push({tools,committed:readToolLibrary(storage)});if(observerFailure)throw Error(observerFailure);onCommitted?.(tools,storage);}}:{})});
  const choose=id=>{nodes.get('operation-library-select').value=id;nodes.get('operation-library-select').onchange();};
- return {nodes,data,storage,first,ui,section,applications,events,choose,notifications,refreshNotifications,listeners,get opens(){return opens;},set failure(value){applicationFailure=value;},set storageFailure(value){storageFailure=value;},set writeFailure(value){writeFailure=value;},set observerFailure(value){observerFailure=value;}};
+ return {nodes,data,storage,first,ui,section,applications,events,choose,notifications,refreshNotifications,listeners,get opens(){return opens;},get edits(){return edits;},set failure(value){applicationFailure=value;},set storageFailure(value){storageFailure=value;},set writeFailure(value){writeFailure=value;},set observerFailure(value){observerFailure=value;}};
 }
 
 {
@@ -146,7 +146,8 @@ function harness({observe=false,initialStorageFailure=false,onCommitted,onRefres
  const h=harness({observe:true,initialStorageFailure:true});assert.equal(h.notifications.length,0,'an unreadable initial library is not reported as an empty committed library');
 }
 {
- const h=harness({observe:true}),n=h.nodes;h.observerFailure='Falha ao sincronizar';n.get('library-name').value='Já gravada';n.get('library-form').onsubmit({preventDefault(){}});
+ const h=harness({observe:true}),n=h.nodes;assert.equal(h.edits,0,'loading the default library is not a user edit');
+ h.observerFailure='Falha ao sincronizar';n.get('library-name').value='Já gravada';n.get('library-form').onsubmit({preventDefault(){}});assert.equal(h.edits,1);
  assert.ok(readToolLibrary(h.storage).some(tool=>tool.name==='Já gravada'),'a downstream preset failure does not undo a committed tool');assert.equal(h.notifications.length,2);
  assert.match(n.get('library-message').textContent,/Biblioteca atualizada.*presets.*Falha ao sincronizar/);assert.doesNotMatch(n.get('library-message').textContent,/cadastros existentes foram preservados/);
 }

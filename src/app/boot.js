@@ -26,8 +26,13 @@
  const version=document.querySelector('meta[name="application-version"]')?.content;
  if(version)screen.querySelector('.boot-version').textContent='v'+version;
  let state=0;
+ // Same order as browser-language.js: the saved choice, then the browser.
+ function preferred(value){
+  const requested=navigator.languages?.length?navigator.languages:[navigator.language];
+  return [value,...requested.map(tag=>String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
+ }
  function language(value){
-  const lang=Object.hasOwn(messages,value)?value:'en';
+  const lang=preferred(value);
   root.lang=lang;
   screen.lang=lang;
   message.textContent=messages[lang][state];

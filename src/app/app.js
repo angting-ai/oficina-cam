@@ -44,6 +44,7 @@ import {externalDependency} from '../projects/plugin-recipe.js';
 import {stageExternalOperation,createConfigurationBook,hasNamedConfigurations,configurationDocument,configurationRows,changeConfiguration,configurationSession} from '../projects/project-configurations.js';
 import {initProjectTabsUI} from '../projects/project-tabs.js';
 import {recoverAppSettingsImport} from './app-settings.js';
+import {keepLocalData} from '../projects/storage-persistence.js';
 import {initAppSettingsUI} from './app-settings-ui.js';
 import {refreshLanguagePreferences} from '../i18n/language-ui.js';
 import {_3Dconnexion} from '../vendor/3dconnexion.min.js';
@@ -3416,7 +3417,7 @@ const toolLibrary=initToolLibrary({
  getOperation:()=>operation,
  getCurrent:()=>({...($('tool').value==='tap'?copyTapProfile(readTapping()):{}),...($('tool').value==='threadMill'?readThreadTool():{}),...($('tool').value==='form'?{formProfile:structuredClone($('tool').formProfile)}:$('tool').value==='barrel'?{tipDiameter:$('tipDiameter').valueAsNumber,cornerRadius:$('cornerRadius').valueAsNumber,barrelRadius:$('barrelRadius').valueAsNumber}:['bull','roundover'].includes($('tool').value)?{cornerRadius:$('cornerRadius').valueAsNumber}:$('tool').value==='face-mill'?Object.fromEntries(['leadAngle','bodyDiameter','bodyLength'].map(k=>[k,$(k).valueAsNumber])):{}),...(['t-slot','keyhole'].includes($('tool').value)?{neckDiameter:$('neckDiameter').valueAsNumber,neckLength:$('neckLength').valueAsNumber,neckCutting:$('neckCutting').checked,keyholePlunge:$('keyholePlunge').checked}:{}),...($('tool').value==='dovetail'?Object.fromEntries(['dovetailAngle','neckDiameter','neckLength'].map(key=>[key,$(key).valueAsNumber])):{}),...($('tool').value==='vbit'?{vAngle:Number($('vAngle').value),tipDiameter:Number($('tipDiameter').value)}:{}),...($('tool').value==='drill'?readDrillTool():{}),...Object.fromEntries(['shankDiameter'].map(key=>[key,$(key).value.trim()===''?null:Number($(key).value)])),toolNumber:Number($('tool-number').value),reach:$('reach').value.trim()===''?null:Number($('reach').value),...Object.fromEntries(['tool','diameter','taperAngle','flute','flutes','feed','plunge','rpm'].map(id=>[id,id==='tool'?$(id).value:['drill','tap'].includes(operation)&&$(id).value.trim()===''?null:Number($(id).value)]))}),
  openLibrary:()=>camWorkspace.open('library'),
- applyTool:applyLibraryTool,
+ applyTool:applyLibraryTool,onEdited:()=>{void keepLocalData();},
  onChanged:tools=>{toolReachUI?.refresh();syncToolPresets(appStorage(),tools);presetLibraryUI?.refresh();materialPresetsUI?.refresh();},
  onRefreshed:()=>{toolReachUI?.refresh();presetLibraryUI?.refresh({sync:false});materialPresetsUI?.refresh();}
 });
@@ -3740,6 +3741,7 @@ camWorkspace=initWorkspace({leadUI,pluginContext,pluginProject,onCylinderTrace:o
 simulationTimeline=initSimulationTimeline({panel:$('sim-timeline'),handle:$('sim-timeline-handle'),container:document.querySelector('.viewport'),resetButton:$('sim-timeline-reset')});
 updateRotationUI();
 applyNewOperationTool('parallel');
+status('Modelo de exemplo pronto. Revise os parâmetros e calcule o percurso.');
 initProjectControls();
 initSpaceMouseControls();
 initHelpMenu();

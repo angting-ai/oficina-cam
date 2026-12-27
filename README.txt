@@ -19,7 +19,7 @@ Français     https://app.oficinacam.com/manual-fr.html
 Türkçe       https://app.oficinacam.com/manual-tr.html
 Polski       https://app.oficinacam.com/manual-pl.html
 
-Ajuda → Documentação abre o manual do idioma escolhido. Em russo, o manual abre em inglês. O aplicativo começa em inglês quando não há preferência salva. Escolha o idioma na janela inicial, ao lado de Ajuda ou nas Configurações do aplicativo. Cada navegador, perfil e instalação desktop guarda a própria preferência.
+Ajuda → Documentação abre o manual do idioma escolhido. Em russo, o manual abre em inglês. Sem preferência salva, o aplicativo segue o idioma do navegador ou do sistema e usa inglês quando ele não está disponível. Escolha o idioma na janela inicial, ao lado de Ajuda ou nas Configurações do aplicativo. Cada navegador, perfil e instalação desktop guarda a própria preferência.
 
 NOVIDADES DA VERSÃO 0.100.0
 

@@ -4,6 +4,8 @@ import {I18N_ESTLCAM} from './estlcam-i18n.js';
 import {I18N_MASSO} from './masso.js';
 import {I18N_TAPPING} from './tapping-i18n.js';
 import {appStorage} from '../desktop/desktop.js';
+import {INTERFACE_LANGUAGES,DEFAULT_LANGUAGE,preferredLanguage} from './browser-language.js';
+export {INTERFACE_LANGUAGES,DEFAULT_LANGUAGE} from './browser-language.js';
 import {I18N_DRILLING_CYCLES} from './drilling-cycles-i18n.js';
 import {I18N_SCREW_SEAT} from './screw-seat-i18n.js';
 import {I18N_CHAMFER} from './chamfer-i18n.js';
@@ -20,11 +22,9 @@ import {I18N_RU} from './i18n-ru.js';
 import {I18N_DOVETAIL} from './dovetail.js';
 
 export const LANGUAGE_STORAGE_KEY='oficina-cam.language.v1';
-export const DEFAULT_LANGUAGE='en';
-export const INTERFACE_LANGUAGES=Object.freeze(['pt','en','es','de','it','fr','ru','tr','pl']);
 const i18nLanguages=new Set(INTERFACE_LANGUAGES),i18nSubscribers=new Set(),i18nRoots=new Set(),i18nTextSources=new WeakMap(),i18nAttributeSources=new WeakMap();
 let i18nLanguage=DEFAULT_LANGUAGE,i18nLoaded=false,i18nStorageProvider=appStorage;
-const i18nNormalizeLanguage=value=>i18nLanguages.has(value)?value:DEFAULT_LANGUAGE;
+const i18nNormalizeLanguage=value=>preferredLanguage(value);
 const i18nCatalog={...I18N_UI,...I18N_EXTRA,...I18N_HELP,...I18N_GAPS,...I18N_DOVETAIL};
 for(const [key,translations] of Object.entries(I18N_EUROPE))i18nCatalog[key]={...i18nCatalog[key],...translations,ru:I18N_RU[key]};
 Object.assign(i18nCatalog,I18N_HOLES_ERRORS,I18N_HOLES_UI,I18N_CHAMFER,I18N_SCREW_SEAT,I18N_DRILLING_CYCLES,I18N_TAPPING,I18N_POCKET_ORDER,I18N_MASSO,I18N_LEADS,I18N_ESTLCAM);
@@ -37,7 +37,7 @@ const i18nFragmentPattern=new RegExp(i18nFragments.map(([source])=>i18nEscaped(s
 // Some legacy diagnostics originate in English, including within longer error messages.
 const i18nPortugueseDiagnostics=Object.entries(I18N_GAPS).filter(([,row])=>row.pt);
 const i18nWordChar=char=>!!char&&/[\p{L}\p{N}_]/u.test(char);
-export function getLanguage(){if(!i18nLoaded){i18nLoaded=true;i18nLanguage=DEFAULT_LANGUAGE;try{i18nLanguage=i18nNormalizeLanguage(i18nStorageProvider().getItem(LANGUAGE_STORAGE_KEY));}catch{}}return i18nLanguage;}
+export function getLanguage(){if(!i18nLoaded){i18nLoaded=true;i18nLanguage=i18nNormalizeLanguage(null);try{i18nLanguage=i18nNormalizeLanguage(i18nStorageProvider().getItem(LANGUAGE_STORAGE_KEY));}catch{}}return i18nLanguage;}
 // Return the Portuguese source so a language change can translate an existing view again.
 export function selectedOperationsLabel(count,total){
  const quantity=total==null?count:count+' de '+total;

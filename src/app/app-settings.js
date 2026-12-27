@@ -2,7 +2,8 @@ import {CUSTOM_POST_KEY,CUSTOM_POST_DEFAULTS_KEY,listProfiles,validatePostCollec
 import {TOOL_LIBRARY_KEY,TOOL_DEFAULTS_KEY,TOOL_DRILL_DEFAULT_KEY,TOOL_DRILL_SET_DEFAULT_KEY,TOOL_CUTTING_DEFAULTS_KEY,TOOL_VBIT_DEFAULTS_KEY,TOOL_UNDERCUT_DEFAULTS_KEY,TOOL_SPECIAL_MILLS_KEY,TOOL_ROUNDOVER_DEFAULTS_KEY,TOOL_BARREL_DEFAULTS_KEY,TOOL_THREAD_DEFAULTS_KEY,TOOL_TAP_DEFAULTS_KEY,TOOL_IMPERIAL_DEFAULTS_KEY,readToolLibrary,parseToolLibrary,serializeToolLibrary} from '../tools/tool-library.js';
 import {MACHINE_LIBRARY_KEY,MACHINE_DEFAULTS_KEY,readMachineLibrary,parseMachineLibrary,serializeMachineLibrary} from '../machines/machine-library.js';
 import {PRESET_LIBRARY_KEY,PRESET_T3_DEFAULTS_KEY,readPresetLibrary,parsePresetLibrary,serializePresetLibrary} from '../tools/preset-library.js';
-import {LANGUAGE_STORAGE_KEY,DEFAULT_LANGUAGE,INTERFACE_LANGUAGES} from '../i18n/i18n.js';
+import {LANGUAGE_STORAGE_KEY} from '../i18n/i18n.js';
+import {INTERFACE_LANGUAGES,preferredLanguage} from '../i18n/browser-language.js';
 import {DEFAULT_UNIT_KEY,STL_PROMPT_KEY} from '../ui/units.js';
 import {STARTUP_HIDDEN_KEY} from '../ui/ui-preferences.js';
 
@@ -30,7 +31,7 @@ export function parseAppSettings(raw){
 export function serializeAppSettings(data){const raw=JSON.stringify(appSettingsValidate(data),null,2);if(new TextEncoder().encode(raw).byteLength>APP_SETTINGS_MAX_BYTES)throw Error('O backup das configurações deve ter até 24 MB.');return raw;}
 export function captureAppSettings(storage){
  recoverAppSettingsImport(storage);
- const savedLanguage=storage.getItem(LANGUAGE_STORAGE_KEY),language=INTERFACE_LANGUAGES.includes(savedLanguage)?savedLanguage:DEFAULT_LANGUAGE;
+ const language=preferredLanguage(storage.getItem(LANGUAGE_STORAGE_KEY));
  return appSettingsValidate({format:appSettingsFormat,version:1,tools:readToolLibrary(storage),machines:readMachineLibrary(storage),presets:readPresetLibrary(storage),...(storage.getItem(CUSTOM_POST_KEY)===null?{}:{posts:listProfiles(storage)}),preferences:{language,showStartup:storage.getItem(STARTUP_HIDDEN_KEY)!=='true',
   ...(storage.getItem(DEFAULT_UNIT_KEY)!==null?{defaultUnit:storage.getItem(DEFAULT_UNIT_KEY)==='in'?'in':'mm'}:{}),
   ...(storage.getItem(STL_PROMPT_KEY)!==null?{askStlUnit:storage.getItem(STL_PROMPT_KEY)==='true'}:{})}});
