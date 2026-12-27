@@ -145,10 +145,15 @@ fn post(root: &Path, session: Option<&Session>, body: &[u8]) -> BridgeResult<Rep
     let headers = format!("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Bearer {token}\r\n\
         Accept: application/json, text/event-stream\r\nContent-Type: application/json\r\n\
         Content-Length: {}\r\n{extra}Connection: close\r\n\r\n", config.port, body.len());
-    // A failed write_all may already have sent part of the request.
-    stream.write_all(headers.as_bytes()).map_err(|_| UNCERTAIN)?;
-    stream.write_all(body).map_err(|_| UNCERTAIN)?;
+    let mut sent = stream.write_all(headers.as_bytes());
+    if sent.is_ok() {
+        sent = stream.write_all(body);
+    }
     let reply = read_reply(&mut stream, MAX_BODY, CALL_TIMEOUT + SHORT).ok_or(UNCERTAIN)?;
+    // The server may refuse the headers while the body is still being sent.
+    if sent.is_err() && !matches!(reply.status, 401 | 404) {
+        return Err(UNCERTAIN);
+    }
     match reply.status {
         200 => {
             // Never forward credentials, even if a responder reflects a header in its JSON.
@@ -439,6 +444,12 @@ mod tests {
         state.expire_bridge_session(&client.session.as_ref().unwrap().id);
         let fresh = owner(&mut client, root);
         assert_ne!(first, fresh);
+        // A refusal must reach the client even if most of the body is unread.
+        state.expire_bridge_session(&client.session.as_ref().unwrap().id);
+        let mut large = call("get_capabilities");
+        large["params"]["arguments"]["padding"] = json!("x".repeat(8 * 1024 * 1024));
+        let reply = send(&mut client, root, large);
+        let fresh = reply[0]["result"]["structuredContent"]["owner"].as_u64().unwrap();
         state.bridge_test_server(port, true, true);
         let rotated = owner(&mut client, root);
         assert_ne!(fresh, rotated);

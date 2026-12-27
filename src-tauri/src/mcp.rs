@@ -327,7 +327,12 @@ impl McpState {
                             if stream.set_read_timeout(Some(Duration::from_secs(3))).is_err()
                                 || stream.set_write_timeout(Some(Duration::from_secs(3))).is_err() { return; }
                             let response = match read_request(&mut stream, &child, config.port, generation) {
-                                Ok(request) => handle_request(request, &child, generation, &next_dispatch), Err(response) => response,
+                                Ok(request) => handle_request(request, &child, generation, &next_dispatch),
+                                Err(response) => {
+                                    let _ = send_response(&mut stream, response);
+                                    drain_refused(&mut stream);
+                                    return;
+                                }
                             };
                             let _ = send_response(&mut stream, response);
                         });
@@ -574,6 +579,19 @@ fn write_response(stream: &mut TcpStream, response: Response, connection: &str) 
     write!(stream, "HTTP/1.1 {} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
         Cache-Control: no-store\r\nConnection: {connection}\r\n{}\r\n", response.status, response.body.len(), response.extra)?;
     stream.write_all(&response.body)
+}
+// Closing with unread input can reset the socket and discard the refusal.
+fn drain_refused(stream: &mut TcpStream) {
+    if stream.shutdown(std::net::Shutdown::Write).is_err() || stream.set_read_timeout(Some(Duration::from_millis(250))).is_err() {
+        return;
+    }
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let mut part = [0u8; 16384];
+    while Instant::now() < deadline {
+        if !matches!(stream.read(&mut part), Ok(count) if count > 0) {
+            return;
+        }
+    }
 }
 fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
     Arc::new(move |request| app.emit_to("main", "mcp-tool-call", request).map_err(|_| error("OperationError", "Interface MCP indisponível.")))
