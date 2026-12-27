@@ -86,7 +86,12 @@ impl DesktopStorage {
         fs::create_dir_all(&root).map_err(io_error)?;
         let path = root.join("file-access.json");
         let grants = match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| error("DataError", format!("Não foi possível ler os vínculos de arquivos: {e}")))?,
+            // A damaged list must not keep the application closed. Without a
+            // grant every file has to be chosen again, so nothing is exposed.
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+                let _ = fs::rename(&path, root.join("file-access.damaged.json"));
+                BTreeMap::new()
+            }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
             Err(e) => return Err(io_error(e)),
         };
@@ -247,6 +252,23 @@ mod tests {
         let reopened = DesktopStorage::new(root.path().to_owned()).unwrap();
         assert_eq!(reopened.read_file(&selected).unwrap().0, b"STL");
         assert!(reopened.write_file(&selected, b"changed").is_err());
+    }
+
+    #[test]
+    fn damaged_file_access_starts_without_grants_and_keeps_a_copy() {
+        let files = tempfile::tempdir().unwrap();
+        let chosen = files.path().join("projeto.ofcam");
+        fs::write(&chosen, b"project").unwrap();
+        for damaged in [b"{\"a".as_slice(), b"", b"[1,2]", b"{\"file\":{\"read\":\"yes\"}}"] {
+            let root = tempfile::tempdir().unwrap();
+            fs::write(root.path().join("file-access.json"), damaged).unwrap();
+            let store = DesktopStorage::new(root.path().to_owned()).unwrap();
+            assert_eq!(fs::read(root.path().join("file-access.damaged.json")).unwrap(), damaged);
+            assert!(store.read_file(&chosen).unwrap_err().starts_with("NotAllowedError:"));
+            let selected = store.grant_selected(&chosen, true).unwrap();
+            let reopened = DesktopStorage::new(root.path().to_owned()).unwrap();
+            assert_eq!(reopened.read_file(&selected).unwrap().0, b"project");
+        }
     }
 
     #[test]
