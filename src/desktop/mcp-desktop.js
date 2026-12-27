@@ -1,11 +1,12 @@
+import {clientMessages,createMCPClients} from './mcp-clients.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 import {desktopNotice} from './desktop-ui.js';
 
 const mcpMessages={
- pt:{title:'MCP · Assistentes de IA',enable:'Ativar servidor MCP',changes:'Permitir alterações nos projetos',port:'Porta',apply:'Aplicar',refresh:'Atualizar estado',address:'Endereço local',token:'Chave de acesso',show:'Mostrar chave',hide:'Ocultar chave',copyToken:'Copiar chave',rotate:'Gerar nova chave',copyConfig:'Copiar configuração HTTP',loading:'Carregando configurações MCP…',saving:'Aplicando configurações MCP…',off:'Desativado',read:'Ativo · somente leitura',write:'Ativo · alterações permitidas',stopped:'Servidor parado',local:'Conexão local, disponível enquanto o Oficina CAM desktop estiver aberto.',access:'Com alterações permitidas, o assistente pode modificar projetos e calcular percursos. Revise o resultado antes de usinar.',config:'Use um cliente MCP com transporte HTTP e cabeçalho Authorization. A estrutura de configuração pode variar entre clientes.',secret:'A chave fica neste computador e não entra nos arquivos de projeto nem no backup de configurações.',invalid:'A resposta do servidor MCP é inválida.',invalidPort:'Use uma porta inteira entre 1024 e 65535.',unavailable:'O controle MCP do projeto ainda não está disponível.',error:'Não foi possível atualizar o MCP.',copiedToken:'Chave copiada.',copiedConfig:'Configuração HTTP copiada.',copyError:'Não foi possível copiar. Use o endereço e a chave exibidos para configurar o cliente.',rotated:'Nova chave gerada. Atualize a configuração dos clientes conectados.',last:'Última chamada',pending:'em execução',done:'concluída',failed:'não concluída',none:'Nenhuma chamada nesta sessão.'},
- en:{title:'MCP · AI assistants',enable:'Enable MCP server',changes:'Allow project changes',port:'Port',apply:'Apply',refresh:'Refresh status',address:'Local address',token:'Access key',show:'Show key',hide:'Hide key',copyToken:'Copy key',rotate:'Generate new key',copyConfig:'Copy HTTP configuration',loading:'Loading MCP settings…',saving:'Applying MCP settings…',off:'Disabled',read:'Active · read only',write:'Active · changes allowed',stopped:'Server stopped',local:'Local connection, available while Oficina CAM desktop is open.',access:'When changes are allowed, the assistant can modify projects and calculate toolpaths. Review the result before machining.',config:'Use an MCP client with HTTP transport and an Authorization header. Configuration structure may differ between clients.',secret:'The key stays on this computer and is excluded from project files and settings backups.',invalid:'The MCP server response is invalid.',invalidPort:'Use an integer port between 1024 and 65535.',unavailable:'Project MCP control is not available yet.',error:'Could not update MCP.',copiedToken:'Key copied.',copiedConfig:'HTTP configuration copied.',copyError:'Could not copy. Use the displayed address and key to configure the client.',rotated:'New key generated. Update the configuration of connected clients.',last:'Last call',pending:'running',done:'completed',failed:'not completed',none:'No calls in this session.'},
- tr:{title:'MCP · Yapay zekâ asistanları',enable:'MCP sunucusunu etkinleştir',changes:'Projede değişiklik yapmaya izin ver',port:'Bağlantı noktası',apply:'Uygula',refresh:'Durumu yenile',address:'Yerel adres',token:'Erişim anahtarı',show:'Anahtarı göster',hide:'Anahtarı gizle',copyToken:'Anahtarı kopyala',rotate:'Yeni anahtar oluştur',copyConfig:'HTTP yapılandırmasını kopyala',loading:'MCP ayarları yükleniyor…',saving:'MCP ayarları uygulanıyor…',off:'Devre dışı',read:'Etkin · salt okunur',write:'Etkin · değişikliklere izin veriliyor',stopped:'Sunucu durduruldu',local:'Yerel bağlantı yalnızca Oficina CAM masaüstü uygulaması açıkken kullanılabilir.',access:'Değişikliklere izin verdiğinizde asistan projeleri değiştirebilir ve takım yollarını hesaplayabilir. İşlemeden önce sonucu kontrol edin.',config:'HTTP aktarımını ve Authorization başlığını destekleyen bir MCP istemcisi kullanın. Yapılandırma biçimi istemciye göre değişebilir.',secret:'Anahtar bu bilgisayarda kalır. Proje dosyalarına ve ayar yedeklerine eklenmez.',invalid:'MCP sunucusunun yanıtı geçersiz.',invalidPort:'1024 ile 65535 arasında bir tam sayı girin.',unavailable:'Projeyi MCP üzerinden yönetme özelliği henüz kullanılamıyor.',error:'MCP güncellenemedi.',copiedToken:'Anahtar kopyalandı.',copiedConfig:'HTTP yapılandırması kopyalandı.',copyError:'Kopyalanamadı. İstemciyi yapılandırmak için gösterilen adresi ve anahtarı kullanın.',rotated:'Yeni anahtar oluşturuldu. Bağlı istemcilerin yapılandırmasını güncelleyin.',last:'Son çağrı',pending:'çalışıyor',done:'tamamlandı',failed:'tamamlanmadı',none:'Bu oturumda çağrı yok.'},pl:{title:'MCP · Asystenci AI',enable:'Włącz serwer MCP',changes:'Zezwalaj na zmiany w projekcie',port:'Port',apply:'Zastosuj',refresh:'Odśwież stan',address:'Adres lokalny',token:'Klucz dostępu',show:'Pokaż klucz',hide:'Ukryj klucz',copyToken:'Kopiuj klucz',rotate:'Wygeneruj nowy klucz',copyConfig:'Kopiuj konfigurację HTTP',loading:'Wczytywanie ustawień MCP…',saving:'Stosowanie ustawień MCP…',off:'Wyłączony',read:'Aktywny · tylko odczyt',write:'Aktywny · zmiany dozwolone',stopped:'Serwer zatrzymany',local:'Połączenie lokalne, dostępne, gdy aplikacja Oficina CAM jest otwarta.',access:'Gdy zmiany są dozwolone, asystent może modyfikować projekty i obliczać ścieżki narzędzia. Sprawdź wynik przed obróbką.',config:'Użyj klienta MCP z transportem HTTP i nagłówkiem Authorization. Struktura konfiguracji może się różnić w zależności od klienta.',secret:'Klucz pozostaje na tym komputerze i nie trafia do plików projektu ani kopii zapasowych ustawień.',invalid:'Odpowiedź serwera MCP jest nieprawidłowa.',invalidPort:'Podaj port jako liczbę całkowitą od 1024 do 65535.',unavailable:'Sterowanie projektem przez MCP nie jest jeszcze dostępne.',error:'Nie udało się zaktualizować MCP.',copiedToken:'Skopiowano klucz.',copiedConfig:'Skopiowano konfigurację HTTP.',copyError:'Nie udało się skopiować. Skonfiguruj klienta, używając wyświetlonego adresu i klucza.',rotated:'Wygenerowano nowy klucz. Zaktualizuj konfigurację połączonych klientów.',last:'Ostatnie wywołanie',pending:'w toku',done:'zakończone',failed:'niezakończone',none:'Brak wywołań w tej sesji.'},
- ru:{title:'MCP · ИИ-ассистенты',enable:'Включить сервер MCP',changes:'Разрешить изменения проекта',port:'Порт',apply:'Применить',refresh:'Обновить статус',address:'Локальный адрес',token:'Ключ доступа',show:'Показать ключ',hide:'Скрыть ключ',copyToken:'Копировать ключ',rotate:'Создать новый ключ',copyConfig:'Копировать настройки HTTP',loading:'Загрузка настроек MCP…',saving:'Применение настроек MCP…',off:'Отключён',read:'Активен · только чтение',write:'Активен · изменения разрешены',stopped:'Сервер остановлен',local:'Локальное подключение доступно, пока открыто настольное приложение Oficina CAM.',access:'Если разрешить изменения, ассистент сможет менять проекты и рассчитывать траектории. Проверьте результат перед обработкой.',config:'Используйте клиент MCP с протоколом HTTP и заголовком Authorization. Структура настроек зависит от клиента.',secret:'Ключ хранится на этом компьютере и не включается в файлы проектов и резервные копии настроек.',invalid:'Неверный ответ сервера MCP.',invalidPort:'Укажите целое число от 1024 до 65535.',unavailable:'Управление проектом через MCP пока недоступно.',error:'Не удалось обновить MCP.',copiedToken:'Ключ скопирован.',copiedConfig:'Настройки HTTP скопированы.',copyError:'Не удалось скопировать. Настройте клиент, используя указанные адрес и ключ.',rotated:'Создан новый ключ. Обновите настройки подключённых клиентов.',last:'Последний вызов',pending:'выполняется',done:'завершён',failed:'не завершён',none:'В этом сеансе вызовов не было.'},
+ pt:{title:'MCP · Assistentes de IA',enable:'Ativar servidor MCP',changes:'Permitir alterações nos projetos',port:'Porta',apply:'Aplicar',refresh:'Atualizar estado',address:'Endereço local',token:'Chave de acesso',show:'Mostrar chave',hide:'Ocultar chave',copyToken:'Copiar chave',rotate:'Gerar nova chave',copyConfig:'Copiar configuração HTTP',loading:'Carregando configurações MCP…',saving:'Aplicando configurações MCP…',off:'Desativado',read:'Ativo · somente leitura',write:'Ativo · alterações permitidas',stopped:'Servidor parado',local:'Conexão local, disponível enquanto o Oficina CAM desktop estiver aberto.',access:'Com alterações permitidas, o assistente pode modificar projetos e calcular percursos. Revise o resultado antes de usinar.',config:'Use um cliente MCP com transporte HTTP e cabeçalho Authorization. A estrutura de configuração pode variar entre clientes.',secret:'A chave fica neste computador e não entra nos arquivos de projeto nem no backup de configurações.',invalid:'A resposta do servidor MCP é inválida.',invalidPort:'Use uma porta inteira entre 1024 e 65535.',unavailable:'O controle MCP do projeto ainda não está disponível.',error:'Não foi possível atualizar o MCP.',copiedToken:'Chave copiada.',copiedConfig:'Configuração HTTP copiada.',copyError:'Não foi possível copiar. Use o endereço e a chave exibidos para configurar o cliente.',last:'Última chamada',pending:'em execução',done:'concluída',failed:'não concluída',none:'Nenhuma chamada nesta sessão.'},
+ en:{title:'MCP · AI assistants',enable:'Enable MCP server',changes:'Allow project changes',port:'Port',apply:'Apply',refresh:'Refresh status',address:'Local address',token:'Access key',show:'Show key',hide:'Hide key',copyToken:'Copy key',rotate:'Generate new key',copyConfig:'Copy HTTP configuration',loading:'Loading MCP settings…',saving:'Applying MCP settings…',off:'Disabled',read:'Active · read only',write:'Active · changes allowed',stopped:'Server stopped',local:'Local connection, available while Oficina CAM desktop is open.',access:'When changes are allowed, the assistant can modify projects and calculate toolpaths. Review the result before machining.',config:'Use an MCP client with HTTP transport and an Authorization header. Configuration structure may differ between clients.',secret:'The key stays on this computer and is excluded from project files and settings backups.',invalid:'The MCP server response is invalid.',invalidPort:'Use an integer port between 1024 and 65535.',unavailable:'Project MCP control is not available yet.',error:'Could not update MCP.',copiedToken:'Key copied.',copiedConfig:'HTTP configuration copied.',copyError:'Could not copy. Use the displayed address and key to configure the client.',last:'Last call',pending:'running',done:'completed',failed:'not completed',none:'No calls in this session.'},
+ tr:{title:'MCP · Yapay zekâ asistanları',enable:'MCP sunucusunu etkinleştir',changes:'Projede değişiklik yapmaya izin ver',port:'Bağlantı noktası',apply:'Uygula',refresh:'Durumu yenile',address:'Yerel adres',token:'Erişim anahtarı',show:'Anahtarı göster',hide:'Anahtarı gizle',copyToken:'Anahtarı kopyala',rotate:'Yeni anahtar oluştur',copyConfig:'HTTP yapılandırmasını kopyala',loading:'MCP ayarları yükleniyor…',saving:'MCP ayarları uygulanıyor…',off:'Devre dışı',read:'Etkin · salt okunur',write:'Etkin · değişikliklere izin veriliyor',stopped:'Sunucu durduruldu',local:'Yerel bağlantı yalnızca Oficina CAM masaüstü uygulaması açıkken kullanılabilir.',access:'Değişikliklere izin verdiğinizde asistan projeleri değiştirebilir ve takım yollarını hesaplayabilir. İşlemeden önce sonucu kontrol edin.',config:'HTTP aktarımını ve Authorization başlığını destekleyen bir MCP istemcisi kullanın. Yapılandırma biçimi istemciye göre değişebilir.',secret:'Anahtar bu bilgisayarda kalır. Proje dosyalarına ve ayar yedeklerine eklenmez.',invalid:'MCP sunucusunun yanıtı geçersiz.',invalidPort:'1024 ile 65535 arasında bir tam sayı girin.',unavailable:'Projeyi MCP üzerinden yönetme özelliği henüz kullanılamıyor.',error:'MCP güncellenemedi.',copiedToken:'Anahtar kopyalandı.',copiedConfig:'HTTP yapılandırması kopyalandı.',copyError:'Kopyalanamadı. İstemciyi yapılandırmak için gösterilen adresi ve anahtarı kullanın.',last:'Son çağrı',pending:'çalışıyor',done:'tamamlandı',failed:'tamamlanmadı',none:'Bu oturumda çağrı yok.'},pl:{title:'MCP · Asystenci AI',enable:'Włącz serwer MCP',changes:'Zezwalaj na zmiany w projekcie',port:'Port',apply:'Zastosuj',refresh:'Odśwież stan',address:'Adres lokalny',token:'Klucz dostępu',show:'Pokaż klucz',hide:'Ukryj klucz',copyToken:'Kopiuj klucz',rotate:'Wygeneruj nowy klucz',copyConfig:'Kopiuj konfigurację HTTP',loading:'Wczytywanie ustawień MCP…',saving:'Stosowanie ustawień MCP…',off:'Wyłączony',read:'Aktywny · tylko odczyt',write:'Aktywny · zmiany dozwolone',stopped:'Serwer zatrzymany',local:'Połączenie lokalne, dostępne, gdy aplikacja Oficina CAM jest otwarta.',access:'Gdy zmiany są dozwolone, asystent może modyfikować projekty i obliczać ścieżki narzędzia. Sprawdź wynik przed obróbką.',config:'Użyj klienta MCP z transportem HTTP i nagłówkiem Authorization. Struktura konfiguracji może się różnić w zależności od klienta.',secret:'Klucz pozostaje na tym komputerze i nie trafia do plików projektu ani kopii zapasowych ustawień.',invalid:'Odpowiedź serwera MCP jest nieprawidłowa.',invalidPort:'Podaj port jako liczbę całkowitą od 1024 do 65535.',unavailable:'Sterowanie projektem przez MCP nie jest jeszcze dostępne.',error:'Nie udało się zaktualizować MCP.',copiedToken:'Skopiowano klucz.',copiedConfig:'Skopiowano konfigurację HTTP.',copyError:'Nie udało się skopiować. Skonfiguruj klienta, używając wyświetlonego adresu i klucza.',last:'Ostatnie wywołanie',pending:'w toku',done:'zakończone',failed:'niezakończone',none:'Brak wywołań w tej sesji.'},
+ ru:{title:'MCP · ИИ-ассистенты',enable:'Включить сервер MCP',changes:'Разрешить изменения проекта',port:'Порт',apply:'Применить',refresh:'Обновить статус',address:'Локальный адрес',token:'Ключ доступа',show:'Показать ключ',hide:'Скрыть ключ',copyToken:'Копировать ключ',rotate:'Создать новый ключ',copyConfig:'Копировать настройки HTTP',loading:'Загрузка настроек MCP…',saving:'Применение настроек MCP…',off:'Отключён',read:'Активен · только чтение',write:'Активен · изменения разрешены',stopped:'Сервер остановлен',local:'Локальное подключение доступно, пока открыто настольное приложение Oficina CAM.',access:'Если разрешить изменения, ассистент сможет менять проекты и рассчитывать траектории. Проверьте результат перед обработкой.',config:'Используйте клиент MCP с протоколом HTTP и заголовком Authorization. Структура настроек зависит от клиента.',secret:'Ключ хранится на этом компьютере и не включается в файлы проектов и резервные копии настроек.',invalid:'Неверный ответ сервера MCP.',invalidPort:'Укажите целое число от 1024 до 65535.',unavailable:'Управление проектом через MCP пока недоступно.',error:'Не удалось обновить MCP.',copiedToken:'Ключ скопирован.',copiedConfig:'Настройки HTTP скопированы.',copyError:'Не удалось скопировать. Настройте клиент, используя указанные адрес и ключ.',last:'Последний вызов',pending:'выполняется',done:'завершён',failed:'не завершён',none:'В этом сеансе вызовов не было.'},
  de:{
   title:'MCP · KI-Assistenten',
   enable:'MCP-Server aktivieren',
@@ -37,7 +38,6 @@ const mcpMessages={
   copiedToken:'Schlüssel kopiert.',
   copiedConfig:'HTTP-Konfiguration kopiert.',
   copyError:'Kopieren fehlgeschlagen. Konfigurieren Sie den Client mit der angezeigten Adresse und dem Schlüssel.',
-  rotated:'Neuer Schlüssel erzeugt. Aktualisieren Sie die Konfiguration der verbundenen Clients.',
   last:'Letzter Aufruf',
   pending:'wird ausgeführt',
   done:'abgeschlossen',
@@ -75,7 +75,6 @@ const mcpMessages={
   copiedToken:'Chiave copiata.',
   copiedConfig:'Configurazione HTTP copiata.',
   copyError:'Impossibile copiare. Usa l’indirizzo e la chiave visualizzati per configurare il client.',
-  rotated:'Nuova chiave generata. Aggiorna la configurazione dei client connessi.',
   last:'Ultima chiamata',
   pending:'in esecuzione',
   done:'completata',
@@ -113,16 +112,16 @@ const mcpMessages={
   copiedToken:'Clé copiée.',
   copiedConfig:'Configuration HTTP copiée.',
   copyError:'Échec de la copie. Utilisez l’adresse et la clé affichées pour configurer le client.',
-  rotated:'Nouvelle clé générée. Mettez à jour la configuration des clients connectés.',
   last:'Dernier appel',
   pending:'en cours',
   done:'terminé',
   failed:'échec',
   none:'Aucun appel dans cette session.'
  },
- es:{title:'MCP · Asistentes de IA',enable:'Activar servidor MCP',changes:'Permitir cambios en los proyectos',port:'Puerto',apply:'Aplicar',refresh:'Actualizar estado',address:'Dirección local',token:'Clave de acceso',show:'Mostrar clave',hide:'Ocultar clave',copyToken:'Copiar clave',rotate:'Generar nueva clave',copyConfig:'Copiar configuración HTTP',loading:'Cargando ajustes MCP…',saving:'Aplicando ajustes MCP…',off:'Desactivado',read:'Activo · solo lectura',write:'Activo · cambios permitidos',stopped:'Servidor detenido',local:'Conexión local, disponible mientras Oficina CAM de escritorio esté abierto.',access:'Al permitir cambios, el asistente puede modificar proyectos y calcular trayectorias. Revise el resultado antes de mecanizar.',config:'Use un cliente MCP con transporte HTTP y cabecera Authorization. La estructura de configuración puede variar entre clientes.',secret:'La clave permanece en este equipo y no se incluye en archivos de proyecto ni copias de configuración.',invalid:'La respuesta del servidor MCP no es válida.',invalidPort:'Use un puerto entero entre 1024 y 65535.',unavailable:'El control MCP del proyecto aún no está disponible.',error:'No se pudo actualizar MCP.',copiedToken:'Clave copiada.',copiedConfig:'Configuración HTTP copiada.',copyError:'No se pudo copiar. Use la dirección y la clave mostradas para configurar el cliente.',rotated:'Nueva clave generada. Actualice la configuración de los clientes conectados.',last:'Última llamada',pending:'en ejecución',done:'completada',failed:'no completada',none:'Ninguna llamada en esta sesión.'}
+ es:{title:'MCP · Asistentes de IA',enable:'Activar servidor MCP',changes:'Permitir cambios en los proyectos',port:'Puerto',apply:'Aplicar',refresh:'Actualizar estado',address:'Dirección local',token:'Clave de acceso',show:'Mostrar clave',hide:'Ocultar clave',copyToken:'Copiar clave',rotate:'Generar nueva clave',copyConfig:'Copiar configuración HTTP',loading:'Cargando ajustes MCP…',saving:'Aplicando ajustes MCP…',off:'Desactivado',read:'Activo · solo lectura',write:'Activo · cambios permitidos',stopped:'Servidor detenido',local:'Conexión local, disponible mientras Oficina CAM de escritorio esté abierto.',access:'Al permitir cambios, el asistente puede modificar proyectos y calcular trayectorias. Revise el resultado antes de mecanizar.',config:'Use un cliente MCP con transporte HTTP y cabecera Authorization. La estructura de configuración puede variar entre clientes.',secret:'La clave permanece en este equipo y no se incluye en archivos de proyecto ni copias de configuración.',invalid:'La respuesta del servidor MCP no es válida.',invalidPort:'Use un puerto entero entre 1024 y 65535.',unavailable:'El control MCP del proyecto aún no está disponible.',error:'No se pudo actualizar MCP.',copiedToken:'Clave copiada.',copiedConfig:'Configuración HTTP copiada.',copyError:'No se pudo copiar. Use la dirección y la clave mostradas para configurar el cliente.',last:'Última llamada',pending:'en ejecución',done:'completada',failed:'no completada',none:'Ninguna llamada en esta sesión.'}
 };
-const text=key=>(mcpMessages[getLanguage()]??mcpMessages.en)[key];
+const clientText=()=>clientMessages[getLanguage()]??clientMessages.en;
+const text=key=>(mcpMessages[getLanguage()]??mcpMessages.en)[key]??clientText()[key];
 function mcpStatus(value){
  if(!value||typeof value.enabled!=='boolean'||typeof value.running!=='boolean'||typeof value.allowChanges!=='boolean'||!Number.isInteger(value.port)||value.port<1024||value.port>65535||value.url!==`http://127.0.0.1:${value.port}/mcp`||typeof value.token!=='string'||value.running&&!value.enabled)throw Error(text('invalid'));
  const unavailable=value.token===''&&typeof value.error==='string'&&value.error.length>0&&!value.running;
@@ -195,18 +194,31 @@ export function createMCPController({status,configure,rotate,listen,claim,comple
   finally{publish({busy:false,mode:'ready'});}
  }
  async function refresh(){if(state.busy||destroyed)return false;publish({busy:true,error:null,notice:null});try{await syncNative();return !destroyed;}catch(error){publish({error:message(error)});return false;}finally{publish({busy:false,mode:'ready'});}}
- async function change(action){
+ async function change(action,reportFailure=true){
   if(state.busy||destroyed)return false;revoke();publish({busy:true,mode:'saving',error:null,notice:null});
   try{const value=mcpStatus(await action());if(destroyed)return false;publish({native:value});return true;}
-  catch(error){const detail=message(error);try{await syncNative();}catch{}publish({error:detail});return false;}
+  catch(error){
+   const detail=message(error);
+   try{await syncNative();}catch{}
+   if(reportFailure)publish({error:detail});
+   return false;
+  }
   finally{publish({busy:false,mode:'ready'});}
  }
  async function apply(options){
   if(!options||typeof options.enabled!=='boolean'||typeof options.allowChanges!=='boolean'||!Number.isInteger(options.port)||options.port<1024||options.port>65535){publish({error:text('invalidPort'),notice:null});return false;}
   return change(()=>configure({enabled:options.enabled,port:options.port,allowChanges:options.allowChanges}));
  }
+ async function ensureServer(){
+  const saved=state.native;
+  if(!saved||state.busy||destroyed)return 'failed';
+  if(saved.running)return 'running';
+  const options={enabled:true,port:saved.port,allowChanges:saved.allowChanges};
+  const applied=await change(()=>configure(options),false);
+  return applied&&state.native?.running?'started':'failed';
+ }
  async function regenerate(){const done=await change(rotate);if(done)publish({notice:'rotated'});return done;}
- return {start,refresh,apply,regenerate,getState:snapshot,receive,notify:notice=>publish({notice,error:null}),report:error=>publish({error:message(error),notice:null}),destroy(){destroyed=true;revoke();unlisten?.();}};
+ return {start,refresh,apply,ensureServer,regenerate,getState:snapshot,receive,notify:notice=>publish({notice,error:null}),report:error=>publish({error:message(error),notice:null}),destroy(){destroyed=true;revoke();unlisten?.();}};
 }
 
 const copyMessages={
@@ -261,7 +273,31 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  if(!desktop||!doc)return null;const host=doc.getElementById('mcp-settings-host');if(!host)return null;
  const make=(tag,id)=>{const node=doc.createElement(tag);if(id)node.id=id;return node;};
  const panel=make('section','mcp-settings'),heading=make('h3','mcp-title'),intro=make('p'),stateLabel=make('p','mcp-status'),detail=make('p','mcp-detail'),enabled=make('input','mcp-enabled'),enabledText=make('span'),changes=make('input','mcp-allow-changes'),changesText=make('span'),port=make('input','mcp-port'),portText=make('span'),apply=make('button','mcp-apply'),refresh=make('button','mcp-refresh'),address=make('input','mcp-url'),addressText=make('span'),token=make('input','mcp-token'),tokenText=make('span'),show=make('button','mcp-show-token'),copyToken=make('button','mcp-copy-token'),rotate=make('button','mcp-rotate-token'),copyConfig=make('button','mcp-copy-config'),accessHint=make('p'),configHint=make('p'),secretHint=make('p'),last=make('p','mcp-last-call'),style=make('style');
- style.textContent='#mcp-settings{border-top:1px solid #536273;margin-top:18px;padding-top:14px;min-width:0}#mcp-settings .mcp-check{display:flex;gap:8px;align-items:center;margin:10px 0}#mcp-settings .mcp-check input{width:auto;margin:0}#mcp-settings .mcp-field{display:grid;gap:5px;margin:10px 0}#mcp-settings .mcp-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#mcp-settings .mcp-actions button{flex:1 1 auto;margin:0}#mcp-settings .mcp-detail{font-size:12px;line-height:1.45;color:#aabcca;overflow-wrap:anywhere}#mcp-settings input{min-width:0;width:100%;box-sizing:border-box}#mcp-status{padding:10px;background:#202b37;border-left:3px solid #86c8ed}#mcp-detail[data-error="true"]{color:#f3b0ac}#mcp-settings input[readonly]{font-size:12px}';
+ const manual=make('details','mcp-manual');
+ const summary=make('summary','mcp-manual-summary');
+ style.textContent=`
+ #mcp-settings{border-top:1px solid #536273;margin-top:18px;padding-top:14px;min-width:0;overflow-wrap:anywhere}
+ #mcp-settings .mcp-check{display:flex;gap:8px;align-items:center;margin:10px 0}
+ #mcp-settings .mcp-check input{width:auto;margin:0;flex:none}
+ #mcp-settings .mcp-field{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:10px 0}
+ #mcp-settings .mcp-actions,#mcp-settings .mcp-client{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+ #mcp-settings .mcp-client{align-items:center}
+ #mcp-settings .mcp-client>div{flex:1 1 9em;min-width:0}
+ #mcp-settings .mcp-client [role=status]{white-space:pre-line}
+ #mcp-settings .mcp-client strong{font-size:13px}
+ #mcp-settings button{width:auto;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;margin:0}
+ #mcp-settings .mcp-actions button{flex:1 1 auto}
+ #mcp-settings button[aria-disabled=true]{opacity:.65;cursor:wait}
+ #mcp-settings .mcp-detail{font-size:12px;line-height:1.45;color:#aabcca}
+ #mcp-settings input{min-width:0;width:100%;box-sizing:border-box}
+ #mcp-status{padding:10px;background:#202b37;border-left:3px solid #86c8ed}
+ #mcp-detail[data-error="true"]{color:#f3b0ac}
+ #mcp-settings input[readonly]{font-size:12px}
+ #mcp-manual{min-width:0}
+ #mcp-manual-summary{cursor:pointer;padding:8px 0;font-size:13px;color:#b4dfff}
+ #mcp-manual-summary[data-pending=true]{color:#ffd0ad}
+ #mcp-settings :focus-visible{outline:2px solid #86c8ed;outline-offset:2px}
+ `;
  panel.setAttribute('data-i18n-skip','');panel.setAttribute('aria-labelledby','mcp-title');panel.className='mcp-settings';
  stateLabel.setAttribute('role','status');stateLabel.setAttribute('aria-live','polite');detail.setAttribute('role','status');detail.setAttribute('aria-live','polite');
  const field=(caption,input,check=false)=>{const label=make('label');label.className=check?'mcp-check':'mcp-field';label.append(...(check?[input,caption]:[caption,input]));return label;};
@@ -270,12 +306,38 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  address.readOnly=token.readOnly=true;address.type='text';token.type='password';token.autocomplete='off';token.spellcheck=false;address.spellcheck=false;
  for(const button of [apply,refresh,show,copyToken,rotate,copyConfig])button.type='button';
  for(const node of [intro,detail,accessHint,configHint,secretHint,last])node.className='mcp-detail';
- panel.append(heading,intro,stateLabel,detail,field(enabledText,enabled,true),field(changesText,changes,true),accessHint,field(portText,port),actions(apply,refresh),field(addressText,address),field(tokenText,token),actions(show,copyToken,rotate),secretHint,copyConfig,configHint,last);host.append(style,panel);host.hidden=false;
- let controller=null,nativeSignature='',tokenSignature='',draft=false,revealed=false,copying=false,available=false;
+ last.setAttribute('role','status');
+ manual.append(summary,field(portText,port),field(addressText,address),field(tokenText,token),
+  actions(show,copyToken,rotate),secretHint,actions(copyConfig),configHint);
+ const clients=createMCPClients({doc,make,desktop,ensureServer:()=>controller.ensureServer()});
+ panel.append(heading);
+ if(clients)panel.append(clients.progress,clients.block);
+ panel.append(intro,stateLabel,detail,field(enabledText,enabled,true),field(changesText,changes,true),
+  accessHint,actions(apply,refresh),last,manual);
+ host.append(style,panel);
+ host.hidden=false;
+ let controller=null;
+ let previous=null;
+ let revealed=false;
+ let copying=false;
+ let available=false;
+ let destroyed=false;
  function render(state){
-  const value=state.native,signature=JSON.stringify(value?[value.enabled,value.port,value.allowChanges]:null);
-  if(signature!==nativeSignature){nativeSignature=signature;draft=false;if(value){enabled.checked=value.enabled;changes.checked=value.allowChanges;port.value=String(value.port);}}
-  if((value?.token??'')!==tokenSignature){tokenSignature=value?.token??'';revealed=false;}
+  if(destroyed)return;
+  const value=state.native;
+  if(value){
+   if(value.enabled!==previous?.enabled)enabled.checked=value.enabled;
+   if(value.allowChanges!==previous?.allowChanges)changes.checked=value.allowChanges;
+   if(value.port!==previous?.port)port.value=String(value.port);
+  }
+  if(value?.token!==previous?.token)revealed=false;
+  previous=value;
+  const pendingPort=!!value&&Number(port.value)!==value.port;
+  const draft=pendingPort||!!value&&(enabled.checked!==value.enabled||changes.checked!==value.allowChanges);
+  const pendingLabel=port.value||text('invalidPort');
+  summary.textContent=text('manual')+(pendingPort?' · '+text('pendingPort')+' · '+pendingLabel:'');
+  summary.dataset.pending=String(pendingPort);
+  clients?.update(clientText(),available&&!!value&&!state.busy&&!copying,value?.running);
   heading.textContent=text('title');intro.textContent=text('local');enabledText.textContent=text('enable');changesText.textContent=text('changes');portText.textContent=text('port');addressText.textContent=text('address');tokenText.textContent=text('token');accessHint.textContent=text('access');configHint.textContent=text('config');secretHint.textContent=text('secret');
   for(const [node,key] of [[apply,'apply'],[refresh,'refresh'],[copyToken,'copyToken'],[rotate,'rotate'],[copyConfig,'copyConfig']])node.textContent=text(key);
   show.textContent=text(revealed?'hide':'show');show.setAttribute('aria-pressed',String(revealed));token.type=revealed?'text':'password';
@@ -291,9 +353,13 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  const handlers=()=>desktop.getMCPHandlers?.();
  available=typeof handlers()?.call==='function';
  controller=createMCPController({confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),status:()=>desktop.mcpStatus(),configure:options=>desktop.mcpConfigure(options),rotate:()=>desktop.mcpRotateToken(),listen:callback=>desktop.onMCPToolCall(callback),claim:id=>desktop.mcpClaim(id),complete:(id,result)=>desktop.mcpComplete(id,result),call:(...args)=>{const handler=handlers()?.call;if(typeof handler!=='function')throw Error(text('unavailable'));return handler(...args);},onChange:render});
- const changed=()=>{draft=true;controller.notify(null);};enabled.onchange=changes.onchange=port.oninput=changed;
- apply.onclick=async()=>{const value=port.value.trim()===''?NaN:Number(port.value);const done=await controller.apply({enabled:enabled.checked,port:value,allowChanges:changes.checked});if(done){draft=false;render(controller.getState());}return done;};
- refresh.onclick=()=>controller.refresh();show.onclick=()=>{revealed=!revealed;render(controller.getState());};rotate.onclick=async()=>{revealed=false;return controller.regenerate();};
+ enabled.onchange=changes.onchange=port.oninput=()=>controller.notify(null);
+ apply.onclick=()=>controller.apply({enabled:enabled.checked,port:Number(port.value),allowChanges:changes.checked});
+ refresh.onclick=async()=>{
+  const [done]=await Promise.all([controller.refresh(),clients?.refresh()]);
+  return done;
+ };
+ show.onclick=()=>{revealed=!revealed;render(controller.getState());};rotate.onclick=async()=>{revealed=false;return controller.regenerate();};
  async function copy(kind){
   const value=controller.getState().native;if(copying||!value)return false;copying=true;render(controller.getState());
   try{if(typeof clipboard?.writeText!=='function')throw Error(text('copyError'));await clipboard.writeText(kind==='token'?value.token:mcpClientConfiguration(value));controller.notify(kind==='token'?'copiedToken':'copiedConfig');return true;}
@@ -303,5 +369,13 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  copyToken.onclick=()=>copy('token');copyConfig.onclick=()=>copy('config');
  const unsubscribe=subscribeLanguage(()=>render(controller.getState()));render(controller.getState());
  if(typeof handlers()?.call==='function')await controller.start();else controller.report(Error(text('unavailable')));
- return {element:panel,controller,destroy(){controller.destroy();unsubscribe();host.hidden=true;panel.remove();style.remove();}};
+ return {element:panel,controller,destroy(){
+  destroyed=true;
+  clients?.destroy();
+  controller.destroy();
+  unsubscribe();
+  host.hidden=true;
+  panel.remove();
+  style.remove();
+ }};
 }

@@ -199,13 +199,24 @@ export const workflowChapters = [
   html:`
 <svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">Od asystenta do projektu CAM</title><desc id="mcp-desktop-fluxo-desc">Klient AI wysyła polecenia do serwera lokalnego z uwierzytelnieniem. Przed obliczeniem sprawdzane są projekt i zmiany.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">Klient AI</text><text x="90" y="89">Polecenia MCP</text><text x="282" y="62">Serwer lokalny</text><text x="282" y="89">Klucz i uprawnienia</text><text x="474" y="62">Projekt docelowy</text><text x="474" y="89">Kontrola rewizji</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Dane i ścieżki</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg>
 <h2 id="mcp-desktop-ativar">Łączenie</h2>
-<p>Włącz serwer MCP w ustawieniach aplikacji. Domyślny port to <code>49731</code>, a adres ma postać <code>http://127.0.0.1:49731/mcp</code>. Zastosuj zmiany i poczekaj na stan aktywny. Skopiuj konfigurację HTTP do zaufanego klienta.</p>
+<ol>
+<li>W aplikacji na komputerze kliknij koło zębate i otwórz <strong>MCP · Asystenci AI</strong>.</li>
+<li>Kliknij <strong>Połącz</strong> obok nazwy Codex lub Claude Code. Ten przycisk nie konfiguruje aplikacji Claude Desktop.</li>
+<li>W razie potrzeby Oficina CAM uruchomi serwer. Zachowa zapisane ustawienie uprawnień do zmian w projekcie.</li>
+<li>Stan <strong>Skonfigurowany</strong> oznacza, że asystent zapisał ustawienia. Nie potwierdza, że rozmowa trwa.</li>
+<li>Pozostaw program Oficina CAM otwarty. Rozpocznij nową rozmowę z asystentem i poproś o listę projektów.</li>
+</ol>
+<p>Pole <strong>Ostatnie wywołanie</strong> pokazuje ostatnie polecenie odebrane przez serwer.</p>
+<p>Kliknij <strong>Rozłącz</strong>, aby usunąć wpis z ustawień asystenta. Stan serwera się nie zmieni.</p>
+<p>Aby użyć innego klienta lokalnego, zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>.
+Otwórz sekcję <strong>Konfiguracja ręczna</strong> i wybierz <strong>Kopiuj konfigurację HTTP</strong>.
+Wklej dane w kliencie. Użyj domyślnego portu <code>49731</code> lub wybranego przez siebie portu.</p>
 <h2 id="mcp-desktop-controles">Kontrola dostępu</h2>
-<p>Najpierw wypróbuj odczyt informacji o projekcie z uprawnieniem tylko do odczytu. Na zmiany zezwalaj dopiero po wykonaniu kopii zapasowej. Nie udostępniaj klucza. Po wygenerowaniu nowego klucza zaktualizuj także klienta. Jeśli nie zamierzasz korzystać z serwera, wyłącz go. Sprawdź osobno, jakie dane klient wysyła do usług zdalnych.</p>
+<p>Najpierw wypróbuj odczyt informacji o projekcie z uprawnieniem tylko do odczytu. Na zmiany zezwalaj dopiero po wykonaniu kopii zapasowej. Nie udostępniaj klucza. Jeśli nie zamierzasz korzystać z serwera, wyłącz go. Sprawdź osobno, jakie dane klient wysyła do usług zdalnych.</p>
 <table><thead><tr><th>Ustawienie</th><th>Jak go używać?</th></tr></thead><tbody>
 <tr><td>Serwer</td><td>Przy pierwszym uruchomieniu jest wyłączony. Po włączeniu pozostaw aplikację otwartą. Jeśli preferencja jest zapisana, serwer uruchamia się ponownie, gdy aplikacja jest gotowa.</td></tr>
 <tr><td>Adres lokalny</td><td>Klient musi działać na tym samym komputerze. Dla usługi działającej na innym komputerze 127.0.0.1 oznacza jej własny komputer. Zachowaj końcówkę adresu <code>/mcp</code>.</td></tr>
-<tr><td>Klucz dostępu</td><td>Jest wymagany także przy dostępie tylko do odczytu. Nie pokazuj go na zrzutach ekranu ani w wiadomościach do pomocy technicznej. Po wygenerowaniu nowego klucza dotychczasowa konfiguracja klienta przestaje działać.</td></tr>
+<tr><td>Klucz dostępu</td><td>Jest wymagany także przy dostępie tylko do odczytu. Nie pokazuj go na zrzutach ekranu ani w wiadomościach do pomocy technicznej. Nowy klucz zastępuje poprzedni. Zaktualizuj tylko połączenia ręczne. Połączenia utworzone przyciskiem nadal działają.</td></tr>
 <tr><td>Zezwalaj na zmiany w projekcie</td><td>Włącz je, jeśli klient ma otrzymywać zadania takie jak tworzenie projektu, zmiana operacji i uruchamianie obliczeń. Biblioteki współdzielone są dostępne tylko do odczytu. Po zakończeniu pracy przejrzyj uprawnienia.</td></tr>
 </tbody></table>
 <p>Choć serwer przyjmuje wyłącznie połączenia lokalne, wybrany klient AI może przekazywać otrzymane dane swojemu dostawcy. Przed pracą z poufną częścią sprawdź sposób działania klienta i jego zasady dotyczące danych.</p>

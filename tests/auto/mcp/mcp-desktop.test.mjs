@@ -1,3 +1,4 @@
+import {clientMessages} from '../../../src/desktop/mcp-clients.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {reviewDraft} from '../../../src/desktop/mcp-plan-review.js';
@@ -197,5 +198,276 @@ assert.throws(()=>mcpClientConfiguration(status({url:'https://evil.invalid/mcp'}
 {
  const h=uiHarness({initial:status({token:'',error:'Credential file could not be read.'})}),ui=await h.install();assert.equal(ui.controller.getState().native.token,'');assert.equal(h.nodes.get('mcp-rotate-token').disabled,false,'a local credential error must remain recoverable');for(const id of ['mcp-copy-config','mcp-copy-token','mcp-show-token'])assert.equal(h.nodes.get(id).disabled,true);assert.equal(await h.nodes.get('mcp-rotate-token').onclick(),true);assert.equal(h.nodes.get('mcp-copy-config').disabled,false);assert.equal(h.nodes.get('mcp-token').type,'password');assert.throws(()=>mcpClientConfiguration(status({token:'',error:'Credential error'})),/not available/);ui.destroy();
 }
+function clientHarness(initial){
+ const h=uiHarness({initial});
+ const page={hidden:true};
+ h.nodes.set('panel-project',page);
+ let observe;
+ h.doc.defaultView={MutationObserver:class{
+  constructor(fn){this.fn=fn;}
+  observe(node,options){
+   assert.equal(node,page);
+   assert.deepEqual(options.attributeFilter,['hidden']);
+   observe=this.fn;
+  }
+  disconnect(){observe=null;}
+ }};
+ const make=h.doc.createElement;
+ h.doc.createElement=tag=>Object.assign(make(tag),{focus(){h.doc.activeElement=this;}});
+ const node=id=>h.nodes.get('mcp-'+id);
+ const reports={codex:{state:'disconnected'},claude:{state:'connected'}};
+ h.desktop.mcpClientsStatus=async()=>{
+  h.calls.push(['scan']);
+  return reports;
+ };
+ h.desktop.mcpClientConnect=async client=>{
+  h.calls.push(['connect',client]);
+  return {state:'connected'};
+ };
+ h.desktop.mcpClientDisconnect=async client=>{
+  h.calls.push(['disconnect',client]);
+  return {state:'disconnected'};
+ };
+ async function open(){
+  page.hidden=false;
+  observe?.();
+  await settle();
+ }
+ return Object.assign(h,{node,open,reports});
+}
+const contents=node=>[node.textContent,...Object.values(node.attributes),...node.children.map(contents)].join(' ');
+
+{
+ const h=clientHarness();
+ const {node}=h;
+ const ui=await h.install();
+ assert.deepEqual(h.calls.map(c=>c[0]),['listen','status']);
+ assert.equal(node('clients').hidden,true);
+ await h.open();
+ await h.open();
+ assert.equal(node('clients').hidden,false);
+ assert.equal(node('clients-progress').hidden,true);
+ assert.equal(h.calls.filter(c=>c[0]==='scan').length,1);
+ assert.ok(ui.element.children.indexOf(node('clients'))<ui.element.children.indexOf(node('status')));
+ assert.equal(node('manual').tag,'details');
+ assert.ok(!node('manual').open);
+ assert.equal(node('manual').children[0].tag,'summary');
+ const nested=root=>[root,...root.children.flatMap(nested)];
+ for(const id of ['port','url','token','show-token','rotate-token','copy-config','copy-token']){
+  assert.ok(nested(node('manual')).includes(node(id)),id);
+ }
+ for(const id of ['enabled','allow-changes','apply','refresh','last-call'])assert.ok(!nested(node('manual')).includes(node(id)));
+ const button=node('codex-action');
+ const status=node('codex-status');
+ assert.equal(status.attributes.role,'status');
+ assert.equal(button.attributes['aria-label'],'Connect · Codex');
+ assert.equal(node('claude-action').attributes['aria-label'],'Disconnect · Claude Code');
+ button.focus();
+ await button.onclick({isTrusted:false});
+ assert.equal(h.calls.length,3);
+ for(const [state,label,action] of [
+  ['connected','Configured','Disconnect'],
+  ['outdated','Configuration out of date','Update'],
+  ['disconnected','Not configured','Connect'],
+  ['foreign','created outside Oficina CAM',null],
+  ['notFound','Not found on this computer',null],
+  ['error','Could not check',null]
+ ]){
+  h.reports.codex={state};
+  await node('refresh').onclick();
+  assert.ok(status.textContent.includes(label));
+  assert.equal(button.hidden,!action);
+  if(action){
+   assert.equal(button.textContent,action);
+   assert.equal(h.doc.activeElement,button);
+  }else{
+   assert.equal(h.doc.activeElement,status);
+   await button.onclick({isTrusted:true});
+  }
+ }
+ assert.ok(h.calls.every(([op])=>['listen','status','scan'].includes(op)));
+ ui.destroy();
+}
+
+for(const allowChanges of [false,true]){
+ const h=clientHarness(status({port:51000,url:'http://127.0.0.1:51000/mcp',allowChanges}));
+ const {node}=h;
+ const ui=await h.install();
+ await h.open();
+ node('port').value='52000';
+ node('port').oninput();
+ node('enabled').checked=true;
+ node('enabled').onchange();
+ node('allow-changes').checked=!allowChanges;
+ node('allow-changes').onchange();
+ const button=node('codex-action');
+ button.focus();
+ await Promise.all([button.onclick({isTrusted:true}),button.onclick({isTrusted:true})]);
+ assert.deepEqual(h.calls.slice(3),[
+  ['configure',{enabled:true,port:51000,allowChanges}],
+  ['connect','codex']
+ ]);
+ assert.equal(h.native.allowChanges,allowChanges);
+ assert.equal(h.native.running,true);
+ assert.equal(h.doc.activeElement,button);
+ assert.equal(button.textContent,'Disconnect');
+ await button.onclick({isTrusted:true,detail:2});
+ assert.deepEqual(h.calls.at(-1),['connect','codex']);
+ assert.match(node('codex-status').textContent,/Configured.*new conversation/s);
+ assert.equal(node('port').value,'52000');
+ assert.match(node('manual-summary').textContent,/not applied.*52000/);
+ await h.emit(request());
+ assert.match(node('last-call').textContent,/oficina_project_state/);
+ assert.doesNotMatch(contents(node('clients')),/active|in use|oficina_project_state/i);
+ await button.onclick({isTrusted:true});
+ assert.deepEqual(h.calls.at(-1),['disconnect','codex']);
+ assert.equal(h.native.running,true);
+ assert.equal(button.textContent,'Connect');
+ await node('apply').onclick();
+ assert.equal(node('manual-summary').textContent,'Manual configuration');
+ ui.destroy();
+}
+
+{
+ const h=clientHarness();
+ h.configureError=Error('commandFailed '+h.native.token);
+ const ui=await h.install();
+ await h.open();
+ await h.node('codex-action').onclick({isTrusted:true});
+ assert.equal(h.native.running,false);
+ assert.equal(h.calls.some(([op])=>op==='connect'),false);
+ assert.match(h.node('codex-status').textContent,/Could not start/);
+ assert.equal(h.node('detail').textContent,'');
+ assert.doesNotMatch(contents(h.node('clients')),/commandFailed|test-secret/);
+ ui.destroy();
+}
+{
+ const h=clientHarness();
+ h.reports.claude={state:'outdated'};
+ const gate=deferred();
+ h.desktop.mcpClientConnect=async id=>{
+  h.calls.push(['connect',id]);
+  return gate.promise;
+ };
+ const ui=await h.install();
+ await h.open();
+ const action=h.node('claude-action');
+ const work=action.onclick({isTrusted:true});
+ await settle();
+ await action.onclick({isTrusted:true});
+ await h.node('refresh').onclick();
+ assert.equal(h.calls.filter(([op])=>op==='scan').length,1);
+ assert.deepEqual(h.calls.filter(([op])=>op==='connect'),[['connect','claude']]);
+ gate.reject(Error('verificationFailed'));
+ await work;
+ assert.equal(h.native.running,true);
+ assert.match(h.node('claude-status').textContent,/server started.*Could not verify/s);
+ assert.doesNotMatch(contents(h.node('clients')),/verificationFailed/);
+ ui.destroy();
+}
+{
+ const h=clientHarness(status({enabled:true,running:true}));
+ h.desktop.mcpClientConnect=async()=>({state:'error',error:'changed'});
+ const ui=await h.install();
+ await h.open();
+ await h.node('codex-action').onclick({isTrusted:true});
+ assert.equal(h.node('codex-status').textContent,clientMessages.en.changed);
+ assert.ok(!h.calls.some(([op])=>op==='configure'));
+ h.desktop.mcpClientsStatus=async()=>{throw Error('unknown '+h.native.token);};
+ await h.node('refresh').onclick();
+ assert.equal(h.node('codex-status').textContent,clientMessages.en.error);
+ assert.equal(h.node('claude-status').textContent,clientMessages.en.error);
+ assert.ok(!contents(h.node('clients')).includes(h.native.token));
+ ui.destroy();
+}
+{
+ const h=clientHarness();
+ const ui=await h.install();
+ await h.open();
+ for(const code of ['temporaryLocation','invalidPath','timeout','changed','verificationFailed','commandFailed','recordFailed',
+  'constructor','unknown '+h.native.token]){
+  const raw=code.includes(h.native.token)||code==='constructor';
+  const expected=clientMessages.en[raw?'error':code];
+  h.reports.codex={state:'error',error:code};
+  await h.node('refresh').onclick();
+  assert.equal(h.node('codex-status').textContent,expected);
+  h.desktop.mcpClientDisconnect=async()=>{throw code;};
+  await h.node('claude-action').onclick({isTrusted:true});
+  assert.equal(h.node('claude-status').textContent,expected);
+  assert.ok(!contents(h.node('clients')).includes(code));
+  assert.ok(!contents(h.node('clients')).includes(h.native.token));
+ }
+ assert.equal(h.native.running,false);
+ ui.destroy();
+}
+
+for(const missing of ['mcpClientConnect','mcpClientDisconnect','mcpClientsStatus','native']){
+ const h=clientHarness();
+ if(missing==='native')h.desktop.mcpClientsStatus=async()=>{throw Error('Command mcp_clients_status not found');};
+ else delete h.desktop[missing];
+ const ui=await h.install();
+ await h.open();
+ assert.ok(!h.node('clients')||h.node('clients').hidden);
+ assert.equal(await h.node('refresh').onclick(),true);
+ assert.equal(await h.node('copy-config').onclick(),true);
+ ui.destroy();
+}
+
+for(const phase of ['scan','server','assistant']){
+ const h=clientHarness();
+ const gate=deferred();
+ let calls=0;
+ const slow=async()=>{
+  calls++;
+  return gate.promise;
+ };
+ if(phase==='scan')h.desktop.mcpClientsStatus=slow;
+ if(phase==='server')h.desktop.mcpConfigure=slow;
+ if(phase==='assistant')h.desktop.mcpClientConnect=slow;
+ const ui=await h.install();
+ await h.open();
+ if(phase==='scan'){
+  assert.equal(h.node('clients-progress').hidden,false);
+  assert.equal(h.node('clients').hidden,true);
+  for(const id of ['enabled','apply','refresh','copy-config'])assert.equal(h.node(id).disabled,false);
+  await h.node('refresh').onclick();
+  await h.node('copy-config').onclick();
+ }
+ const pending=h.node('codex-action').onclick({isTrusted:true});
+ await settle();
+ assert.equal(calls,1);
+ const before=contents(ui.element);
+ ui.destroy();
+ gate.resolve(phase==='scan'?h.reports:phase==='server'?status({enabled:true,running:true}):{state:'connected'});
+ await pending;
+ await settle();
+ assert.equal(contents(ui.element),before);
+ assert.ok(!h.calls.some(([op])=>op==='connect'));
+}
+
+{
+ const h=clientHarness();
+ const ui=await h.install();
+ await h.open();
+ await h.node('codex-action').onclick({isTrusted:true});
+ await h.node('rotate-token').onclick();
+ const keys=Object.keys(clientMessages.en);
+ for(const lang of ['pt','en','es','de','fr','it','pl','tr','ru']){
+  const labels=clientMessages[lang];
+  assert.deepEqual(Object.keys(labels),keys);
+  for(const key of keys)assert.ok(labels[key].trim(),lang+' '+key);
+  setLanguage(lang,{persist:false});
+  assert.equal(h.node('clients-hint').textContent,labels.consent);
+  assert.equal(h.node('codex-status').textContent,labels.connected+'\n'+labels.conversation);
+  assert.equal(h.node('claude-action').textContent,labels.disconnect);
+  assert.equal(h.node('manual-summary').textContent,labels.manual);
+  assert.equal(h.node('detail').textContent,labels.rotated);
+  assert.ok(!contents(h.node('clients')).includes(h.native.token));
+ }
+ assert.equal(h.calls.filter(([op])=>op==='scan').length,1);
+ ui.destroy();
+ setLanguage('en',{persist:false});
+}
+
 const bootstrap=fs.readFileSync('src/app/desktop-bootstrap.js','utf8'),workspace=fs.readFileSync('src/ui/workspace.js','utf8');assert.match(bootstrap,/if\(desktop\)await installMCPUI\(desktop\)/);assert.ok(bootstrap.indexOf("await import('./app.js')")<bootstrap.indexOf('await installMCPUI(desktop)'));assert.match(workspace,/mcpHost\.id='mcp-settings-host';mcpHost\.hidden=true/);
 console.log('PASS: desktop-only MCP settings, persisted opt-in startup ordering, native claim leases, revoked/stale request fencing, exactly-once dispatch, permission context, local-only client config, masked/rotated credentials, copy failures, PT/EN/ES UI and separate native bridge commands.');

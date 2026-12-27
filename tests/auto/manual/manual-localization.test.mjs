@@ -14,6 +14,7 @@ import {CAM_HELP,CAM_COMMAND_HELP,CAM_TAB_HELP} from '../../../src/ui/help-conte
 import {translateText} from '../../../src/i18n/i18n.js';
 import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
 import {readDXF,prepareDXFDrawing,dxfStockModel,dxfPaths} from '../../../src/importers/dxf.js';
+import {clientMessages} from '../../../src/desktop/mcp-clients.js';
 import {MCP_TOOLS} from '../../../src/desktop/mcp-schema.js';
 import {linkingCaptions} from '../../../docs/manual/shared/linking-copy.mjs';
 
@@ -210,6 +211,10 @@ for(const language of languages){
  assert.ok(solidcraft.includes('aria-labelledby="modelo-solidcraft-fluxo-title"'),language+': accessible embedded SolidCraft diagram');
  assert.doesNotMatch(model,/<strong>SolidCraft<\/strong> (?:na barra superior|button in the desktop toolbar|de la barra superior)/,'no obsolete dedicated header button instructions');
  const mcp=articles(html).find(([,id])=>id==='mcp-desktop')?.[2];assert.ok(mcp,language+': dedicated MCP chapter');
+ const {connect,connected,disconnect,manual}=clientMessages[language];
+ for(const term of ['Codex','Claude Code','Claude Desktop',connect,connected,disconnect,manual]){
+  assert.ok(mcp.includes(term),language+' MCP setup '+term);
+ }
  for(const text of mcpWorkflow[language])assert.ok(mcp.includes(text),language+': MCP workflow '+text);
  for(const id of ['ativar','controles','configuracao','projetos','recursos','arquivos','problemas'])assert.ok(mcp.includes('id="mcp-desktop-'+id+'"'),language+': MCP deep link '+id);
  for(const {name} of MCP_TOOLS)assert.ok(mcp.includes('<code>'+name+'</code>'),language+': documents published MCP command '+name);

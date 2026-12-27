@@ -199,13 +199,24 @@ export const workflowChapters = [
   html:`
 <svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">Yardımcıdan CAM projesine</title><desc id="mcp-desktop-fluxo-desc">Yapay zekâ istemcisi yerel sunucuya kimlik doğrulamasıyla komut gönderir. Hesaplamadan önce proje ve değişiklikler denetlenir.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">YZ istemcisi</text><text x="90" y="89">MCP komutları</text><text x="282" y="62">Yerel sunucu</text><text x="282" y="89">Anahtar ve izin</text><text x="474" y="62">Hedef proje</text><text x="474" y="89">Sürüm denetimi</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Veriler ve yollar</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg>
 <h2 id="mcp-desktop-ativar">Bağlanma</h2>
-<p>Sistem ayarlarında MCP sunucusunu etkinleştirin. Varsayılan bağlantı noktası <code>49731</code>, adres <code>http://127.0.0.1:49731/mcp</code> şeklindedir. Uygulayıp etkin durumu bekleyin. HTTP yapılandırmasını güvenilir istemciye kopyalayın.</p>
+<ol>
+<li>Masaüstü uygulamasında dişli simgesine tıklayıp <strong>MCP · Yapay zekâ asistanları</strong> bölümünü açın.</li>
+<li>Codex veya Claude Code yanındaki <strong>Bağlan</strong> düğmesine tıklayın. Bu düğme Claude Desktop’ı yapılandırmaz.</li>
+<li>Oficina CAM gerekirse sunucuyu başlatır. Projede değişiklik yapma izni için kayıtlı ayarı korur.</li>
+<li><strong>Yapılandırıldı</strong> ifadesi asistanın ayarları kaydettiğini gösterir. Sohbetin sürdüğü anlamına gelmez.</li>
+<li>Oficina CAM’i açık tutun. Asistanla yeni bir sohbet başlatıp proje listesini isteyin.</li>
+</ol>
+<p><strong>Son çağrı</strong> sunucunun aldığı son komutu gösterir.</p>
+<p>Ayarı asistandan kaldırmak için <strong>Bağlantıyı kes</strong> düğmesine tıklayın. Sunucunun durumu değişmez.</p>
+<p>Başka bir yerel istemci için <strong>MCP sunucusunu etkinleştir</strong> seçeneğini işaretleyip <strong>Uygula</strong> düğmesine tıklayın.
+<strong>Elle yapılandırma</strong> bölümünü açıp <strong>HTTP yapılandırmasını kopyala</strong> düğmesine tıklayın.
+Ayarları istemciye yapıştırın. Varsayılan <code>49731</code> bağlantı noktasını veya seçtiğiniz değeri kullanın.</p>
 <h2 id="mcp-desktop-controles">Erişim denetimi</h2>
-<p>Önce yalnızca okuma yetkisiyle proje bilgilerini sınayın. Değişikliklere ancak yedek aldıktan sonra izin verin. Anahtarı paylaşmayın. Anahtar yenilendiğinde istemciyi de güncelleyin. Kullanmayacaksanız sunucuyu kapatın. İstemcinin hangi verileri uzaktaki hizmetlere gönderdiğini ayrıca kontrol edin.</p>
+<p>Önce yalnızca okuma yetkisiyle proje bilgilerini sınayın. Değişikliklere ancak yedek aldıktan sonra izin verin. Anahtarı paylaşmayın. Kullanmayacaksanız sunucuyu kapatın. İstemcinin hangi verileri uzaktaki hizmetlere gönderdiğini ayrıca kontrol edin.</p>
 <table><thead><tr><th>Ayar</th><th>Nasıl kullanılır?</th></tr></thead><tbody>
 <tr><td>Sunucu</td><td>İlk açılışta kapalıdır. Etkinleştirdikten sonra uygulamayı açık tutun. Tercih kayıtlıysa uygulama hazır olduğunda sunucu yeniden başlar.</td></tr>
 <tr><td>Yerel adres</td><td>İstemci aynı bilgisayarda çalışmalıdır. Başka bilgisayardaki bir hizmet için 127.0.0.1 kendi bilgisayarını ifade eder. Adresin sonundaki <code>/mcp</code> bölümünü koruyun.</td></tr>
-<tr><td>Yetkilendirme anahtarı</td><td>Salt okunur erişimde de zorunludur. Ekran görüntüsünde veya destek iletisinde göstermeyin. Yeni anahtar oluşturduğunuzda eski istemci yapılandırması geçersiz olur.</td></tr>
+<tr><td>Yetkilendirme anahtarı</td><td>Salt okunur erişimde de zorunludur. Ekran görüntüsünde veya destek iletisinde göstermeyin. Eski anahtar geçersiz olur. Yalnızca elle kurulan bağlantıları güncelleyin. Düğmeyle kurulan bağlantılar çalışmaya devam eder.</td></tr>
 <tr><td>Değişiklik izni</td><td>İstemciye proje oluşturma, işlem değiştirme ve hesaplatma gibi görevler verilecekse açın. Paylaşılan kütüphaneler yalnızca okunur. Çalışma bittikten sonra yetkileri gözden geçirin.</td></tr>
 </tbody></table>
 <p>Sunucu yalnızca yerel bağlantı kabul etse de seçtiğiniz yapay zekâ istemcisi aldığı verileri kendi sağlayıcısına iletebilir. Gizli bir parçayla çalışmadan önce istemcinin çalışma biçimini ve veri politikasını kontrol edin.</p>
