@@ -37,7 +37,7 @@ const curvedFaces=runtimeSource('curved-faces.js').replaceAll('export function',
 const area=runtimeSource('area.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
 const contours=scopedModule('boundary-distance.js')+'\n'+scopedModule('face-side-entry.js')+'\n'+scopedModule('future-drill-caps.js')+'\n'+scopedModule('open-ends.js')+'\n'+runtimeSource('contours-2d.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
 const planarWallModule=runtimeSource('planar-wall-clearance.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
-const profile2d=runtimeSource('profile-2d.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const');
+const profile2d=scopedModule('profile-entry.js')+'\n'+runtimeSource('profile-2d.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function').replaceAll('export const','const');
 const adaptiveLinks=runtimeSource('adaptive-links.js').replaceAll('export function','function');
 const adaptiveCorners=runtimeSource('adaptive-corners.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
 const adaptiveOrder=runtimeSource('adaptive-order.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
@@ -95,7 +95,7 @@ const rotaryRevision=createHash('sha256').update(rotaryJSON).digest('hex').slice
 const splitRotary=process.argv.includes('--separate-rotary');
 if(splitRotary)for(const [name,source] of Object.entries(rotaryFiles))fs.writeFileSync(path.join(out,name),source);
 const rotaryPayload=splitRotary?'':'<script type="application/json" id="portable-rotary">'+rotaryJSON+'</script>';
-app=scopedModule('plunge-review.js')+'\n'+scopedModule('calculation-jobs.js')+'\n'+scopedModule('operation-registry.js')+'\n'+scopedModule('operation-resolution.js')+'\n'+scopedModule('selection-service.js')+'\n'+scopedModule('local-output.js')+'\n'+app;
+app=scopedModule('plunge-review.js')+'\n'+scopedModule('profile-ramp-feed.js')+'\n'+scopedModule('calculation-jobs.js')+'\n'+scopedModule('operation-registry.js')+'\n'+scopedModule('operation-resolution.js')+'\n'+scopedModule('selection-service.js')+'\n'+scopedModule('local-output.js')+'\n'+app;
 app=scopedModule('rotary-loader.js',[['__ROTARY_REVISION__',rotaryRevision]])+'\n'+app;
 const timeEstimate=runtimeSource('time-estimate.js').replace(/^import[^\n]*\n/gm,'').replaceAll('export function','function');
 const pathDisplay=previewModules+'\n'+scopedModule('path-preparation.js')+'\n'+scopedModule('path-renderer.js');
