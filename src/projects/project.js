@@ -1,5 +1,5 @@
 import {isFinishingLeadOperation,leadErrors,leadGeometryKey,leadPositionRefs,normalizeLeads,validateFinishingLeadOptions,validateSpatialLeadOptions} from '../cam/leads/options.js';
-import {revokeFinishingClearance,usesFinishingLinkOptimization} from './project-regions.js';
+import {reviewSavedChamferProfiles,revokeFinishingClearance,usesFinishingLinkOptimization} from './project-regions.js';
 import {chamferCADId} from '../cam/2d/chamfer-geometry.js';
 import {validateTapGeometry} from '../tools/tap-tool.js';
 import {SCREW_SIZES} from '../cam/2d/screw-standards.js';
@@ -1562,6 +1562,7 @@ function projectReadData(data,drawingModel){
  }
  if(![projectPhotoFinishVersion,projectClosedProfileVersion,projectLayeredPocketVersion,projectDrillingVersion,projectCADPocketVersion,projectCADFaceVersion,projectZContourVersion,projectScallopVersion,projectTraceVersion,projectImageVersion,projectPhotoVersion,projectVCarveVersion,projectVectorVersion].includes(data.version)&&(data.version===projectSTEPVersion)!==(data.source?.format==='step'))throw Error('Versão do projeto incompatível com o STEP incorporado.');
  const state=projectFaceReferences(projectState(data,projectDecodeModel(data.model),layoutVersion));
+ reviewSavedChamferProfiles(state);
  if(data.version===1&&[state.draft,...state.operations].some(item=>item.parameters.operation==='face'))state.faceTopMigration=true;
  return state;
 }

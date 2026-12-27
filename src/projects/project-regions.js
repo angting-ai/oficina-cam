@@ -1,8 +1,9 @@
 import {detectCavity,selectedCavities} from '../cam/3d/cavity.js';
 import {isFinishingLeadOperation,leadGeometryKey,leadPositionRefs} from '../cam/leads/options.js';
-import {profileSilhouetteLoops,selectedCADProfiles} from '../cam/2d/profile-2d.js';
-import {chamferSelections} from '../cam/2d/chamfer-geometry.js';
-import {resolveMachiningLimits} from '../cam/engine.js';
+import {cadProfileParameters,profileSilhouetteLoops,selectedCADProfiles} from '../cam/2d/profile-2d.js';
+import {chamferCADId,chamferSelections} from '../cam/2d/chamfer-geometry.js';
+import {resolveMachiningLimits,rotateModel} from '../cam/engine.js';
+import {matchSTEPProfile,stepProfilesForModel} from '../importers/step-profiles.js';
 
 export function usesFinishingLinkOptimization(p){
  return p?.leads?.enabled===true&&isFinishingLeadOperation(p.operation)&&
@@ -103,24 +104,94 @@ function projectRegionsCavities(nextModel,selections){
  return {cavities:kept,kept:kept.length,lost};
 }
 
-// Rim identities depend on the entire loop and its cutting plane. Changed
-// face indices alone cannot establish whether a manual side still applies.
-export function reviewChamferRimSides(model,region){
- const p=region.parameters;
- if(p.operation!=='chamfer'||!p.chamferSides?.length||!['silhouette','faces','cavity'].includes(p.areaMode))return region;
+// A STEP key describes the wire in source coordinates. The normalized
+// placement can still change, even if the source key survives an edit.
+export function sameChamferProfile(a,b,requireSamples=false){
+ return !!b&&a.matchKey===b.matchKey&&Math.abs(a.z-b.z)<=projectRegionsEpsilon&&
+  !!a.circle===!!b.circle&&(!a.circle||projectRegionsNear(a.circle.center,b.circle.center)&&
+   Math.abs(a.circle.radius-b.circle.radius)<=projectRegionsEpsilon)&&
+  (requireSamples?a.points.length===b.points.length&&a.points.every((q,i)=>projectRegionsNear(q,b.points[i])):
+   projectRegionsLoopMatch(a.points,b.points,{work:0}));
+}
+
+// Saved points are editable JSON. Before allowing the first calculation,
+// prove every sample against the embedded STEP, including the closing span.
+// Work in each source's oriented frame without building a combined mesh.
+export function reviewSavedChamferProfiles(state){
+ const {assembly}=state,frames=new Map();
+ function valid(profile,owner){
+  const part=assembly?.instances.find(i=>i.id===owner);
+  if(assembly&&!part)return false;
+  const {model,source}=part?assembly.sources.find(s=>s.id===part.sourceId):{model:state.originalModel,source:state.source};
+  if(!source?.step)return false;
+  const angles=part?.rotation??state.rotation,key=JSON.stringify([part?.sourceId,angles]);
+  if(!frames.has(key)){
+   try{
+    const view=angles.every(a=>a%360===0)?model:rotateModel(model,angles);
+    frames.set(key,{profiles:stepProfilesForModel(source,model,view),height:view.size[2]});
+   }catch{frames.set(key,null);}
+  }
+  const frame=frames.get(key);
+  if(!frame)return false;
+  let saved=profile;
+  if(part){
+   const [x,y,z]=part.position,local=([u,v])=>[u-x,v-y];
+   saved={...profile,matchKey:profile.matchKey.slice(owner.length+1),points:profile.points.map(local),
+    z:profile.z-(z+frame.height-assembly.size[2])};
+   if(profile.circle)saved.circle={...profile.circle,center:local(profile.circle.center)};
+  }
+  return sameChamferProfile(saved,matchSTEPProfile(saved,frame.profiles),true);
+ }
+ for(const item of [state.draft,...state.operations]){
+  const p=item.parameters;
+  if(p.operation!=='chamfer'||p.areaMode!=='cad-profile')continue;
+  const rejected=new Set(),kept=selectedCADProfiles(p).filter(profile=>{
+   const owner=assembly?profile.matchKey.split(':',1)[0]:'';
+   if((!assembly||p.assemblyIds?.includes(owner))&&valid(profile,owner))return true;
+   rejected.add((assembly?owner+':':'')+chamferCADId(profile));
+   return false;
+  });
+  if(!rejected.size)continue;
+  item.needsAreaReview=true;p.blankConfirmed=false;
+  delete p.cadProfile;delete p.cadProfiles;
+  Object.assign(p,cadProfileParameters(kept));
+  if(!kept.length&&p.profileLines?.length)p.areaMode='model-lines';
+  if(p.chamferSides){
+   p.chamferSides=p.chamferSides.filter(side=>!rejected.has(side.id));
+   if(!p.chamferSides.length)delete p.chamferSides;
+  }
+ }
+}
+
+function chamferRimCounts(model,p){
  const counts=new Map();
  try{
   const limits=resolveMachiningLimits(model.size,p);
   for(const {id} of chamferSelections(model,p,{limits}))counts.set(id,(counts.get(id)??0)+1);
  }catch{counts.clear();}
- const kept=p.chamferSides.filter(({id})=>counts.get(id)===1);
- if(kept.length!==p.chamferSides.length)region.needsAreaReview=true;
- if(kept.length)p.chamferSides=kept;else delete p.chamferSides;
+ return counts;
+}
+
+// A side belongs to a unique loop in both frames. Matching the new model
+// alone could activate a stale choice for a rim that did not exist before.
+export function reviewChamferRimSides(model,region,previousModel,previous){
+ const p=region.parameters;
+ if(p.operation!=='chamfer')return region;
+ if((p.chamferSides?.length||p.blankConfirmed)&&['silhouette','faces','cavity'].includes(p.areaMode)){
+  const before=chamferRimCounts(previousModel,previous),after=chamferRimCounts(model,p);
+  // Implicit selection includes all rims, even ones without a manual side.
+  if(!before.size||before.size!==after.size||[...before].some(([id,n])=>n!==1||after.get(id)!==1))
+   region.needsAreaReview=true;
+  const sides=p.chamferSides??[],kept=sides.filter(({id})=>before.get(id)===1&&after.get(id)===1);
+  if(kept.length!==sides.length)region.needsAreaReview=true;
+  if(kept.length)p.chamferSides=kept;else delete p.chamferSides;
+ }
+ if(region.needsAreaReview)p.blankConfirmed=false;
  return region;
 }
 
 export function remapProjectRegions(previousModel,nextModel,parameters){
- return reviewChamferRimSides(nextModel,remapRegionSelections(previousModel,nextModel,parameters));
+ return reviewChamferRimSides(nextModel,remapRegionSelections(previousModel,nextModel,parameters),previousModel,parameters);
 }
 
 function remapRegionSelections(previousModel,nextModel,parameters){

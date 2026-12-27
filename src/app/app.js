@@ -325,7 +325,10 @@ function applyRotation(angles=rotationInputs()){
  if(projectIOBusy)return;
  try{const rotated=rotateModel(originalModel,angles),draftRegion=rotateOperationRegions(model,rotated,captureProjectParameters());
   const updated=entries.map(e=>{const region=rotateOperationRegions(model,rotated,operationParameters(e));return {...e,parameters:region.parameters,needsAreaReview:!!e.needsAreaReview||region.needsAreaReview};});
-  if(typeof chamferEditor!=='undefined'&&operation==='chamfer')chamferEditor.restore(draftRegion.parameters);
+  if(typeof chamferEditor!=='undefined'&&operation==='chamfer'){
+   chamferEditor.restore(draftRegion.parameters);
+   $('chamferPrepared').checked=!draftRegion.needsAreaReview&&draftRegion.parameters.blankConfirmed===true;
+  }
   if(draftRegion.parameters.zPrecleared===false)$('zPrecleared').checked=false;
   model=rotated;entries=updated;if(typeof leadUI!=='undefined')leadUI?.restore(draftRegion.parameters.leads);if(typeof parallelCADSelection!=='undefined')parallelCADSelection=draftRegion.parameters.cadParallelFaces??null;cadSelectedIds=draftRegion.parameters.cadFaces?.slice()??[];if(typeof cadFaceLoops!=='undefined')cadFaceLoops=[];appliedRotation=rotated.orientation;rotationPending=false;rotationIds.forEach((id,i)=>$(id).value=String(appliedRotation[i]));selectedFaces=new Set(draftRegion.parameters.areaFaces??[]);cavitySelections=structuredClone(selectedCavities(draftRegion.parameters));profileTabPoints=structuredClone(draftRegion.parameters.profileTabPoints??[]);if(typeof profileLines!=='undefined')profileLines=structuredClone(draftRegion.parameters.profileLines??[]);if(typeof cadPocketSelection!=='undefined')cadPocketSelection=draftRegion.parameters.cadPockets??draftRegion.parameters.cadPocket??null;if($('profileOffsetEnabled'))cadProfileSelections=draftRegion.parameters.areaMode==='cad-profile'?selectedCADProfiles(draftRegion.parameters):[];pickingProfileTabs=false;draftNeedsAreaReview=!!draftNeedsAreaReview||draftRegion.needsAreaReview;
   $('cavity-height-mode').value=draftRegion.parameters.cavityHeightMode??'auto';$('cavity-height').value=String(draftRegion.parameters.cavityHeight??0);pickingArea=false;setZeroPicking(false);simulationOutlines=new WeakMap();setupChanged('Orientação alterada');updateModelLabels(currentModelName());zoom=1;panX=panY=0;draw();
@@ -2006,11 +2009,14 @@ function setAreaPicking(active,mode=$('areaMode').value,{cadCavity=false}={}){
  if(active&&typeof assemblyTargets!=='undefined')assemblyTargets?.stop();
  zRegionPicking=false;zRegionFirst=null;
  cadFaceLoops=[];$('pick-cavity').dataset.cadPicking=String(active&&cadCavity);
- const wasSearching=!!cavityWorker;cancelCavityDetection();const next=['cavity','cad-profile','dxf-profile','cad-pocket','model-lines'].includes(mode)?mode:'faces',changed=active&&$('areaMode').value!==next;
+ const previousMode=$('areaMode').value;
+ const wasSearching=!!cavityWorker;cancelCavityDetection();const next=['cavity','cad-profile','dxf-profile','cad-pocket','model-lines'].includes(mode)?mode:'faces',changed=active&&previousMode!==next;
  pickingArea=active;if(active){pickingProfileTabs=false;setZeroPicking(false);clearSimulation();$('areaMode').value=next;if(next==='faces')$('faceSelectionMode').value='curved';else if(cadCavity||next==='cavity'||next==='dxf-profile'||next==='model-lines'&&model.dxf){yaw=-workAxisAngle();pitch=Math.PI/2;roll=0;}}
  if(changed){
   if(operation==='profile2d')profileTabPoints=[];
-  if(operation==='chamfer')$('chamferPrepared').checked=false;
+  // Changing the picking tool alone doesn't change the selected STEP edges.
+  const edgePicker=mode=>mode==='cad-profile'||mode==='model-lines';
+  if(operation==='chamfer'&&!(edgePicker(previousMode)&&edgePicker(next)))$('chamferPrepared').checked=false;
   invalidate();
  }else{updateAreaUI();draw();}if(wasSearching){$('generate').disabled=false;renderProgram();status('Busca da cavidade cancelada.');}
 }
@@ -4992,7 +4998,7 @@ function assemblySetupShift(margins,sign){
 // Validate persisted instance references once the oriented mesh is present.
 // Never remap a stale edge to a nearby copy or to the currently active part.
 function reviewAssemblyChamfer(p){
- if(p.operation!=='chamfer'||!p.profileLines?.length&&!p.chamferSides?.length)return false;
+ if(p.operation!=='chamfer'||!p.profileLines?.length&&!p.chamferSides?.length&&!p.cadProfile&&!p.cadProfiles?.length)return false;
  try{
   const limits=resolveMachiningLimits(model.size,assemblyHeightParameters(model,p));
   const keys=assemblyChamferBindings(assembly,model,p,limits);

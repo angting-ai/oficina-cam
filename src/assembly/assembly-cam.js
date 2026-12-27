@@ -102,28 +102,48 @@ export function assemblyOutline(view){
 // orientation or cutting plane changes need a new choice, even if an old ID
 // happens to exist on an otherwise identical copy at the previous location.
 function remapChamfer(p,layout,{previous,previousModel,model}){
- const moves=new Map(),ids=p.assemblyIds;
+ const moves=new Map(),ids=p.assemblyIds,changed=new Set();
+ const explicit=p.areaMode==='model-lines'||p.areaMode==='cad-profile';
  for(const id of ids){
   const a=previous.instances.find(i=>i.id===id),b=layout.instances.find(i=>i.id===id);
   if(!a||!b||a.sourceId!==b.sourceId||!same(a.rotation,b.rotation)||
      !sameSource(previous.sources.find(s=>s.id===a.sourceId),layout.sources.find(s=>s.id===b.sourceId))||
-     Math.abs((a.position[2]-previous.size[2])-(b.position[2]-layout.size[2]))>1e-7)return null;
+     Math.abs((a.position[2]-previous.size[2])-(b.position[2]-layout.size[2]))>1e-7){
+   if(!explicit)return null;
+   changed.add(id);
+   continue;
+  }
   const dx=b.position[0]-a.position[0],dy=b.position[1]-a.position[1];
   moves.set(id,q=>[q[0]+dx,q[1]+dy,...q.slice(2)]);
   if(dx||dy)p.blankConfirmed=false;
  }
- if(p.areaMode==='silhouette'&&!p.chamferSides?.length)return p;
+ if(changed.size===ids.length)return null;
+ if(p.areaMode==='silhouette'&&!p.chamferSides?.length)return {param:p,review:false};
  if(!['silhouette','cavity','faces','model-lines','cad-profile'].includes(p.areaMode))return null;
  model??=assemblyCamModel(layout);
  if(model.assemblyLimited)return null;
  const sides=new Map();
- if(p.areaMode==='model-lines'||p.areaMode==='cad-profile'){
+ if(explicit){
+  // Explicit picks carry an instance prefix. Keep independently verifiable
+  // siblings available for editing, but block the entire operation on loss.
+  if(changed.size){
+   const keep=key=>!changed.has(key.split(':',1)[0]);
+   const profiles=selectedCADProfiles(p).filter(profile=>keep(profile.matchKey));
+   delete p.cadProfile;delete p.cadProfiles;
+   Object.assign(p,cadProfileParameters(profiles));
+   if(!profiles.length)p.areaMode='model-lines';
+   p.profileLines=p.profileLines?.filter(line=>keep(line.id));
+   p.chamferSides=p.chamferSides?.filter(side=>keep(side.id));
+   if(!p.profileLines?.length)delete p.profileLines;
+   if(!p.chamferSides?.length)delete p.chamferSides;
+   p.blankConfirmed=false;
+  }
   const lines=p.profileLines??[],profiles=selectedCADProfiles(p);
   if(!lines.length&&!profiles.length)return null;
   if(lines.length){
    // Get the exact oriented coordinates again. Do not accumulate rounding
    // errors after a sequence of drags, or trust a recycled STEP edge number.
-   const pool=new Map(assemblyChamferLines(layout,model,ids).map(edge=>[edge.id,edge]));
+   const pool=new Map(assemblyChamferLines(layout,model,[...moves.keys()]).map(edge=>[edge.id,edge]));
    const near=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=1e-7);
    const updated=[];
    for(const line of lines){
@@ -165,7 +185,7 @@ function remapChamfer(p,layout,{previous,previousModel,model}){
    });
    delete p.areaCavity;
   }
-  if(!p.chamferSides?.length)return p;
+  if(!p.chamferSides?.length)return {param:p,review:false};
   // Rim IDs are computed in stock coordinates. Pair by the entire translated
   // boundary rather than by contour order, then use the newly computed ID.
   const remapped=new Map();
@@ -195,7 +215,7 @@ function remapChamfer(p,layout,{previous,previousModel,model}){
   if(p.chamferSides.some(s=>!sides.has(s.id)))return null;
   p.chamferSides=p.chamferSides.map(({id,side})=>({id:sides.get(id),side}));
  }
- return p;
+ return {param:p,review:changed.size>0};
 }
 
 export function updateAssemblyParameters(p,layout,options={}){
@@ -212,7 +232,7 @@ export function updateAssemblyParameters(p,layout,options={}){
   if(!review&&previous){
    try{
     const updated=remapChamfer({...param},layout,options);
-    if(updated)return {param:updated,review:false};
+    if(updated)return updated;
    }catch{/* Unavailable or ambiguous geometry requires explicit review. */}
    review=true;
   }

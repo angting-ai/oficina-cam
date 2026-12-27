@@ -71,7 +71,7 @@ function setupRotationCavity(selection,transform){
 // that keep the opening horizontal and facing +Z. Every retained cavity is then
 // detected again on the new mesh, including its islands, before authorizing it.
 export function rotateOperationRegions(previousModel,nextModel,parameters){
- const region=reviewChamferRimSides(nextModel,rotateSelectedGeometry(previousModel,nextModel,parameters));
+ const region=reviewChamferRimSides(nextModel,rotateSelectedGeometry(previousModel,nextModel,parameters),previousModel,parameters);
  const copy=region.parameters;
  if(!copy.leads?.enabled)return region;
  revokeFinishingClearance(copy);

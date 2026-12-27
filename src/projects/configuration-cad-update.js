@@ -4,7 +4,7 @@ import {stepParallelFacesForModel,stepPocketFloorsForModel,stepPocketFloorAt,ste
 import {drillHoleFromProfile,detectedDrillProfile} from '../cam/2d/drilling.js';
 import {selectedCADProfiles,cadProfileParameters} from '../cam/2d/profile-2d.js';
 import {chamferCADId} from '../cam/2d/chamfer-geometry.js';
-import {remapProjectRegions} from './project-regions.js';
+import {remapProjectRegions,sameChamferProfile} from './project-regions.js';
 import {leadPositionRefs} from '../cam/leads/options.js';
 import {isCADFaceAvailable} from '../geometry/selection-geometry.js';
 import {rotateModel} from '../cam/engine.js';
@@ -16,7 +16,7 @@ import {checkAssemblyBudget} from './project.js';
 // same topology checks in their own coordinate systems. Cache STEP lookups
 // only for this one replacement and orientation.
 export function remapConfigurationRegions(previousModel,previousOriginal,previousSource,rotated,m,source){
- let profiles,previousDrilling,nextDrilling,pocketFloors,parallelFaces;
+ let profiles,previousProfiles,previousDrilling,nextDrilling,pocketFloors,parallelFaces;
  function retainedProfiles(previous){
   if(!previous.length||!source?.step)return [];
   if(!profiles){try{profiles=stepProfilesForModel(source,m,rotated);}catch{profiles=[];}}
@@ -26,7 +26,15 @@ export function remapConfigurationRegions(previousModel,previousOriginal,previou
   return matches.filter(match=>counts.get(match)===1);
  }
  function remapChamfer(parameters,region){
-  const previous=parameters.areaMode==='cad-profile'?selectedCADProfiles(parameters):[],kept=retainedProfiles(previous);
+  const previous=parameters.areaMode==='cad-profile'?selectedCADProfiles(parameters):[];
+  if(previous.length&&!previousProfiles){
+   try{previousProfiles=stepProfilesForModel(previousSource,previousOriginal,previousModel);}catch{previousProfiles=[];}
+  }
+  const verified=previous.filter(profile=>sameChamferProfile(profile,matchSTEPProfile(profile,previousProfiles)));
+  const kept=retainedProfiles(verified),originals=new Map(verified.map(profile=>[chamferCADId(profile),profile]));
+  // A uniquely resized hole stays editable, but its old side and preparation
+  // cannot authorize cutting the new edge, even in automatic mode.
+  const unchanged=kept.filter(profile=>sameChamferProfile(profile,originals.get(chamferCADId(profile))));
   const before=parameters.profileLines??[],lines=[];
   // Revalidate each directed pick in both source frames. An unchanged ID is
   // not proof that either the endpoints or the interior of an arc survived.
@@ -40,11 +48,12 @@ export function remapConfigurationRegions(previousModel,previousOriginal,previou
    updated.profileLines=lines;
    if(!kept.length)updated.areaMode='model-lines';
   }
-  const selected=new Set([...kept.map(chamferCADId),...lines.map(line=>line.id)]);
+  const selected=new Set([...unchanged.map(chamferCADId),...lines.map(line=>line.id)]);
   const sides=(parameters.chamferSides??[]).filter(({id})=>selected.has(id));
   if(sides.length)updated.chamferSides=structuredClone(sides);
   const keptCount=kept.length+lines.length,lostCount=previous.length+before.length-keptCount;
-  const needsAreaReview=lostCount>0||sides.length<(parameters.chamferSides?.length??0)||!keptCount&&region.needsAreaReview;
+  const needsAreaReview=lostCount>0||unchanged.length!==kept.length||sides.length<(parameters.chamferSides?.length??0)||!keptCount&&region.needsAreaReview;
+  if(parameters.blankConfirmed)updated.blankConfirmed=!needsAreaReview;
   return {parameters:updated,needsAreaReview,keptCount,lostCount};
  }
  function remap(parameters){
