@@ -126,6 +126,10 @@ For imported vectors, use **Trace** for open strokes or closed paths at a chosen
 | **Trace** | Follow an open chain, individual segment or closed path on the centerline. Separate strokes use safe transfers. |
 | **Photo V-Carve** | Engrave parallel lines at depths derived from the image. Create this operation in the image dialog. |
 
+**2D Contour approaches.** On each new approach, rapid travel ends 2 mm above the stock or at safe Z if it is lower. If the lead starts higher, rapid travel ends at that height. The remaining descent uses the plunge feed. Side-entry form tools and lead-ins on open lines keep descending at feed from safe Z.
+
+**Continuous ramp feed.** Changing RPM, flute count, feed per tooth or cutting speed (Vc) scales the ramp feed in proportion to the cutting feed. Editing the cutting feed directly leaves the ramp feed unchanged. Edit the ramp feed to set a new ratio. The plunge feed stays the same.
+
 **[Vertical plunge per layer](https://app.oficinacam.com/manual-en.html#contorno-externo-passadas).** In **2D Contour → Passes → Depth passes**, select this mode for a closed profile on a single XYZ part. Start at the stock top, set maximum stepdown, leave additional width at zero and disable lead-ins and lead-outs. Each layer starts with a plunge at the same XY point followed by one lap, with no extra leveling lap. Older projects keep their saved mode.
 
 Use a center-cutting flat end mill rated by the manufacturer for vertical plunging. After choosing the mode, enter the feed under **Tool → Plunge** or reapply the library tool and check its value. Verify reach to the bottom and clearance between the plunge and any tabs. Secure the workpiece and cutout until the cut ends. A loose cutout remains hazardous. See how to [reapply the cutter](#tool-library) when you reopen the file.

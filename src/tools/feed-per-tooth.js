@@ -1,3 +1,5 @@
+import {syncProfileRampFeed} from './profile-ramp-feed.js';
+
 // The saved cutting parameters remain feed, RPM and cutting-edge count. This
 // editable display is derived on load, and never changes another field silently.
 export function syncFeedPerTooth({feed,rpm,flutes,tooth},changed=null){
@@ -28,14 +30,17 @@ export function syncCuttingParameters(fields,changed=null){
  const read=field=>String(field.value??'').trim()===''?NaN:Number(field.value);
  const positive=value=>Number.isFinite(value)&&value>0;
  const write=(field,value)=>{field.value=positive(value)?String(Number(value.toPrecision(12))):'';return positive(value);};
+ const previousFeed=feed.value;
  const d=read(diameter);
  if(changed==='vc'){
   const speed=read(vc),rotation=positive(d)&&positive(speed)?speed*1000/(Math.PI*d):NaN;
   const validRotation=write(rpm,rotation);
   const validFeed=syncFeedPerTooth(fields,'rpm');
+  syncProfileRampFeed(fields,changed,previousFeed);
   return validRotation&&validFeed;
  }
  const validFeed=changed==='diameter'?true:syncFeedPerTooth(fields,changed);
+ syncProfileRampFeed(fields,changed,previousFeed);
  const rotation=read(rpm),speed=positive(d)&&positive(rotation)?Math.PI*d*rotation/1000:NaN;
  return write(vc,speed)&&validFeed;
 }

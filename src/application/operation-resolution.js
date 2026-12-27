@@ -1,6 +1,7 @@
 import {nativeOperationDescriptor,validateOperationInput} from './operation-registry.js';
 import {validateOperationParameters} from '../projects/project.js';
 import {validate} from '../cam/engine.js';
+import {scaledRampFeed,usesProfileRamp} from '../tools/profile-ramp-feed.js';
 
 // A patch follows any accepted tool/preset snapshot. Changing speed alone
 // preserves chip load. The two derived inputs are never persisted.
@@ -9,9 +10,15 @@ export function applyCuttingParameters(base,patch){
  if(patch.rpm!==undefined&&patch.cuttingSpeed!==undefined)throw Error('Specify rpm or cuttingSpeed, not both.');
  const tooth=base.feed/(base.rpm*base.flutes),p={...base,...patch};
  if(patch.cuttingSpeed!==undefined)p.rpm=patch.cuttingSpeed*1000/(Math.PI*p.diameter);
- if(patch.feedPerTooth!==undefined)p.feed=patch.feedPerTooth*p.rpm*p.flutes;
- else if(patch.feed===undefined&&(patch.rpm!==undefined||patch.flutes!==undefined||patch.cuttingSpeed!==undefined))p.feed=tooth*p.rpm*p.flutes;
- delete p.feedPerTooth;delete p.cuttingSpeed;
+ const recalculate=patch.feedPerTooth!==undefined||patch.rpm!==undefined||patch.flutes!==undefined||patch.cuttingSpeed!==undefined;
+ if(patch.feed===undefined&&recalculate){
+  const load=patch.feedPerTooth===undefined?tooth:patch.feedPerTooth;
+  p.feed=load*p.rpm*p.flutes;
+  if(usesProfileRamp(p)&&patch.profileRampFeed===undefined&&base.profileRampFeed!=null&&base.feed>0)
+   p.profileRampFeed=scaledRampFeed(base.feed,base.profileRampFeed,p.feed);
+ }
+ delete p.feedPerTooth;
+ delete p.cuttingSpeed;
  return p;
 }
 

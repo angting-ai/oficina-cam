@@ -2,6 +2,7 @@ import {leadErrors,leadFingerprint} from '../leads/options.js';
 import {bindLeadPositions,closedLeadSeam,closedLeadExit,leadMarkerPair} from '../leads/selection.js';
 import {leadTransition} from '../leads/lead-motion.js';
 import {cutterProfile,isLateralForm,planarCutRadius} from '../../tools/cutter.js';
+import {profileRapidHeight} from './profile-entry.js';
 import {validateProfileLines} from './profile-lines.js';
 import {samplePlanarField,planarOffsets} from '../../geometry/planar-kernel.js';
 import {createSelectionGeometry} from '../../geometry/selection-geometry.js';
@@ -447,7 +448,17 @@ export function generateProfile2D(model,p,{origin,limits},progress){
  const paths=[],pathFeeds=[],pathRampEnds=[],pathContinuations=[],pathEntryHeights=[],pathRetractHeights=[],pathArcs=[],stats=profileRefinementStats();
  const ceilZ=z=>oz+Math.ceil((z-oz)*1000-1e-8)/1000,slope=vertical?0:Math.tan((p.profileRampAngle??2)*Math.PI/180),entryTop=ceilZ(limits.stockTop+.002),sampleStep=Math.min(.25,shaped?p.diameter/8:radius/4,p.profileTabs?(p.profileTabWidth??4)/8:Infinity),guard=sampleStep+.004;
  if(vertical&&(p.safe<entryTop-1e-9||!levels.length))throw Error(verticalDepthError);
- const append=(row,ramp,continuation,arcs=[])=>{if(!arcs.length)row=profileCompact(row);if(row.length<2)return;paths.push(row);pathFeeds.push(ramp?rampFeed:p.feed);pathRampEnds.push(ramp?row.length-1:0);pathContinuations.push(continuation);pathEntryHeights.push(continuation?p.safe:entryTop);pathRetractHeights.push(p.safe);pathArcs.push(arcs);};
+ const append=(row,ramp,continuation,arcs=[])=>{
+  if(!arcs.length)row=profileCompact(row);
+  if(row.length<2)return;
+  paths.push(row);
+  pathFeeds.push(ramp?rampFeed:p.feed);
+  pathRampEnds.push(ramp?row.length-1:0);
+  pathContinuations.push(continuation);
+  pathEntryHeights.push(continuation?p.safe:profileRapidHeight(p,oz,row[0][2]));
+  pathRetractHeights.push(p.safe);
+  pathArcs.push(arcs);
+ };
  let cutLoops=0;
  for(let pass=0;pass<offsets.length;pass++){
   progress?.({message:'Contorno 2D: passagem lateral '+(pass+1)+'/'+offsets.length+'…'});
@@ -531,7 +542,6 @@ export function generateProfile2D(model,p,{origin,limits},progress){
      }
      previousDepth=approach.at(-1)[2];
      append(approach,true,false);
-     pathEntryHeights[entryIndex]=approach[0][2];
      entryIndex++;
      hasApproach=true;
     }

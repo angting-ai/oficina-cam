@@ -27,7 +27,15 @@ const xy=s=>Math.hypot(s.a[0]-s.b[0],s.a[1]-s.b[1]);
 function checkLaps(result,expected){
  const {segments}=motionPlan(result);
  const cutting=segments.filter(s=>s.kind!=='rapid'&&s.kind!=='dwell');
- const axial=cutting.filter(s=>xy(s)<1e-8&&s.b[2]<s.a[2]);
+ const [approach,...axial]=cutting.filter(s=>xy(s)<1e-8&&s.b[2]<s.a[2]);
+ const oz=result.origin.position[2];
+ const above=gap=>oz+Math.ceil((result.p.top+gap-oz)*1000-1e-8)/1000;
+ assert.equal(approach,cutting[0]);
+ assert.equal(approach.kind,'plunge');
+ assert.equal(approach.feed,base.plunge);
+ near(approach.a[2],above(2));
+ near(approach.b[2],above(.002));
+ assert.deepEqual(approach.b,axial[0].a);
  assert.equal(axial.length,expected.length);
  assert.equal(result.profile2d.cutLoops,expected.length);
  assert.ok(result.pathRampEnds.every(i=>i===0));

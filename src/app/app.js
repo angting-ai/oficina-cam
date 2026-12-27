@@ -481,7 +481,8 @@ function updateToolUI(changed=null){
  // Only a direct edit to the drilling rate can replace the explicit plunge.
  if(flatDrill&&changed==='feed')$('plunge').value=$('feed').value;
  if((isUndercutTool($('tool').value)||isSpecialMill($('tool').value))&&['rpm','flutes'].includes(changed)&&!$('feedPerTooth').value)changed=null;
- if(operation!=='tap')syncCuttingParameters({feed:$('feed'),rpm:$('rpm'),flutes:$('flutes'),tooth:$('feedPerTooth'),diameter:$('diameter'),vc:$('cuttingSpeed')},changed);const p=readParameters(),taper=p.tool==='tapered-ball';$('taper-field').hidden=!taper&&p.tool!=='tapered-flat';$('taper-summary').hidden=!taper;$('diameter-label').textContent=taper?'Diâmetro da ponta · mm':'Diâmetro · mm';if($('v-angle-field')){
+ if(operation!=='tap')syncCuttingParameters({feed:$('feed'),rpm:$('rpm'),flutes:$('flutes'),tooth:$('feedPerTooth'),diameter:$('diameter'),vc:$('cuttingSpeed'),operation,profilePassMode:$('profilePassMode').value,profileRampFeed:$('profileRampFeed')},changed);
+ const p=readParameters(),taper=p.tool==='tapered-ball';$('taper-field').hidden=!taper&&p.tool!=='tapered-flat';$('taper-summary').hidden=!taper;$('diameter-label').textContent=taper?'Diâmetro da ponta · mm':'Diâmetro · mm';if($('v-angle-field')){
   const dovetail=p.tool==='dovetail',slot=isSlotTool(p),undercut=slot||dovetail,faceMill=p.tool==='face-mill';
   for(const key of ['cornerRadius','barrelRadius','leadAngle','bodyDiameter','bodyLength']){
    const visible=key==='cornerRadius'?['bull','roundover','barrel'].includes(p.tool):key==='barrelRadius'?p.tool==='barrel':faceMill;
