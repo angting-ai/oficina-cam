@@ -5,7 +5,7 @@ export const workflowChapters = [
   html:`
 <p>Oficina CAM hesaplamaları bilgisayarınızda yapar. STL, STEP, IGES ve OBJ modelleri, DXF ve SVG çizimleri, PNG ve JPEG görüntüleriyle çalışabilirsiniz. <a href="#gcode-pos-processador">On yerleşik post işlemciden</a> birini seçebilir veya <a href="#pos-processadores">özel bir profil</a> kullanabilirsiniz.</p>
 <p>İçe aktarmadan önce sol üstten modu seçin. XYZ veya <a href="#bloco-multimodelo">çok parçalı yerleşim</a> için üç eksen kullanın. Döner eksen (A ∥ X veya B ∥ Y) için <a href="#quatro-eixos">dört eksen</a> ve <a href="#zeramento-a">sıfır ayarını</a> okuyun. <a href="#indexado">3+1</a> sabit açılarda, <a href="#rotativo">sürekli dönüş</a> kesim sırasında döner. Her iki mod da deneyseldir.</p>
-<p>İlk dil İngilizcedir. Açılış penceresinde, Yardım yanındaki listede veya sistem seçeneklerinde Türkçe seçebilirsiniz. Tercihiniz kaydedilir. Açılış penceresini gizlediyseniz dişli simgesinden yeniden etkinleştirebilirsiniz.</p>
+<p>İlk açılışta uygulama, tarayıcınızın veya sisteminizin dilini kullanır. Bu dil yoksa İngilizce açılır. Açılış penceresinde, Yardım yanındaki listede veya sistem seçeneklerinde Türkçe seçebilirsiniz. Tercihiniz kaydedilir. Açılış penceresini gizlediyseniz dişli simgesinden yeniden etkinleştirebilirsiniz.</p>
 {{screenshot:workspace}}
 <h2 id="inicio-roseta">Ekrandaki rozeti deneyin</h2>
 <p><a download="Rosette.dxf" href="{{example:rosette}}">Örnek çizimi indirin · Rosette.dxf</a></p>

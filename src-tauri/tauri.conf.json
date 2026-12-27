@@ -45,7 +45,7 @@
     ],
     "category": "Productivity",
     "shortDescription": "CAM for 3-axis and 4-axis CNC machining",
-    "longDescription": "Plan CNC machining, preview toolpaths and simulate material removal locally. Export G-code with eight controller profiles and localized comments. Portable projects, SolidCraft integration and optional local MCP automation.",
+    "longDescription": "Plan CNC machining, preview toolpaths and simulate material removal locally. Export G-code with ten controller profiles and localized comments. Portable projects, SolidCraft integration and optional local MCP automation.",
     "publisher": "Alex Campos",
     "homepage": "https://www.oficinacam.com/",
     "icon": [

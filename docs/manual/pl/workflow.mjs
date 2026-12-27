@@ -5,7 +5,7 @@ export const workflowChapters = [
   html:`
 <p>Oficina CAM wykonuje obliczenia na Twoim komputerze. Możesz pracować z modelami STL, STEP, IGES i OBJ, rysunkami DXF i SVG oraz obrazami PNG i JPEG. Możesz wybrać <a href="#gcode-pos-processador">jeden z dziesięciu wbudowanych postprocesorów</a> albo użyć <a href="#pos-processadores">własnego profilu</a>.</p>
 <p>Przed importem wybierz tryb w lewym górnym rogu. Do obróbki XYZ lub <a href="#bloco-multimodelo">układu wielu części</a> użyj trzech osi. Dla osi obrotowej (A ∥ X lub B ∥ Y) przeczytaj rozdziały <a href="#quatro-eixos">cztery osie</a> i <a href="#zeramento-a">ustawianie zera</a>. Tryb <a href="#indexado">3+1</a> pracuje pod stałymi kątami, a przy <a href="#rotativo">obrocie ciągłym</a> półfabrykat obraca się podczas skrawania. Oba tryby są eksperymentalne.</p>
-<p>Domyślnym językiem jest angielski. Język polski możesz wybrać w oknie startowym, na liście obok przycisku Pomoc lub w ustawieniach aplikacji. Wybór zostaje zapamiętany. Jeśli okno startowe zostało ukryte, możesz włączyć je ponownie za pomocą ikony koła zębatego.</p>
+<p>Przy pierwszym uruchomieniu aplikacja używa języka przeglądarki lub systemu. Jeśli nie jest dostępny, wybiera angielski. Język polski możesz wybrać w oknie startowym, na liście obok przycisku Pomoc lub w ustawieniach aplikacji. Wybór zostaje zapamiętany. Jeśli okno startowe zostało ukryte, możesz włączyć je ponownie za pomocą ikony koła zębatego.</p>
 {{screenshot:workspace}}
 <h2 id="inicio-roseta">Wypróbuj rozetę ze zrzutu ekranu</h2>
 <p><a download="Rosette.dxf" href="{{example:rosette}}">Pobierz przykładowy rysunek · Rosette.dxf</a></p>
