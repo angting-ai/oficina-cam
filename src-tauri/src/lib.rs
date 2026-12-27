@@ -5,6 +5,9 @@ mod plugin_object;
 mod updater;
 mod solidcraft;
 mod mcp;
+mod agent_chat;
+#[cfg(unix)]
+pub use mcp_clients::panel_watchdog;
 mod mcp_bridge;
 mod mcp_clients;
 pub use mcp_bridge::mcp_bridge;
@@ -264,6 +267,7 @@ fn local_navigation(url: &tauri::Url) -> bool {
 
 pub fn run() {
     let app = tauri::Builder::default()
+        .manage(agent_chat::Chats::default())
         .manage(ProjectLaunches::default())
         .manage(gcode_batch::GcodeBatches::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -303,9 +307,14 @@ pub fn run() {
             updater::desktop_update_info, updater::check_desktop_update, updater::install_desktop_update,
             updater::restart_desktop_after_update, solidcraft::solidcraft_status, solidcraft::solidcraft_export,
             mcp_clients::mcp_clients_status, mcp_clients::mcp_client_connect, mcp_clients::mcp_client_disconnect,
+            agent_chat::agent_list, agent_chat::agent_open, agent_chat::agent_send, agent_chat::agent_stop,
+            agent_chat::agent_set_mode, agent_chat::agent_approve, agent_chat::agent_close,
             mcp::mcp_status, mcp::mcp_configure, mcp::mcp_rotate_token, mcp::mcp_claim, mcp::mcp_complete])
         .on_window_event(|window, event| {
             if window.label() != "main" { return; }
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<agent_chat::Chats>().shutdown();
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.state::<updater::UpdateState>().installing.load(Ordering::SeqCst) {
                     api.prevent_close();
@@ -322,6 +331,9 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("Não foi possível iniciar o Oficina CAM");
     app.run(|app, event| {
+        if matches!(&event, tauri::RunEvent::Exit) {
+            app.state::<agent_chat::Chats>().shutdown();
+        }
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = &event {
             notify_project_launch(app, urls.iter().filter_map(|url| url.to_file_path().ok())

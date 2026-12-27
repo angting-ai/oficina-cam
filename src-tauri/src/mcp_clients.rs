@@ -22,7 +22,7 @@ const MAX_OUTPUT: u64 = 256 * 1024;
 const MAX_CONFIG: u64 = 8 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(15);
 static LANE: Mutex<()> = Mutex::new(());
-type Checked<T> = Result<T, &'static str>;
+pub(crate) type Checked<T> = Result<T, &'static str>;
 type Record = BTreeMap<Client, String>;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, PartialEq, Ord, PartialOrd)]
@@ -114,7 +114,7 @@ fn config_file(client: Client) -> Checked<PathBuf> {
     Ok(dir.join(file))
 }
 
-fn search_dirs() -> Vec<PathBuf> {
+pub(crate) fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default()).collect();
     if let Some(home) = dirs::home_dir() {
         for bin in [".local/bin", ".npm-global/bin", ".npm/bin", ".codex/bin", ".claude/local"] {
@@ -163,6 +163,10 @@ fn find_program(client: Client, dirs: &[PathBuf]) -> Option<PathBuf> {
         Client::Codex => "codex",
         Client::Claude => "claude",
     };
+    locate(base, dirs)
+}
+
+pub(crate) fn locate(base: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     let cwd = env::current_dir().ok()?.canonicalize().ok()?;
     let extensions: &[&str] = if cfg!(windows) { &[".exe", ".cmd"] } else { &[""] };
     for ext in extensions {
@@ -177,13 +181,13 @@ fn find_program(client: Client, dirs: &[PathBuf]) -> Option<PathBuf> {
     None
 }
 
-struct Output {
-    code: Option<i32>,
-    stdout: Vec<u8>,
-    stderr: Vec<u8>,
+pub(crate) struct Output {
+    pub(crate) code: Option<i32>,
+    pub(crate) stdout: Vec<u8>,
+    pub(crate) stderr: Vec<u8>,
 }
 
-fn bounded(reader: impl Read, limit: u64) -> Checked<Vec<u8>> {
+pub(crate) fn bounded(reader: impl Read, limit: u64) -> Checked<Vec<u8>> {
     let mut bytes = Vec::new();
     reader.take(limit + 1).read_to_end(&mut bytes).map_err(|_| "readFailed")?;
     if bytes.len() as u64 > limit {
@@ -211,50 +215,103 @@ fn terminate(child: &mut Child) {
 }
 
 #[cfg(windows)]
-mod job {
-    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
-    use std::ptr::null;
-    use super::Child;
+#[path = "process_job.rs"]
+mod job;
 
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn CreateJobObjectW(attributes: *const std::ffi::c_void, name: *const u16) -> RawHandle;
-        fn AssignProcessToJobObject(job: RawHandle, process: RawHandle) -> i32;
-        fn TerminateJobObject(job: RawHandle, code: u32) -> i32;
+pub(crate) struct Process {
+    pub(crate) child: Child,
+    #[cfg(windows)]
+    job: std::os::windows::io::OwnedHandle,
+    #[cfg(unix)]
+    guard: Option<Child>,
+}
+
+#[cfg(unix)]
+fn watchdog() -> Checked<Child> {
+    use std::os::unix::process::CommandExt;
+    let mut command = Command::new(env::current_exe().map_err(|_| "commandFailed")?);
+    #[cfg(not(test))]
+    command.arg("--panel-watchdog");
+    #[cfg(test)]
+    command.args(["--exact", "mcp_clients::tests::watchdog_fixture", "--ignored"]);
+    command.process_group(0).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null())
+        .spawn().map_err(|_| "commandFailed")
+}
+
+// The only thing this process can target is its own dedicated process group.
+// Its stdin has exactly one writer, held by the desktop process.
+#[cfg(unix)]
+pub fn panel_watchdog() -> i32 {
+    unsafe extern "C" {
+        fn getpgrp() -> i32;
+        fn kill(pid: i32, signal: i32) -> i32;
     }
+    if unsafe { getpgrp() } != std::process::id() as i32 {
+        return 2;
+    }
+    let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+    unsafe { kill(0, 9) };
+    1
+}
 
-    pub fn attach(child: &Child) -> Option<OwnedHandle> {
-        let handle = unsafe { CreateJobObjectW(null(), null()) };
-        if handle.is_null() {
-            return None;
+impl Process {
+    pub(crate) fn spawn(mut command: Command, interactive: bool) -> Checked<Self> {
+        #[cfg(unix)]
+        let mut guard = if interactive { Some(watchdog()?) } else { None };
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(guard.as_ref().map_or(0, |child| child.id() as i32));
         }
-        // The job is unnamed and this is its only owning handle.
-        let job = unsafe { OwnedHandle::from_raw_handle(handle) };
-        let assigned = unsafe { AssignProcessToJobObject(handle, child.as_raw_handle()) };
-        (assigned != 0).then_some(job)
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // Attach before the npm launcher can spawn any descendants.
+            command.creation_flags(0x08000000 | 0x00000004);
+        }
+        let stdin = if interactive { Stdio::piped() } else { Stdio::null() };
+        let result = command.stdin(stdin).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
+        #[cfg(unix)]
+        {
+            if result.is_err() {
+                if let Some(leader) = guard.as_mut() {
+                    terminate(leader);
+                    let _ = leader.wait();
+                }
+            }
+            Ok(Self { child: result.map_err(|_| "commandFailed")?, guard })
+        }
+        #[cfg(windows)]
+        {
+            let mut child = result.map_err(|_| "commandFailed")?;
+            let Some(job) = job::attach(&child) else {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("commandFailed");
+            };
+            Ok(Self { child, job })
+        }
     }
 
-    pub fn terminate(job: &OwnedHandle) {
-        unsafe { TerminateJobObject(job.as_raw_handle(), 1) };
+    pub(crate) fn terminate(&mut self) {
+        #[cfg(unix)]
+        if let Some(leader) = self.guard.as_mut() {
+            terminate(leader);
+            let _ = leader.wait();
+        } else {
+            terminate(&mut self.child);
+        }
+        #[cfg(windows)]
+        job::terminate(&self.job);
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
 }
 
-fn execute(mut command: Command, timeout: Duration) -> Checked<Output> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        command.process_group(0);
-    }
+pub(crate) fn execute(command: Command, timeout: Duration) -> Checked<Output> {
     let deadline = Instant::now() + timeout;
-    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
-        .spawn().map_err(|_| "commandFailed")?;
-    #[cfg(windows)]
-    let job = job::attach(&child);
+    let mut process = Process::spawn(command, false)?;
+    let child = &mut process.child;
     let result = (|| {
         let stdout = capture(child.stdout.take().ok_or("commandFailed")?)?;
         let stderr = capture(child.stderr.take().ok_or("commandFailed")?)?;
@@ -274,19 +331,33 @@ fn execute(mut command: Command, timeout: Duration) -> Checked<Output> {
         Ok(Output { code: status.code(), stdout, stderr })
     })();
     if result.is_err() {
-        #[cfg(unix)]
-        terminate(&mut child);
-        #[cfg(windows)]
-        if let Some(job) = job {
-            job::terminate(&job);
-        }
-        let _ = child.kill();
-        let _ = child.wait();
+        process.terminate();
     }
     result
 }
 
 fn run(program: &Path, root: &Path, args: &[&str]) -> Checked<Output> {
+    execute(checked_command(program, root, args)?, TIMEOUT)
+}
+
+fn validate_path(program: &Path, root: &Path, args: &[&str]) -> Checked<()> {
+    if !program.is_absolute() || !root.is_absolute() || program.to_str().is_none_or(|s| s.chars().any(char::is_control)) {
+        return Err("invalidPath");
+    }
+    #[cfg(windows)]
+    if program.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cmd")) {
+        let unsafe_char = |s: &str| s.contains(['%', '!', '"', '\r', '\n']);
+        if unsafe_char(program.to_str().ok_or("invalidPath")?) || args.iter().any(|s| unsafe_char(s)) {
+            return Err("invalidPath");
+        }
+    }
+    #[cfg(unix)]
+    let _ = args;
+    Ok(())
+}
+
+pub(crate) fn checked_command(program: &Path, root: &Path, args: &[&str]) -> Checked<Command> {
+    validate_path(program, root, args)?;
     let mut command = Command::new(program);
     let path = env::var_os("PATH").unwrap_or_default();
     let dir = program.parent().ok_or("invalidPath")?;
@@ -294,7 +365,7 @@ fn run(program: &Path, root: &Path, args: &[&str]) -> Checked<Output> {
     command.env("PATH", env::join_paths(bins).map_err(|_| "invalidPath")?);
     // Keep Rust's batch argument escaping. Never construct a shell command.
     command.current_dir(root).args(args);
-    execute(command, TIMEOUT)
+    Ok(command)
 }
 
 fn open_optional(path: &Path) -> Checked<Option<fs::File>> {
@@ -591,17 +662,11 @@ fn operate(root: &Path, client: Client, action: Action, program: Option<&Path>, 
         return Ok(State::NotFound);
     };
     let command = command?;
-    if !program.is_absolute() || !root.is_absolute() || !Path::new(&command).is_absolute() {
+    if !Path::new(&command).is_absolute() {
         return Err("invalidPath");
     }
     // Validate before removing an outdated Claude entry.
-    #[cfg(windows)]
-    if program.extension().is_some_and(|ext| ext == "cmd") {
-        let unsafe_char = |s: &str| s.contains(['%', '!', '"', '\r', '\n']);
-        if unsafe_char(program.to_str().ok_or("invalidPath")?) || unsafe_char(&command) {
-            return Err("invalidPath");
-        }
-    }
+    validate_path(program, root, &[&command])?;
     let config = config_file(client)?;
     Installation {
         client,
@@ -662,6 +727,13 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use Client::{Claude, Codex};
     use State::{Connected, Disconnected, Foreign, NotFound, Outdated};
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "watchdog subprocess only"]
+    fn watchdog_fixture() {
+        std::process::exit(panel_watchdog());
+    }
 
     fn folder() -> tempfile::TempDir {
         tempfile::Builder::new().prefix("Oficina peça ").tempdir().unwrap()

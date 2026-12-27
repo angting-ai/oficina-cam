@@ -6,6 +6,10 @@ on:
     paths:
       - 'src-tauri/**'
       - 'tests/desktop/**'
+      - 'tests/auto/desktop/agent-chat.test.mjs'
+      - 'src/desktop/desktop.js'
+      - 'src/desktop/mcp-desktop.js'
+      - 'src/desktop/mcp-tools.json'
       - '.github/workflows/mcp-bridge.yml'
 
 permissions:
@@ -40,6 +44,11 @@ jobs:
       - run: npm ci
       - run: npm run desktop:prepare
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
+      - name: Exercise the compiled ACP host with the fake agent over stdio and HTTP
+        run: >
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
+          --lib agent_chat::tests::fake_agent_binary -- --ignored --exact
+      - run: node --test tests/auto/desktop/agent-chat.test.mjs
       - name: Verify user registration with isolated Codex and Claude Code installations
         shell: bash
         run: |

@@ -15,7 +15,10 @@ const MAX_CONNECTIONS: usize = 8;
 pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 const PROTOCOL: &str = "2025-11-25";
 pub(crate) const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
-type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
+pub(crate) mod panel;
+use panel::Policy;
+
+pub(crate) type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -31,7 +34,9 @@ impl Default for Configuration {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolRequest {
-    request_id: String,
+    pub(crate) request_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chat_id: Option<String>,
     owner: Option<u64>,
     session_expires_at: Option<u64>,
     generation: u64,
@@ -64,6 +69,7 @@ struct Pending { sender: mpsc::Sender<Value>, generation: u64, claimed: bool, de
 #[derive(Clone, Copy)]
 struct Client { owner: u64, expires_at: u64 }
 struct Core {
+    policy: Policy,
     clients: Mutex<HashMap<String, Client>>,
     configuration: Mutex<Configuration>,
     token: Mutex<String>,
@@ -133,6 +139,24 @@ fn catalog() -> Vec<Value> {
 }
 
 impl Core {
+    fn new(config: Configuration, token: String, startup_error: Option<String>, policy: Policy, generation: u64) -> Arc<Self> {
+        Arc::new(Self {
+            policy,
+            clients: Mutex::new(HashMap::new()),
+            configuration: Mutex::new(config),
+            token: Mutex::new(token),
+            diagnostics: Mutex::new((startup_error, None)),
+            pending: Mutex::new(HashMap::new()),
+            project_artifacts: Mutex::new(VecDeque::new()),
+            generation: AtomicU64::new(generation),
+            sequence: AtomicU64::new(1),
+            running: AtomicBool::new(false),
+            connections: AtomicUsize::new(0),
+        })
+    }
+    fn tools(&self) -> Vec<Value> {
+        catalog().into_iter().filter(|tool| self.policy.visible(tool["name"].as_str().unwrap_or_default())).collect()
+    }
     fn status(&self) -> Status {
         let config = self.configuration.lock().unwrap().clone();
         let diagnostics = self.diagnostics.lock().unwrap().clone();
@@ -149,6 +173,10 @@ impl Core {
         for (_, value) in pending { let _ = value.sender.send(tool_error("MCP stopped or reconfigured. Inspect the project before retrying.")); }
     }
     fn activity(&self, tool: &str, state: &str) {
+        if let Policy::Panel(gate) = &self.policy {
+            (gate.notify)(panel::Notice::Activity { tool: tool.to_owned(), state: state.to_owned() });
+            return;
+        }
         self.diagnostics.lock().unwrap().1 = Some(Activity { tool: tool.to_owned(), at: now(), state: state.to_owned() });
     }
     fn claim(&self, request_id: &str) -> bool {
@@ -222,14 +250,23 @@ impl Core {
         json!({"content":[{"type":"text","text":safe.to_string()}],"structuredContent":safe})
     }
     fn call(&self, generation: u64, client: Option<Client>, dispatch: &Dispatch, name: &str, arguments: Value, timeout: Duration) -> Value {
-        let tools = catalog();
+        let tools = self.tools();
         let Some(tool) = tools.iter().find(|tool| tool["name"].as_str() == Some(name)) else { return tool_error("Unknown CAM tool."); };
         if !arguments.is_object() { return tool_error("Tool arguments must be an object."); }
-        // readOnlyHint describes project mutation only. It never grants NC access.
-        if name == "export_gcode" {
-            self.activity(name, "denied");
-            return nc_denied();
+        if matches!(&self.policy, Policy::Panel(_)) {
+            let text = arguments.to_string();
+            if text.contains(self.token.lock().unwrap().as_str())
+                || self.clients.lock().unwrap().keys().any(|secret| text.contains(secret.as_str())) {
+                return tool_error("Private MCP arguments rejected.");
+            }
         }
+        let (allow_changes, epoch) = match self.policy.authorize(self, tool, client) {
+            Ok(grant) => grant,
+            Err(denied) => {
+                self.activity(name, "denied");
+                return denied;
+            }
+        };
         let owner = client.map(|c| c.owner);
         let requested = if name == "read_artifact" {
             let id = arguments["artifactId"].as_str().unwrap_or_default();
@@ -239,25 +276,39 @@ impl Core {
             }
             Some(id.to_owned())
         } else { None };
-        let config = self.configuration.lock().unwrap().clone();
-        if !config.allow_changes && tool["annotations"]["readOnlyHint"] != Value::Bool(true) {
-            self.activity(name, "denied");
-            return tool_error("MCP is read-only. Enable project changes in Oficina CAM settings to use this tool.");
-        }
         let (sender, receiver) = mpsc::channel();
-        let request_id = format!("{generation}-{}", self.sequence.fetch_add(1, Ordering::SeqCst));
+        let number = self.sequence.fetch_add(1, Ordering::SeqCst);
+        let (request_id, chat_id) = match &self.policy {
+            Policy::External => (format!("{generation}-{number}"), None),
+            Policy::Panel(gate) => (format!("panel-{}-{generation}-{number}", gate.id), Some(gate.id.clone())),
+        };
         let expires_at = now().saturating_add(timeout.as_millis().min(u64::MAX as u128) as u64)
             .min(client.map_or(u64::MAX, |c| c.expires_at));
         let deadline = Instant::now() + timeout;
         {
             let mut pending = self.pending.lock().unwrap();
             if !self.running.load(Ordering::SeqCst) || self.generation.load(Ordering::SeqCst) != generation { return tool_error("MCP is stopped or reconfigured."); }
+            if let Policy::Panel(gate) = &self.policy {
+                if !gate.current(epoch) || expires_at <= now() {
+                    return tool_error("Panel access expired.");
+                }
+            }
             if pending.len() >= MAX_CONNECTIONS { return tool_error("MCP request queue is full. Try again after the current requests finish."); }
             pending.insert(request_id.clone(), Pending { sender, generation, claimed: false, deadline });
         }
         self.activity(name, "running");
-        if dispatch(ToolRequest { request_id: request_id.clone(), generation,
-            owner: client.map(|c| c.owner), session_expires_at: client.map(|c| c.expires_at), name: name.to_owned(), arguments, allow_changes: config.allow_changes, expires_at }).is_err() {
+        let request = ToolRequest {
+            request_id: request_id.clone(),
+            chat_id,
+            generation,
+            owner,
+            session_expires_at: client.map(|c| c.expires_at),
+            name: name.to_owned(),
+            arguments,
+            allow_changes,
+            expires_at,
+        };
+        if dispatch(request).is_err() {
             self.pending.lock().unwrap().remove(&request_id); self.activity(name, "error");
             return tool_error("The desktop interface is not ready. Keep Oficina CAM open and try again.");
         }
@@ -271,6 +322,63 @@ impl Core {
         self.activity(name, if result["isError"] == Value::Bool(true) { "error" } else { "done" });
         result
     }
+}
+
+fn listen(listener: TcpListener, port: u16, core: Arc<Core>, dispatch: Dispatch) -> Result<JoinHandle<()>, String> {
+    listener.set_nonblocking(true).map_err(io_error)?;
+    let generation = core.generation.load(Ordering::SeqCst);
+    core.running.store(true, Ordering::SeqCst);
+    let handle = thread::Builder::new().name("oficina-mcp".into()).spawn(move || {
+        while core.running.load(Ordering::SeqCst) && core.generation.load(Ordering::SeqCst) == generation {
+            match listener.accept() {
+                Ok((mut stream, peer)) => {
+                    if !peer.ip().is_loopback() { continue; }
+                    // Winsock accept inherits the nonblocking listener mode.
+                    // Request workers intentionally use blocking I/O with
+                    // deadlines; otherwise partial uploads fail immediately
+                    // with WouldBlock instead of waiting for the next bytes.
+                    if stream.set_nonblocking(false).is_err() { continue; }
+                    if core.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+                        core.connections.fetch_sub(1, Ordering::SeqCst);
+                        if stream.set_write_timeout(Some(Duration::from_secs(1))).is_err() { continue; }
+                        let _ = send_response(&mut stream, Response::message(503, "Too many local MCP connections."));
+                        continue;
+                    }
+                    let child = core.clone();
+                    let next_dispatch = dispatch.clone();
+                    let spawn = thread::Builder::new().name("oficina-mcp-request".into()).spawn(move || {
+                        let _guard = ConnectionGuard(child.clone());
+                        if stream.set_read_timeout(Some(Duration::from_secs(3))).is_err()
+                            || stream.set_write_timeout(Some(Duration::from_secs(3))).is_err() { return; }
+                        let response = match read_request(&mut stream, &child, port, generation) {
+                            Ok(request) => {
+                                let dispatch = match &child.policy {
+                                    Policy::External => next_dispatch,
+                                    Policy::Panel(_) => panel::connected_dispatch(&stream, next_dispatch),
+                                };
+                                handle_request(request, &child, generation, &dispatch)
+                            }
+                            Err(response) => {
+                                let _ = send_response(&mut stream, response);
+                                drain_refused(&mut stream);
+                                return;
+                            }
+                        };
+                        let _ = send_response(&mut stream, response);
+                    });
+                    if spawn.is_err() { core.connections.fetch_sub(1, Ordering::SeqCst); }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(20)),
+                Err(_) => {
+                    let message = "O servidor MCP interrompeu a conexão local. Desative e ative novamente.";
+                    core.diagnostics.lock().unwrap().0 = Some(message.into());
+                    break;
+                }
+            }
+        }
+        if core.generation.load(Ordering::SeqCst) == generation { core.running.store(false, Ordering::SeqCst); }
+    }).map_err(io_error)?;
+    Ok(handle)
 }
 
 impl McpState {
@@ -287,9 +395,9 @@ impl McpState {
         let token = load_token(&root).unwrap_or_else(|message| { startup_error = Some(message); String::new() });
         // Even a remembered enabled server waits for the UI to register the
         // broker, then explicitly reapplies its saved configuration.
-        Self { root, core: Arc::new(Core { clients: Mutex::new(HashMap::new()), configuration: Mutex::new(config), token: Mutex::new(token),
-            diagnostics: Mutex::new((startup_error, None)), pending: Mutex::new(HashMap::new()), project_artifacts: Mutex::new(VecDeque::new()),
-            generation: AtomicU64::new(1), sequence: AtomicU64::new(1), running: AtomicBool::new(false), connections: AtomicUsize::new(0) }),
+        Self {
+            root,
+            core: Core::new(config, token, startup_error, Policy::External, 1),
             listener: Mutex::new(None), configure_lane: Mutex::new(()) }
     }
     fn stop_listener(&self) {
@@ -302,48 +410,7 @@ impl McpState {
         if !token_valid(&self.core.token.lock().unwrap()) { return Err(error("DataError", "Gere uma nova chave MCP antes de ativar.")); }
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, config.port)))
             .map_err(|_| error("OperationError", "Não foi possível abrir a porta MCP. Ela pode estar em uso; escolha outra porta."))?;
-        listener.set_nonblocking(true).map_err(io_error)?;
-        let core = self.core.clone();
-        let generation = core.generation.load(Ordering::SeqCst);
-        core.running.store(true, Ordering::SeqCst);
-        let handle = thread::Builder::new().name("oficina-mcp".into()).spawn(move || {
-            while core.running.load(Ordering::SeqCst) && core.generation.load(Ordering::SeqCst) == generation {
-                match listener.accept() {
-                    Ok((mut stream, peer)) => {
-                        if !peer.ip().is_loopback() { continue; }
-                        // Winsock accept inherits the nonblocking listener mode.
-                        // Request workers intentionally use blocking I/O with
-                        // deadlines; otherwise partial uploads fail immediately
-                        // with WouldBlock instead of waiting for the next bytes.
-                        if stream.set_nonblocking(false).is_err() { continue; }
-                        if core.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
-                            core.connections.fetch_sub(1, Ordering::SeqCst);
-                            if stream.set_write_timeout(Some(Duration::from_secs(1))).is_err() { continue; }
-                            let _ = send_response(&mut stream, Response::message(503, "Too many local MCP connections.")); continue;
-                        }
-                        let child = core.clone(); let next_dispatch = dispatch.clone();
-                        let spawn = thread::Builder::new().name("oficina-mcp-request".into()).spawn(move || {
-                            let _guard = ConnectionGuard(child.clone());
-                            if stream.set_read_timeout(Some(Duration::from_secs(3))).is_err()
-                                || stream.set_write_timeout(Some(Duration::from_secs(3))).is_err() { return; }
-                            let response = match read_request(&mut stream, &child, config.port, generation) {
-                                Ok(request) => handle_request(request, &child, generation, &next_dispatch),
-                                Err(response) => {
-                                    let _ = send_response(&mut stream, response);
-                                    drain_refused(&mut stream);
-                                    return;
-                                }
-                            };
-                            let _ = send_response(&mut stream, response);
-                        });
-                        if spawn.is_err() { core.connections.fetch_sub(1, Ordering::SeqCst); }
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(20)),
-                    Err(_) => { core.diagnostics.lock().unwrap().0 = Some("O servidor MCP interrompeu a conexão local. Desative e ative novamente.".into()); break; }
-                }
-            }
-            if core.generation.load(Ordering::SeqCst) == generation { core.running.store(false, Ordering::SeqCst); }
-        }).map_err(io_error)?;
+        let handle = listen(listener, config.port, self.core.clone(), dispatch)?;
         *self.listener.lock().unwrap() = Some(handle);
         Ok(())
     }
@@ -525,16 +592,21 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
                 return Response::message(503, "Session unavailable.");
             }
             session_header = format!("Mcp-Session-Id: {secret}\r\n");
-            clients.insert(secret, Client { owner: core.sequence.fetch_add(1, Ordering::SeqCst), expires_at: now() + 1_800_000 });
+            // A panel session dies with its chat, so a long conversation must not lose the tools midway.
+            let (owner, lifetime) = match &core.policy {
+                Policy::External => (core.sequence.fetch_add(1, Ordering::SeqCst), 1_800_000),
+                Policy::Panel(_) => (panel::next_id(), 86_400_000),
+            };
+            clients.insert(secret, Client { owner, expires_at: now() + lifetime });
             json!({"protocolVersion":if PROTOCOLS.contains(&version) {version} else {PROTOCOL},
                 "capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"oficina-cam","version":env!("CARGO_PKG_VERSION")},
                 "instructions":"Operate only on explicit project IDs and revisions. Units are millimeters and mm/min. Read the CAM schemas before editing. Long calculations return job IDs. This server does not control a CNC machine."})
         }
         "ping" => json!({}),
-        "tools/list" => json!({"tools":catalog()}),
+        "tools/list" => json!({"tools":core.tools()}),
         "tools/call" => {
             let Some(name) = params["name"].as_str() else { return rpc_error(id, -32602, "Tool name is required"); };
-            if !catalog().iter().any(|tool| tool["name"].as_str() == Some(name)) { return rpc_error(id, -32602, "Unknown tool"); }
+            if !core.tools().iter().any(|tool| tool["name"].as_str() == Some(name)) { return rpc_error(id, -32602, "Unknown tool"); }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
             if !args.is_object() { return rpc_error(id, -32602, "Expected an arguments object"); }
             let versioned = args.get("contractVersion").is_some() || args.get("draftId").is_some()
@@ -593,7 +665,7 @@ fn drain_refused(stream: &mut TcpStream) {
         }
     }
 }
-fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
+pub(crate) fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
     Arc::new(move |request| app.emit_to("main", "mcp-tool-call", request).map_err(|_| error("OperationError", "Interface MCP indisponível.")))
 }
 #[tauri::command]
@@ -605,9 +677,22 @@ pub fn mcp_configure(app: tauri::AppHandle, state: State<'_, McpState>, enabled:
 #[tauri::command]
 pub fn mcp_rotate_token(app: tauri::AppHandle, state: State<'_, McpState>) -> Result<Status,String> { state.rotate(app_dispatch(app)) }
 #[tauri::command]
-pub fn mcp_claim(state: State<'_, McpState>, request_id: String) -> bool { state.core.claim(&request_id) }
+pub fn mcp_claim(state: State<'_, McpState>, chats: State<'_, crate::agent_chat::Chats>, request_id: String) -> bool {
+    if request_id.starts_with("panel-") {
+        return chats.claim(&request_id);
+    }
+    state.core.claim(&request_id)
+}
+
 #[tauri::command]
-pub fn mcp_complete(state: State<'_, McpState>, request_id: String, result: Value) -> Result<bool,String> { state.core.complete(&request_id, result) }
+pub fn mcp_complete(
+    state: State<'_, McpState>, chats: State<'_, crate::agent_chat::Chats>, request_id: String, result: Value,
+) -> Result<bool, String> {
+    if request_id.starts_with("panel-") {
+        return Ok(chats.complete(&request_id, result));
+    }
+    state.core.complete(&request_id, result)
+}
 
 #[cfg(test)]
 impl McpState {

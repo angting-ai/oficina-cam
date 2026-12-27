@@ -148,7 +148,23 @@ export function createMCPController({status,configure,rotate,listen,claim,comple
  const snapshot=()=>({...state,native:state.native?{...state.native}:null,lastCall:state.lastCall?{...state.lastCall}:null});
  const publish=patch=>{if(!destroyed){state={...state,...patch};onChange(snapshot());}};
  const message=error=>String(error?.message??error).split(state.native?.token||'\u0000').join('[access key]');
+ // Each panel has its own renderer lifetime, independent of external configuration and diagnostics.
+ const panels=new Map();
+ function dropPanel(id){
+  panels.get(id)?.destroy();
+  panels.delete(id);
+ }
  async function receive(request){
+  if(destroyed)return;
+  if(request?.revokeChat)return dropPanel(request.revokeChat);
+  if(request?.chatId){
+   const {chatId,...envelope}=request;
+   if(!panels.has(chatId)){
+    if(panels.size>=2)return;
+    panels.set(chatId,createMCPController({claim,complete,call,now}));
+   }
+   return panels.get(chatId).receive(envelope);
+  }
   if(destroyed||state.mode==='saving'||!request||typeof request.requestId!=='string'||!request.requestId||request.requestId.length>160||seen.has(request.requestId)||!Number.isSafeInteger(request.expiresAt)||request.expiresAt<=now())return;
   const id=request.requestId,currentEpoch=epoch;seen.add(id);if(seen.size>512){for(const old of seen)if(!inflight.has(old)){seen.delete(old);if(seen.size<=256)break;}}inflight.add(id);
   const isCurrent=()=>!destroyed&&epoch===currentEpoch&&now()<request.expiresAt;
@@ -218,7 +234,17 @@ export function createMCPController({status,configure,rotate,listen,claim,comple
   return applied&&state.native?.running?'started':'failed';
  }
  async function regenerate(){const done=await change(rotate);if(done)publish({notice:'rotated'});return done;}
- return {start,refresh,apply,ensureServer,regenerate,getState:snapshot,receive,notify:notice=>publish({notice,error:null}),report:error=>publish({error:message(error),notice:null}),destroy(){destroyed=true;revoke();unlisten?.();}};
+ function destroy(){
+  destroyed=true;
+  for(const id of panels.keys())dropPanel(id);
+  revoke();
+  unlisten?.();
+ }
+ return {
+  start,refresh,apply,ensureServer,regenerate,getState:snapshot,receive,destroy,
+  notify:notice=>publish({notice,error:null}),
+  report:error=>publish({error:message(error),notice:null})
+ };
 }
 
 const copyMessages={

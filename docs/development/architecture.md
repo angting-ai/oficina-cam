@@ -56,6 +56,54 @@ Only the official CLIs write server entries. Codex gets one local backup. Claude
 The app records verified commands in `mcp-clients.json` and repairs unchanged registrations on startup only if the old file is gone.
 The [CI test](../../tests/desktop/mcp-clients-cli.mjs) uses isolated user directories and pinned CLI versions.
 
+## Desktop ACP chat host (0.100)
+
+The [host](../../src-tauri/src/agent_chat.rs) starts discovery on request. The webview selects an ID from the
+[fixed launch table](../../src-tauri/src/agent_chat/agents.rs). Rust chooses the executable, arguments, child environment
+and a private temporary working directory. It never copies login files. The installed software runs with the user's OS
+identity and can use its own login. An empty directory and disabled ACP filesystem and terminal capabilities do **not**
+sandbox a native executable. Only use trusted local installations.
+
+The Windows isolation probe covered Codex 0.180.0 with `@agentclientprotocol/codex-acp` 2.18.0 and Claude Code 2.1.358
+with `@agentclientprotocol/claude-agent-acp` 0.120.1. These are the minimum CLI and adapter versions for the two profiles.
+`verified` identifies a ready installation with one of those profiles. The probe did not test every later version or OS.
+Codex requires a readable server inventory and disables each existing server and the features listed in the launch table.
+Its patch tool can still request permission and must be denied. Claude uses empty tools and setting sources with strict MCP.
+Antigravity, OpenCode, Vibe, Grok, Copilot, Qwen and Goose are `unverified`. Their own tools, settings and integrations
+may operate independently of the CAM gate. CI exercises a [fake agent](../../tests/desktop/fake-acp.mjs) only for ACP.
+
+Each chat gets a separate loopback port, bearer, MCP session owners, generation, renderer lifetime and
+[policy](../../src-tauri/src/mcp/panel.rs). The server runs independently of the external MCP preference.
+Only ACP agents advertising MCP HTTP can open a chat. The existing stdio bridge requires the external credentials
+and cannot be substituted. The panel never reads or writes those files. The chat event stream carries a chat ID,
+sequence and typed update. The broker separately routes CAM calls by native request ID. Mode changes and closure
+abort that chat's renderer lifetime. A new mode requires fresh draft negotiation.
+
+Only a structured, fully qualified tool name for this random server and current ACP session can select a unique
+`allow_once` option. Ambiguous [permission requests](https://agentclientprotocol.com/protocol/v1/tool-calls) are cancelled.
+Codex omits the tool name in these requests, so its configuration approves this server's tools and no others.
+Display titles and arguments cannot grant access. Rust independently checks every MCP call against the same explicit
+catalog used for listing. New tools, G-code and project export, artifact reads and release preparation are excluded.
+The CAM adapter still checks revisions, job ownership, geometry and local approvals. Human review remains mandatory.
+
+Chats start in `read`. In `ask`, each mutation needs a single approval within 240 seconds. A mode change, turn end,
+stop or close invalidates outstanding approvals. `edits` lasts only in that chat. The MCP session must have more than
+255 seconds left before a review can start. The 15-second renderer lease starts after approval. The ACP prompt deadline
+is 900 seconds. The host requests 300 seconds for the panel in
+[Codex configuration](https://developers.openai.com/codex/config-reference/) and sets both
+[Claude tool and idle timeouts](https://code.claude.com/docs/en/env-vars) to 300000 ms.
+ACP v1 provides no portable per-tool timeout. Actual adapter handling of these overrides and other agents' timeouts
+requires live validation. A disconnected HTTP peer fails the final dispatch check. An already claimed edit may have
+completed before cancellation. No cancellation rolls back a committed operation.
+
+Two chats can run concurrently, each with one prompt, bounded protocol queues and a 1 MiB line limit. Stop ends only
+the current turn: it revokes access immediately and sends `session/cancel`. The chat then accepts the next prompt.
+An agent that does not confirm within 10 seconds is terminated. Close and app exit terminate the process tree. On Windows a kill-on-close job contains
+the launcher before it resumes. On Unix a group leader watches the desktop's pipe and kills its group on EOF.
+Processes that deliberately leave a Unix process group fall outside this guarantee. The host emits fixed errors
+and CAM activity, never raw diagnostics, permission details, or account metadata. Treat model text as untrusted.
+Filtering credential-shaped strings cannot prevent deliberate disclosure by a malicious local program.
+
 ## Source paths and public URLs
 
 Use native relative imports between source files. The [shared asset catalog](../../scripts/build/sources.mjs) maps each runtime filename to its source. The development server and desktop build expose stable URLs such as `/app.js` and `/worker.js`. Their on-disk locations are `src/app/app.js` and `src/workers/worker.js`. OpenCV keeps its versioned vendor path. The desktop backend embeds the private MCP tool catalog directly from `src/desktop/mcp-tools.json`.
