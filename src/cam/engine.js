@@ -1477,7 +1477,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
   return resolveMachiningLimits(model.size,drill);
  });
  let selection=outsideSelection?.selection;
- const keepBoundary=caps?geometry=>{selection=geometry;}:p.operation==='parallel'&&leadProof?.fragments&&finishingOptions.precleared?
+ const keepBoundary=caps||adaptive&&p.areaMode==='faces'?geometry=>{selection=geometry;}:p.operation==='parallel'&&leadProof?.fragments&&finishingOptions.precleared?
   (geometry,radius)=>{leadProof.boundary={geometry,radius};}:undefined;
  const area=outsideSelection?.area??(zContour||scallop||chamfer||drilling||['vcarve','photo','trace'].includes(p.operation)||faceTolerance||profile||p.operation==='adaptive2d'?null:buildArea(model,{...planningParameters,resolution:h},contours||adaptive,parallelCAD?.regions,keepBoundary,caps?.triangles));
  if(caps){
@@ -1489,6 +1489,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  const surfaceGrid=planned?createParallelGrid(model,p,h,planningLimits):null;
  const context=planned?{area,selection,origin:planningOrigin,limits:planningLimits,grid:surfaceGrid?.grid??heightGrid(model,h),geometry:adaptive&&p.meshMode==='adaptive'?createAdaptiveGeometry(model,p):undefined,clipLimits:clipPathToLimits,progress,...(fixtureObstacles?{fixtureObstacles}:{}),...(contours||adaptive&&p.restMachining?{previousOperations:jobContext?.previousOperations}:{})}:null;
  if(surfaceTolerance&&p.operation==='parallel')context.oracle=createSurfaceOracle(model,p,progress,parallelCAD,0,surfaceSort);
+ if(adaptive)context.machine=machine;
  if(adaptive&&p.adaptiveEngagement)context.linkTiming=adaptive2DLinkTiming(context.origin,machine??defaultMachineProfile(),motionFeedValue(p.feed),p.safe);
  const chamferContext=chamfer?{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),job:jobContext}:null;
  if(contours&&p.leads)context.pocketLeads=createPocketLeadPlan(p,model,planningParameters);

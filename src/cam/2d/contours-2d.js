@@ -1,3 +1,4 @@
+import {contourOpenEnds} from './open-ends.js';
 import {cutterProfile,planarCutRadius} from '../../tools/cutter.js';
 import {squaredBoundaryDistance} from '../boundary-distance.js';
 import {createPocketKernel} from './pocket-kernel.js';
@@ -153,64 +154,6 @@ export function buildOutsideContourArea(model,p){
  if(!rawMask.some(Boolean))throw Error('Não há espaço externo entre a silhueta e o bloco. Aumente as margens X/Y do bloco ou reduza a malha de apoio.');
  return {area:{mode:'silhouette',silhouetteSide:'outside',h,nx,ny,x0,y0,mask:rawMask,rawMask,selected:model.triangles.length},selection};
 }
-// A rectangular floor can end on a stock face without a wall above it.
-// Require a shared, oppositely traversed edge with the descending outside
-// face over the full width. A naked mesh edge or a projected gap is not air.
-function contourOpenEnds(model,p,selected,z,progress){
- if(p.tool!=='flat'||model.dxf||p.rotaryAngle!==undefined||model.assemblyParts)return null;
- const cad=p.areaMode==='cavity'&&p.cadPocket&&p.areaCavities?.length===1?p.areaCavities[0]:null;
- if(!cad&&p.areaMode!=='faces')return null;
- const floor=cad?cad.planeZ:model.triangles[p.areaFaces?.[0]]?.[2],eps=1e-7;
- if(!(floor<0&&z>=floor+p.allowance-1e-9))return null;
- const faces=cad?null:new Set(p.areaFaces);
- if(faces)for(const id of faces)if([2,5,8].some(k=>Math.abs(model.triangles[id][k]-floor)>eps))return null;
- const segments=selected.boundarySegments,min=[Infinity,Infinity],max=[-Infinity,-Infinity];
- if(!segments?.length)return null;
- for(const edge of segments)for(const q of edge)for(let i=0;i<2;i++){
-  min[i]=Math.min(min[i],q[i]);max[i]=Math.max(max[i],q[i]);
- }
- // The other two walls must be internal. Exclude terraces, holes, split
- // selections and oblique edges rather than widening their projection.
- const margins=stockMargins(p),axis=[0,1].find(i=>margins[i]===0&&
-  (Math.abs(min[i])<=eps||Math.abs(max[i]-model.size[i])<=eps)&&min[1-i]>eps&&max[1-i]<model.size[1-i]-eps);
- if(axis===undefined)return null;
- const across=1-axis,lo=min[across],hi=max[across],ends=[];
- for(const [a,b] of segments)if(![0,1].some(i=>[min[i],max[i]].some(v=>Math.abs(a[i]-v)<=eps&&Math.abs(b[i]-v)<=eps)))return null;
- for(const sign of [-1,1]){
-  const edge=sign<0?0:model.size[axis];
-  if(Math.abs((sign<0?min:max)[axis]-edge)>eps)continue;
-  const pairs=new Map();
-  for(let id=0;id<model.triangles.length;id++){
-   const t=model.triangles[id];
-   for(let a=0;a<9;a+=3){
-    const b=(a+3)%9,c=(a+6)%9;
-    if(Math.abs(t[a+axis]-edge)>eps||Math.abs(t[b+axis]-edge)>eps||
-       Math.abs(t[a+2]-floor)>eps||Math.abs(t[b+2]-floor)>eps)continue;
-    const u=t[a+across],v=t[b+across],left=Math.min(u,v),right=Math.max(u,v);
-    if(right<=lo+eps||left>=hi-eps||left===right)continue;
-    // Exact vertex identity, including Z, even when the CAD trim and its
-    // tessellation differ slightly. Never weld the two faces by proximity.
-    const first=u<v?a:b,last=u<v?b:a;
-    const start=t.slice(first,first+3).join(','),end=t.slice(last,last+3).join(','),key=start+'|'+end;
-    const pair=pairs.get(key)??{left,right,start,end,base:0,wall:0,count:0};
-    pair.count++;
-    if((!faces||faces.has(id))&&Math.abs(t[c+2]-floor)<=eps&&sign*(t[c+axis]-edge)<-eps)pair.base=Math.sign(v-u);
-    if(Math.abs(t[c+axis]-edge)<=eps&&t[c+2]<floor-eps)pair.wall=Math.sign(v-u);
-    pairs.set(key,pair);
-   }
-  }
-  let cursor;
-  for(const pair of [...pairs.values()].sort((a,b)=>a.left-b.left)){
-   const joined=cursor?pair.start===cursor.end:Math.abs(pair.left-lo)<=eps;
-   if(pair.count!==2||!pair.base||pair.base!==-pair.wall||!joined){cursor=null;break;}
-   cursor=pair;
-  }
-  if(cursor&&Math.abs(cursor.right-hi)<=eps)ends.push({edge,sign});
-  else progress({message:'Abertura do rasgo não confirmada. O percurso permanece contido nessa borda. Confira o material restante.'});
- }
- return ends.length?{axis,across,lo,hi,ends,length:max[axis]-min[axis]}:null;
-}
-
 // Leave the original pocket mask, seams, leads and arcs intact. Branch from
 // an existing cut and return at feed, never plunge at a new XY position.
 function clearContourEnds(slot,p,z,origin,paths,pathArcs,anchor,boundary,protectedLevel,wallLevel,fixtures){

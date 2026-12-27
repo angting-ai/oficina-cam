@@ -1,3 +1,4 @@
+import {createOpenEndCoverage} from './adaptive-open-coverage.js';
 import {trochoidalPasses} from './adaptive-trochoidal.js';
 import {adaptive3DMotion,validateAdaptive3DMotion} from './adaptive-3d-motion.js';
 import {sweptStock,coverageLedger,certifyTransferEngagement,sweepAlreadyClear,sameRoundedDirection} from './adaptive-2d.js';
@@ -174,6 +175,24 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
   const target=[];
   if(!planar)for(let id=0;id<reach.length;id++)if(stockCell[id]&&reach[id]*h*h<=radius*radius)target.push(id);
   const coverage=planar?coverageLedger(grid,{stockBounds:bounds},radius,tolerance-h*.4):coverageLedger({hx:h,hy:h,nx,ny,x0:x0+h/2,y0:y0+h/2,target},{stockBounds:bounds},radius,tolerance);
+  // The coarse grid can declare completion while a narrow cusp still
+  // intersects a stock face. Use only cuts from this stock, in order.
+  const slot=planar?.openSlot??level.openSlot;
+  if(slot){
+   const tol=Math.min(tolerance,p.meshTolerance??tolerance);
+   const edgeCoverage=createOpenEndCoverage(slot,radius,p.allowance,tol);
+   // Also follow the two reachable banks when the discovery cells are
+   // coarse. The last tool radius before a blind corner is not reachable.
+   const {axis,across,lo,hi,min,max,ends}=slot;
+   const banks=!planar&&createOpenEndCoverage({
+    axis:across,across:axis,ends:[{edge:lo+p.allowance},{edge:hi-p.allowance}],
+    lo:min[axis]+(ends.some(e=>e.sign<0)?0:radius+p.allowance+.005),
+    hi:max[axis]-(ends.some(e=>e.sign>0)?0:radius+p.allowance+.005)
+   },radius,0,tol);
+   const {accept,complete}=coverage;
+   coverage.accept=(a,b)=>{accept(a,b);edgeCoverage.accept(a,b);if(banks)banks.accept(a,b);};
+   coverage.complete=()=>complete()&&edgeCoverage.complete()&&(!banks||banks.complete());
+  }
   for(const [a,b] of history)coverage.accept(a,b);
   const initialArea=coverage.areas().remainingArea;
   let removedVolume=0,loops=0,entries=0;
@@ -280,6 +299,14 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
     }
    });
    return prior!==stats.trochoidal.cycles;
+  }
+  // A verified stock opening can seed the same fronts as a helical
+  // opening. Its air approach and cutting chords share this level's stock.
+  const startOpen=planar?.open??level.open;
+  if(startOpen){
+   startOpen({seeds,runCycles:useCycles?runCycles:null,safe,stock,certifiedAir,snap,seedHeading,
+    opening:(center,orbit)=>helix(center,orbit,z,z,Math.tan(Math.PI*p.adaptiveRampAngle/180),tolerance,snap,safe)});
+   if(seeds.length)entries++;
   }
   if(external&&useCycles){
    // A stock-edge start needs no helix: keep the entire initial orbit
@@ -415,6 +442,15 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
   }
   return summary();
  }
- return {stats,planLevel,linkSegments,
+ // An optional open front may exhaust its own bounded search. Never
+ // carry its stock into the fallback or suppress other calculation errors.
+ function tryLevel(options){
+  try{return planLevel(options);}
+  catch(error){
+   if(options.level.openSlot&&error.message===budgetError)return null;
+   throw error;
+  }
+ }
+ return {stats,planLevel:tryLevel,linkSegments,
   hybridMemo:index=>mainCount>1?hybridLog(index,mainIndex===mainCount):null};
 }
