@@ -75,7 +75,7 @@ test('Adaptive #15 uses detected openings for both meshes, including the larger 
  }
 });
 
-test('Adaptive #15 reproduces the hybrid slot baseline through STEP and mesh selections',()=>{
+test('Adaptive #15 validates the winning hybrid slot layout through STEP and mesh selections',()=>{
  const run=({model,p,options})=>generate(model,p,undefined,options);
  const cad=run(byId.slot),mesh=run(byId['mesh-slot']);
  assert.equal(cad.adaptive2d.geometrySource,'step');
@@ -92,6 +92,24 @@ test('Adaptive #15 reproduces the hybrid slot baseline through STEP and mesh sel
  const plan=motionPlan(cad,byId.slot.options.machine);
  assert.equal(plan.segments[0].pauseSeconds,3);
  const cutting=plan.segments.filter(s=>s.feed===1000);
- assert.equal(new Set(cutting.map(s=>s.motionGeometry.commandId)).size,1574);
- assert.equal(new Set(cutting.filter(s=>s.motionGeometry.exactStop).map(s=>s.motionGeometry.commandId)).size,888);
+ assert.equal(cad.adaptive2d.layout,'slot-turns');
+ assert.equal(cad.adaptive2d.layoutsCompared,2);
+ assert.ok(plan.duration<225.927);
+ assert.ok(new Set(cutting.map(s=>s.motionGeometry.commandId)).size<1574);
+ const stops=new Set(cutting.filter(s=>s.motionGeometry.exactStop).map(s=>s.motionGeometry.commandId));
+ assert.ok(stops.size>0&&stops.size<888);
+});
+
+test('Adaptive #15 keeps the original route with a fixture or explicit lead geometry',()=>{
+ const {model,p,options}=byId.slot;
+ const pin={id:'stop',type:'cylinder',name:'Stop',x:12,y:18,z:0,height:1,diameter:2,clearance:0};
+ const baseline=generate(model,p,undefined,{...options,fixtures:[pin],machine:{...options.machine,holderDiameter:10,holderLength:15}});
+ assert.equal(baseline.adaptive2d.layout,'long-straight');
+ assert.equal(baseline.adaptive2d.layoutsCompared,1);
+ const plan=motionPlan(baseline,options.machine);
+ assert.equal(plan.segments.filter(s=>s.feed===1000&&s.motionGeometry.exactStop).length,888);
+ assert.equal(plan.segments.filter(s=>s.feed===1000).length,1574);
+ const manual=generate(model,{...p,leads:{enabled:true,in:{length:.05},match:true}},undefined,options);
+ assert.equal(manual.adaptive2d.layout,'long-straight');
+ assert.equal(manual.adaptive2d.layoutsCompared,1);
 });

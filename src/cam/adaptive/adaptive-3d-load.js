@@ -343,7 +343,7 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
   // Grow the opening with a continuous outward spiral. The wall can clip
   // an individual angular step. Stop after one unproductive revolution;
   // local fronts handle pockets that split or extend around islands.
-  function growPocket(center,orbit,start,anchors){
+  function growPocket(center,orbit,start,anchors,ring){
    let position=start,angle=0,rho=orbit,turn=0,turnStart=orbit;
    const points=[position];
    const chordError=Math.min(tolerance*.55,radialEngagement*.09);
@@ -373,6 +373,10 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
    if(points.length>1){
     output(points.map(point=>[...point,z]),p.feed,z+.5);loops++;
     anchors.push(seedHeading(points.at(-1),points.at(-2)));
+    if(planar?.slot&&ring){
+     const turns=planar.slot({center,ring,spiral:points,bounds,grid,radius,clearance,radialEngagement,tolerance,snap,safe,check});
+     if(turns){commit(turns);stats.slotTurns=true;}
+    }
    }
   }
   for(const component of components){
@@ -398,7 +402,7 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
     stock.accept(a,b);coverage.accept(a,b);remember(a,b);anchors.push(seedHeading(a,b));
    }
    output(path,p.plunge,upperZ+.5,path.length-1);entries++;
-   if(!useCycles||automatic)growPocket(center,orbit,ring[0],anchors);
+   if(!useCycles||automatic)growPocket(center,orbit,ring[0],anchors,ring);
    if(useCycles&&!coverage.complete()&&!runCycles(center,orbit,ring,anchors)&&!automatic){
     growPocket(center,orbit,ring[0],anchors);
    }

@@ -1,0 +1,13 @@
+# Adaptive 2D · narrow closed slots (#15)
+
+The pure engagement planner can now compare the ordinary layout with short curved sweeps in straight, axis-aligned slots. This is automatic for qualifying STEP floors and mesh cavities in hybrid and continuous modes. No motion mode or feed is changed. A centred helix, verified opening, uninterrupted opposing banks, room for the assembly and the absence of fixtures and custom leads are prerequisites. The slot must be 3–12 times as long as it is wide, with 0.9–1.1 cutter radii of room on each side of the centre after compensation. Islands, notches, multiple parts and unsupported configurations keep the original planner.
+
+Each trial starts with a private stock ledger seeded from the completed orbit and opening spiral. Reduce the lateral advance until every chord of a turn passes the existing swept engagement and clearance proof. Check both banks and ends, require complete coverage, and time the entire plan including entry, links, hybrid stops and exit with the same machine. Keep the ordinary result on failure, worse residual area or no time gain.
+
+## Reproduction
+
+Run `node scripts/benchmark-adaptive15.mjs` in a checkout containing baseline `28991ee`. Pass one or more IDs to restrict the run, e.g. `slot mesh-slot circle`. The script extracts that engine privately, runs the same fixtures against both engines and writes side-by-side SVG maps and JSON metrics to `artifacts/qa15`. Identical NC is replayed once. The independent replay samples exported motion at 0.02 mm and stock at 0.05 mm, with 0.5° angular sampling. Entry is reported separately. These are sampled software checks, not a prediction of cutting force or proof of physical machine behaviour.
+
+The Ø4 mm reference tool cuts to −2.5 and −4.5 mm with 0.5 mm radial and axial allowance, 0.1 mm tolerance, 1.6 mm engagement and a 78.46° clearing limit. At 1,000 mm/min and 150 mm/s², the hybrid slot simulation changed from 225.93 to 149.93 s, while the continuous control changed from 155.20 to 105.49 s. The STEP hybrid generation median increased from 164 to 234 ms on the test machine. The mesh slot gave the same cycles. Neither mode lost sampled coverage. Hybrid clearing peaked at 77° with a 70.5° 95th percentile, compared with 77.5° and 67.5° previously.
+
+The rectangle, one- and two-island fixtures, circle and larger irregular pocket retained byte-identical NC in both modes. In the circle 896 hybrid turns lacked sufficient clearance for blending. Alternative sampling either cost time or lacked equivalent proof. The independent replay found 0.060 mm² per level just outside the coverage tolerance on the original circle too. Retain the safety stops and report this existing discrepancy separately.

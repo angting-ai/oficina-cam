@@ -1,3 +1,4 @@
+import {adaptiveSlotDomain,planAdaptiveSlotTurns} from './adaptive-slot-turns.js';
 import {planarCoverageGrid} from './adaptive-2d.js';
 import {addAdaptiveLeads} from '../leads/adaptive-leads.js';
 import {fitAdaptive2DHelix,adaptive2DHelixOrbit,adaptive2DHelixSteps} from './adaptive-2d-entry.js';
@@ -38,7 +39,7 @@ function repeatLevels(result,layers,top,continuous){
  multiply(stats.hybrid,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],count);
 }
 
-export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress}){
+export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false}){
  const {boundary}=region,radius=p.diameter/2,clearance=radius+p.allowance+.004;
  const motion=p.adaptive2dMotion??'hybrid',hybrid=motion==='hybrid',continuous=motion==='continuous';
  const count=Math.ceil((top-bottom)/stepdown-1e-10),oz=origin.position[2];
@@ -74,7 +75,8 @@ export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,
    pathSegmentFeeds.push(new Array(row.length).fill(feed));
   };
   const engagement=createEngagementRoughing({model,p:params,top,origin,bounds,grid,append,addSweep:()=>0,linkTiming,
-   retractHeight:()=>safe,mainCount:1,planar:{layout}});
+   retractHeight:()=>safe,mainCount:1,planar:{layout,
+    slot:layout==='slot-turns'?args=>planAdaptiveSlotTurns({...args,region}):null}});
   const level={z:layers[0],kind:'main'},share=hybrid ? .65 : .96;
   const coverage=engagement.planLevel({level,components:[{seed:center,external:false}],clearance:room,safeModel,
    onCoverage:part=>report(checking,part*share)});
@@ -102,6 +104,13 @@ export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,
  const large=Math.min(...region.bounds.max.map((v,i)=>v-region.bounds.min[i]))>=p.diameter*6;
  const strategy=p.adaptive2dStrategy,automatic=strategy==='auto';
  const choices=[[strategy,'long-straight']];
+ // Only compete on a closed channel with an unobstructed assembly and
+ // automatic entry. No stock or rejected turn carries over between layouts.
+ const slot=strategy==='engagement'&&(hybrid||continuous)&&!large&&!hasFixtures&&!p.leads&&!model.assemblyParts&&!p.assemblyIds&&
+  !limits.assumesClearedAbove&&p.flute>=top-bottom+tolerance&&p.reach>=p.flute&&
+  (p.shankDiameter??p.diameter)<=p.diameter&&['step','mesh-cavity'].includes(region.source)&&
+  adaptiveSlotDomain(region,center,radius,clearance);
+ if(slot)choices.push([strategy,'slot-turns']);
  if(automatic)choices.push(['engagement','long-straight']);
  if(large)choices.push([automatic?'engagement':strategy,'clockwise']);
  let best,seconds=Infinity,failure,last=-1,compared=0;
@@ -111,8 +120,10 @@ export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,
    if(fraction-last<.004)return;
    last=fraction;progress({message,fraction});
   };
+  if(i&&slot&&!best)break;
   try{
    const result=candidate(...choices[i],report),a=result.adaptive2d;
+   if(i&&slot&&(!a.slotTurns||a.remainingBeyondTolerance||a.remainingArea>best.adaptive2d.remainingArea+1e-9))continue;
    if(automatic&&i===0&&!a.trochoidal?.cycles)choices.splice(1,1);
    // A winning region can later be joined with other regions. Cache
    // machine timing only on a temporary wrapper, never on that result.
@@ -122,6 +133,7 @@ export function planPlanarRoughing({model,p,origin,limits,region,protect,bounds,
    delete base.p.leads;
    const duration=choices.length===1?0:simulationTimingSummary(base,machine).duration;
    compared++;
+   if(i&&slot&&!(duration<seconds-1e-8))continue;
    // Never exchange complete coverage for speed or drop requested
    // trochoidal cycles in favour of a plain adaptive fallback.
    const priority=info=>Number(info.remainingBeyondTolerance===0)+

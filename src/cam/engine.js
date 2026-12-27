@@ -1123,7 +1123,7 @@ function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strateg
  const [mx,my]=stockMargins(p),clearance=radius+p.allowance+.002;
  if(p.adaptive2dStrategy){
   const bounds={min:[-mx,-my],max:[model.size[0]+mx,model.size[1]+my]};
-  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,
+  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,
    linkTiming:adaptive2DLinkTiming(origin,machine,motionFeedValue(p.feed),safe),progress});
  }
  const stockBounds=p.areaMode==='cad-pocket'&&region.source==='step'&&!hasFixtures&&!strategy&&!layout

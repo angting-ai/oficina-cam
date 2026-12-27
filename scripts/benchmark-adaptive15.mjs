@@ -106,6 +106,7 @@ for(const fixture of await adaptive15Cases()){
    assert.equal(trial.linkRemovalMM2,0);
    assert.equal(trial.plungeRemovalMM2,0);
    assert.equal(trial.linkPeakDeg,0);
+   assert.equal(trial.unverifiedVerticals,0);
    assert.ok(trial.radialMinMM>=f.p.allowance&&trial.axialMinMM>=f.p.allowance);
    for(const [i,l] of trial.levels.entries()){
     assert.equal(l.beyondMM2,0);

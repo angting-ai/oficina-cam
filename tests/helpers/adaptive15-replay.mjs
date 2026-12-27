@@ -73,6 +73,17 @@ function segment(a,b){
  return {a,b,u,v,inv:1/(u*u+v*v||1)};
 }
 
+// Reoccupying a previously visited tool axis proves the entire vertical
+// column is open, even for a landing between two exported vertices. Work
+// on the 0.001 mm NC lattice so a nearly collinear point cannot qualify.
+function visited(m,x,y,z){
+ const units=n=>Math.round(n*1000);
+ const u=units(m.u),v=units(m.v),dx=units(x-m.a[0]),dy=units(y-m.a[1]);
+ const q=u*u+v*v,t=dx*u+dy*v;
+ return q>0&&dx*v===dy*u&&t>=0&&t<=q&&
+  units(m.a[2]-z)*(q-t)+units(m.b[2]-z)*t<=0;
+}
+
 // Analytic boundaries for the synthetic circles, CCW orthogonal polygons
 // and separated round islands. The reachable offset rounds each convex
 // corner with a cutter-radius arc. A sharp corner is not residual stock.
@@ -292,9 +303,9 @@ export function replay15(fixture,result,nc,plan,baseline){
  const targetDeg=Math.acos(1-p.step/r)*180/Math.PI;
  const before=baseline&&snapshots.get(baseline),signature=JSON.stringify([pockets,r,p.allowance,p.meshTolerance]);
  if(baseline)assert.equal(before?.signature,signature,'original report for this pocket required');
- const masks=[],stats={pitchMM,spacingMM,binDeg,targetDeg,levels:[],radialMinMM:Infinity,axialMinMM:Infinity,
+ const masks=[],history=[],stats={pitchMM,spacingMM,binDeg,targetDeg,levels:[],radialMinMM:Infinity,axialMinMM:Infinity,
   wallMinMM:Infinity,islandMinMM:Infinity,linkRemovalMM2:0,rapidRemovalMM2:0,plungeRemovalMM2:0,
-  submergedRapids:0,declaredLinks:0,linkPeakDeg:0,commands};
+  submergedRapids:0,verticalChecks:0,unverifiedVerticals:0,declaredLinks:0,linkPeakDeg:0,commands};
  let l,depth=0;
  function finish(){
   assert.equal(depth,l.z,'missing layer');
@@ -319,6 +330,8 @@ export function replay15(fixture,result,nc,plan,baseline){
   l.radialMinMM=Math.min(l.radialMinMM,c.radialMM);
   if(c.kind==='rapid'||c.kind==='retract'||c.kind==='plunge'){
    assert.ok(!m.u&&!m.v,'submerged lateral rapid or plunge');
+   stats.verticalChecks++;
+   if(!history.some(prior=>visited(prior,c.x,c.y,low)))stats.unverifiedVerticals++;
    if(c.kind==='rapid')stats.submergedRapids++;
    l.accept(m,c);
    if(c.kind==='plunge')stats.plungeRemovalMM2+=c.area;
@@ -330,6 +343,7 @@ export function replay15(fixture,result,nc,plan,baseline){
   depth=c.z;
   const values=engagement(m,c,l,r);
   l.accept(m,c);
+  history.push(m);
   // Link annotations are incomplete in both modes. Count actual air
   // travel separately, retaining the provenance of every explicit link.
   if(c.declaredLink)stats.declaredLinks++;

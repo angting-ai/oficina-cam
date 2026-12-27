@@ -29,7 +29,10 @@ test('Replay #15 measures exported clearing and helical entry separately',()=>{
  assert.ok(r.entry.aboveSimulatedSeconds>r.entry.aboveSeconds);
  near(r.commands.reduce((s,c)=>s+c.seconds,3),plan.duration);
  near(r.commands.reduce((s,c)=>s+c.nominalSeconds,0),motionPlan(result).duration);
- assert.equal(r.commands.filter(c=>c.stop&&c.feed===1000).length,888);
+ const stops=r.commands.filter(c=>c.stop&&c.feed===1000).length;
+ assert.ok(stops>0&&stops<r.commands.filter(c=>c.feed===1000).length);
+ assert.equal(stops,plan.segments.filter(s=>s.feed===1000&&s.motionGeometry.exactStop).length);
+ assert.ok(r.verticalChecks>0&&r.unverifiedVerticals===0);
  assert.ok(r.commands.some(c=>c.kind==='link'&&!c.area&&!c.angle));
  assert.equal(r.rapidRemovalMM2+r.plungeRemovalMM2+r.linkRemovalMM2+r.linkPeakDeg,0);
  assert.ok(r.radialMinMM>=.5&&r.axialMinMM===.5);
