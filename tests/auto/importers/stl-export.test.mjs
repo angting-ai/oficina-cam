@@ -35,7 +35,7 @@ for(const index of [2,3,4])for(let axis=0;axis<3;axis++)assert.equal(specialView
 assert.equal(specialView.getFloat32(84+5*50+8,true),1);
 for(const model of [null,{}, {triangles:[]},{triangles:{}},{triangles:[undefined]},{triangles:[new Array(8).fill(0)]},{triangles:[new DataView(new ArrayBuffer(36))]}])assert.throws(()=>exportBinarySTL(model),/malha|Triângulo/);
 for(const bad of [NaN,Infinity,-Infinity,1e40,-1e40,'1',undefined]){const triangle=forward.slice();triangle[4]=bad;assert.throws(()=>exportBinarySTL({triangles:[triangle]}),/Coordenada inválida/);}
-const oversized=[];oversized.length=STL_EXPORT_MAX_TRIANGLES+1;assert.throws(()=>exportBinarySTL({triangles:oversized}),/250 mil/);
+const oversized=[];oversized.length=STL_EXPORT_MAX_TRIANGLES+1;assert.throws(()=>exportBinarySTL({triangles:oversized}),/500\.001.*500\.000.*STEP/);
 
 // Downloads keep Unicode basenames, never expose a local directory path, and
 // remain valid Windows filenames with one STL extension.

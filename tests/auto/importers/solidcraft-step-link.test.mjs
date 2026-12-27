@@ -1,13 +1,12 @@
-import {createConfigurationBook,changeConfiguration,configurationDocument} from '../../../src/projects/project-configurations.js';
-import {propagateConfigurationCAD,dropConfigurationSources} from '../../../src/projects/configuration-cad.js';
-import {remapConfigurationRegions,updateConfigurationCAD} from '../../../src/projects/configuration-cad-update.js';
+import {createConfigurationBook,changeConfiguration,configurationDocument,stageConfigurationModels} from '../../../src/projects/project-configurations.js';
+import {remapConfigurationRegions} from '../../../src/projects/configuration-cad-update.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import initOCCT from 'occt-import-js';
 import {rotateModel,parseSTL,generate} from '../../../src/cam/engine.js';
 import {createSolidCraftController} from '../../../src/desktop/solidcraft-desktop.js';
-import {convertCADMesh,encodeSTEPSource,MODEL_MAX_BYTES} from '../../../src/importers/model-import.js';
+import {convertCADMesh,encodeSTEPSource,decodeSolidCraftExport} from '../../../src/importers/model-import.js';
 import {sameSTEPGeometry,stepProfilesForModel,matchSTEPProfile} from '../../../src/importers/step-profiles.js';
 import {parseProject,serializeProject} from '../../../src/projects/project.js';
 import {remapProjectRegions} from '../../../src/projects/project-regions.js';
@@ -34,7 +33,7 @@ const extract=name=>{
 };
 // Exercise the real app update and replacement path through the existing
 // controller. The bridge mock exposes two different fixture bodies.
-const c={rotateModel,parseSTL,remapConfigurationRegions,convertCADMesh,encodeSTEPSource,MODEL_MAX_BYTES,stepProfilesForModel,matchSTEPProfile,sameSTEPGeometry,remapProjectRegions,selectedCADProfiles,cadProfileParameters,
+const c={rotateModel,parseSTL,remapConfigurationRegions,convertCADMesh,encodeSTEPSource,decodeSolidCraftExport,stepProfilesForModel,matchSTEPProfile,sameSTEPGeometry,remapProjectRegions,selectedCADProfiles,cadProfileParameters,
  projectSource:null,entries:[],version:1,projectSessionVersion:1,projectIOVersion:0,projectIOBusy:false,originalModel:null,model:null,appliedRotation:[0,0,0],
  draftNeedsAreaReview:false,result:null,selectedFaces:new Set(),cavitySelections:[],linkedSTLHandle:null,editingId:null,projectRestoring:false,
  atob,structuredClone,crypto,camWorkspace:{open(){}},$:()=>({}),
@@ -84,7 +83,7 @@ const front=()=>tab.configurationBook.items[0];
 // data with the same realm as the project reader.
 const serializeSnapshot=value=>serializeProject(structuredClone(value));
 Object.assign(c,{activeProjectTab:()=>tab,captureProjectState:doc,configurationDocument,serializeProject:serializeSnapshot,
- updateConfigurationCAD,propagateConfigurationCAD,dropConfigurationSources,translateText:t=>t});
+ stageConfigurationModels,translateText:t=>t});
 vm.runInContext(extract('stageConfigurationSources')+'\n'+extract('shareModelRevision'),c);
 plateBytes=renamed;revision++;
 assert.equal(await controller.updateNow(),true,controller.getState().error);

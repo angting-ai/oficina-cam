@@ -78,7 +78,8 @@ export function createInputJobs({jobs,uuid,now,signal,expiresAt}){
     try{check();}catch{error={code:'REVISION_CONFLICT'};}
     const failure=inputFailure(error,expectedRevision,draftId);
     const state=failure.code==='REVISION_CONFLICT'?'stale':['UNSUPPORTED_BODY','UNSUPPORTED_TOPOLOGY','FILE_NOT_APPROVED',
-     'SCALE_MISMATCH','LOCAL_PROFILE_REQUIRED','RESOURCE_MISMATCH','INVALID_GEOMETRY'].includes(failure.code)?'needs_input':'failed';
+     'SCALE_MISMATCH','LOCAL_PROFILE_REQUIRED','RESOURCE_MISMATCH','INVALID_GEOMETRY',
+     'STL_SIZE_LIMIT','STL_TRIANGLE_LIMIT'].includes(failure.code)?'needs_input':'failed';
     finish(state,failure);
    }
   }

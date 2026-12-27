@@ -2,8 +2,8 @@ import {nativeImageGray} from './image-kernel.js';
 import {balance,beginStroke,applyBrush,camGrid,binarySTL,grayPNG16} from './relief-core.js';
 import {sampleReliefPNG16} from './relief-png.js';
 import {parseSTL} from '../cam/engine.js';
-import {MODEL_MAX_BYTES} from '../importers/model-import.js';
-import {STL_EXPORT_MAX_TRIANGLES,stlExportFilename} from '../importers/stl-export.js';
+import {MODEL_MAX_BYTES,RELIEF_MAX_TRIANGLES} from '../importers/model-limits.js';
+import {stlExportFilename} from '../importers/stl-export.js';
 import {reliefHeightMM,reliefSettings} from './heightmap.js';
 
 // The grid is a sampling of the crop. Its rounded aspect must never change the part size.
@@ -86,7 +86,7 @@ export function createReliefSession(source,resume,preferTones=false){
   stroke=null;
  }
  function stl(d,forCAM){
-  const grid=forCAM?camGrid(heights,width,height,STL_EXPORT_MAX_TRIANGLES,MODEL_MAX_BYTES):{values:heights,width,height};
+  const grid=forCAM?camGrid(heights,width,height,RELIEF_MAX_TRIANGLES,MODEL_MAX_BYTES):{values:heights,width,height};
   return binarySTL(grid.values,grid.width,grid.height,d.widthMM,d.reliefMM,d.baseMM,d.heightMM);
  }
  function model(d,name){

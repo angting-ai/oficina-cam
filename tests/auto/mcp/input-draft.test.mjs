@@ -6,7 +6,7 @@ import {createMCPApplication} from '../../../src/desktop/mcp-app.js';
 import {MCP_TOOLS,validateMCPInput} from '../../../src/desktop/mcp-schema.js';
 import {createInputDraftHost} from '../../../src/application/input-draft.js';
 import {createCalculationJobs} from '../../../src/application/calculation-jobs.js';
-import {importedGeometry,inspectGeometry} from '../../../src/application/input-geometry.js';
+import {importedGeometry,inspectGeometry,meshEdgeKey} from '../../../src/application/input-geometry.js';
 import {defaultProjectMachine} from '../../../src/machines/machine-profile.js';
 import {generate} from '../../../src/cam/engine.js';
 import {createProgram} from '../../../src/postprocessors/program.js';
@@ -272,6 +272,55 @@ test('Import at the consent deadline frees its slot before the late response and
  retry.resolve({file,profile});
  assert.equal((await job(0,next)).state,'succeeded');
  assert.equal(h.current.source,null);
+});
+
+test('Local picker advertises separate format limits and imports an STL above the legacy transport ceiling',async()=>{
+ const size=25*1024*1024+1;
+ const file={name:'limited.stl',size,arrayBuffer(){
+  const bytes=Buffer.alloc(size,32);
+  bytes.write('solid part\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 1\nendsolid\n');
+  return bytes.buffer;
+ }};
+ const h=harness({pickModel:()=>({file})});
+ const {limits}=await h.ok('get_capabilities',negotiate);
+ assert.equal(limits.byFormat.stl.maxBytes,128*1024*1024);
+ assert.equal(limits.byFormat.stl.maxTriangles,500000);
+ assert.equal(limits.byFormat.step.maxBytes,25*1024*1024);
+ assert.equal(limits.byFormat.step.maxTriangles,250000);
+ const {edit,job}=await h.begin();
+ const args=edit(0,'large',{...importing,format:'stl',unit:'mm'});
+ const info=await job(0,await h.ok('import_model',args));
+ assert.deepEqual(info.result.model.size,[1,1,1]);
+ assert.equal(info.state,'needs_input');
+});
+
+test('MCP V2 reports actionable STL limits without exposing the local file or parser text',async()=>{
+ for(const code of ['STL_SIZE_LIMIT','STL_TRIANGLE_LIMIT']){
+  const oversized=code==='STL_SIZE_LIMIT';
+  let reads=0;
+  const file={name:'confidential.stl',size:oversized?128*1024*1024+1:84+500001*50,arrayBuffer(){
+   reads++;
+   const bytes=new ArrayBuffer(this.size);
+   new DataView(bytes).setUint32(80,500001,true);
+   return bytes;
+  }};
+  const h=harness({pickModel:()=>({file})});
+  const {edit,job,d}=await h.begin();
+  const args=edit(0,'limited',{...importing,format:'stl',unit:'mm'});
+  const info=await job(0,await h.ok('import_model',args));
+  assert.equal(info.state,'needs_input');
+  assert.equal(reads,oversized?0:1);
+  const action=oversized?'Export a binary STL or use STEP.':'Export the STL with a larger tolerance or use STEP.';
+  assert.deepEqual(info.error,{code,field:'model',entityId:d.draftId,revision:0,retryable:false,evidenceRef:null,action});
+  assert.equal(info.result,undefined);
+ }
+});
+
+test('diagnostic edge keys remain distinct above one million welded vertex IDs',()=>{
+ const id=(x,y)=>meshEdgeKey(x,y,500000);
+ assert.notEqual(id(0,1000002),id(1,2));
+ assert.equal(id(1000002,0),id(0,1000002));
+ assert.ok(Number.isSafeInteger(id(1499998,1499999)));
 });
 
 test('STL requires explicit units. An open mesh stays diagnostic and cannot issue a selection',async()=>{

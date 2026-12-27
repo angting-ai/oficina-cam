@@ -87,6 +87,7 @@ export const workflowChapters = [
 <tr><td>DXF, SVG</td><td>W rysunkach wektorowych sprawdź jednostkę, skalę fizyczną i profile zamknięte.</td></tr>
 <tr><td>PNG, JPEG</td><td>Wybierz relief, wektoryzację lub fotograwerowanie.</td></tr>
 </tbody></table>
+<p>Lokalnie można wczytać plik STL o rozmiarze do 128 MiB i liczbie trójkątów do 500 000. Jeśli plik jest za duży, wyeksportuj go w binarnym formacie STL. Jeśli ma za dużo trójkątów, zwiększ tolerancję eksportu lub użyj formatu STEP. Limity dla STEP, IGES i OBJ wynoszą 25 MiB i 250 000 trójkątów.</p><p>Limit 64 MiB dla całego projektu obejmuje wszystkie części i ustawienia. Starsze wersje nie otworzą projektu, jeśli którykolwiek źródłowy plik STL przekracza 25 MiB lub zawiera ponad 250 000 trójkątów.</p>
 <h2 id="modelo-cad">Oryginalne dane CAD</h2>
 <p>Źródło STEP jest zachowywane razem z siatką. Odpowiednie krzywe zamknięte wykorzystaj w operacji <a href="#contorno-externo">Kontur 2D</a>, a płaskie dno i wyspy w operacji <a href="#desbaste-2d">Obróbka zgrubna 2D</a> lub w strategii <a href="#adaptativo-2d">adaptacyjnej</a>. Na obsługiwanych powierzchniach <a href="#paralelo-3d">Równoległa 3D</a> może ocenić styk narzędzia, a <a href="#furacao">operacje na otworach</a> cechy walcowe. Z siatki STL nie da się uzyskać rzeczywistego łuku CAD.</p>
 <h2 id="modelo-vetores">Wektory</h2>

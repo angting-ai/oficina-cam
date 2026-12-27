@@ -1,5 +1,13 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Não foi possível importar o STL:":
+  "STL dosyası içe aktarılamadı:",
+ "Não foi possível atualizar o STL:":
+  "STL dosyası güncellenemedi:",
+ "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":
+  "Bu STL dosyasında {count} üçgen var. Sınır {limit}. Daha büyük toleransla dışa aktarın veya STEP kullanın.",
+ "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
+  "STL dosyası {limit} MiB sınırını aşıyor. İkili STL olarak dışa aktarın veya STEP kullanın.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Bu dil indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"XYZ için kütüğün üstünü (●) veya altını (◆) seçin. Yalnızca XY için vurgulanan delik kenarını işaret edin.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Merkezi ve eksenleri kontrol edin. XY konumunu onaylamak ve Z referansını korumak için delik kenarına tıklayın.",
@@ -3827,7 +3835,6 @@ export const I18N_TR = {
  "Qualidade de simulação inválida.":"Geçersiz simülasyon kalitesi.",
  "Modal indisponível":"İletişim kutusu kullanılamıyor",
  "Não há malha STL para exportar.":"Dışa aktarılacak STL ağı yok.",
- "STL excede o limite de 250 mil triângulos do aplicativo.":"STL, uygulamanın 250.000 üçgen sınırını aşıyor.",
  "Coordenada inválida no triângulo":"Geçersiz koordinat içeren üçgen",
  "Malha de simulação inválida.":"Geçersiz simülasyon ızgarası.",
  "Índices da superfície indisponíveis.":"Yüzey indisleri kullanılamıyor.",

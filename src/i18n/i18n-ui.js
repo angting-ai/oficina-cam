@@ -3147,7 +3147,6 @@ Percurso vazio.|Empty toolpath.|Trayectoria vacía.
 Qualidade de simulação inválida.|Invalid simulation quality.|Calidad de simulación no válida.
 Modal indisponível|Dialog unavailable|Diálogo no disponible
 Não há malha STL para exportar.|No STL mesh to export.|No hay malla STL para exportar.
-STL excede o limite de 250 mil triângulos do aplicativo.|STL exceeds the app limit of 250,000 triangles.|El STL supera el límite de 250 mil triángulos de la aplicación.
 Coordenada inválida no triângulo|Invalid coordinate in triangle|Coordenada no válida en triángulo
 Malha de simulação inválida.|Invalid simulation grid.|Malla de simulación no válida.
 Índices da superfície indisponíveis.|Surface indices unavailable.|Índices de superficie no disponibles.

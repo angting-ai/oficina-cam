@@ -1,5 +1,13 @@
 // Russian UI strings, keyed by the same authored phrases as the other catalogs.
 export const I18N_RU = {
+ "Não foi possível importar o STL:":
+  "Не удалось импортировать STL:",
+ "Não foi possível atualizar o STL:":
+  "Не удалось обновить STL:",
+ "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":
+  "В этом STL число треугольников равно {count}. Допустимо до {limit}. Увеличьте допуск при экспорте или используйте STEP.",
+ "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
+  "Размер STL превышает {limit} МиБ. Экспортируйте в двоичный STL или используйте STEP.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Не удалось загрузить этот язык. Проверьте соединение и повторите попытку.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Для XYZ выберите верх (●) или низ (◆) заготовки. Чтобы задать только XY, укажите подсвеченную кромку отверстия.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Проверьте центр и оси. Щёлкните по кромке отверстия, чтобы подтвердить XY и сохранить отсчёт Z.",
@@ -1214,7 +1222,6 @@ export const I18N_RU = {
  "Qualidade de simulação inválida.": "Недопустимое качество симуляции.",
  "Modal indisponível": "Диалоговое окно недоступно",
  "Não há malha STL para exportar.": "Нет сетки STL для экспорта.",
- "STL excede o limite de 250 mil triângulos do aplicativo.": "STL превышает предел приложения в 250 тыс. треугольников.",
  "Coordenada inválida no triângulo": "Недопустимая координата в треугольнике",
  "Malha de simulação inválida.": "Недопустимая сетка симуляции.",
  "Índices da superfície indisponíveis.": "Индексы поверхности недоступны.",

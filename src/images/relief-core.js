@@ -1,5 +1,5 @@
 import {nativeImageBalance,nativeImageBlur,nativeImageResample,nativeImageSTL} from './image-kernel.js';
-import {STL_EXPORT_MAX_TRIANGLES} from '../importers/stl-export.js';
+import {RELIEF_MAX_TRIANGLES} from '../importers/model-limits.js';
 
 const gridError = 'A grade do relevo é inválida.';
 const clamp01 = value => Math.max(0, Math.min(value, 1));
@@ -182,10 +182,10 @@ function resampleRows(data, width, height, columns) {
  return output;
 }
 
-export function camGrid(values, width, height, maxTriangles = STL_EXPORT_MAX_TRIANGLES, maxBytes = 25000000) {
+export function camGrid(values, width, height, maxTriangles = RELIEF_MAX_TRIANGLES, maxBytes = 25000000) {
  checkMap(values, width, height);
  const bySize = Math.floor((maxBytes - 84) / 50);
- const limit = Math.min(STL_EXPORT_MAX_TRIANGLES, bySize, Math.floor(maxTriangles));
+ const limit = Math.min(RELIEF_MAX_TRIANGLES, bySize, Math.floor(maxTriangles));
  if (!(limit >= triangleCount(2, 2))) throw Error('Limite de malha inválido.');
  let columns = width, rows = height;
  // Step down at the next rounding boundary on either axis, preserving aspect.

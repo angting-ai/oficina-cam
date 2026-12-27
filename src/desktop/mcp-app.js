@@ -2,7 +2,8 @@ import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
 import {inputFailure} from '../application/input-failure.js';
 import {applyCuttingParameters,resolveNativeOperation} from '../application/operation-resolution.js';
-import {inputTools,MCP_TOOLS,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
+import {inputTools,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
+import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
 import {localOutputReference,localOutputSelection} from '../application/local-output.js';
 import {createProgram,operationNames,invalidateMachiningDependencies} from '../postprocessors/program.js';
@@ -14,6 +15,7 @@ import {presetProposal} from '../tools/preset-library.js';
 import {updateSetupParameters,rotateOperationRegions} from '../projects/setup-update.js';
 import {validateMachineProfile,machineHolderKey} from '../machines/machine-profile.js';
 
+const transportError='The MCP Base64 transport accepts up to 25 MiB before encoding. Import larger STL files locally.';
 const mcpTools=new Map(MCP_TOOLS.map(tool=>[tool.name,tool]));
 const toolFields=['tool','diameter','flute','flutes','taperAngle','reach','shankDiameter','feed','plunge','rpm'];
 const artifactLimit=64*1024*1024,cacheLimit=128*1024*1024,artifactLifetime=30*60*1000;
@@ -168,8 +170,16 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='import_stl'){
    mcpAssert(/\.stl$/i.test(args.name)&&!/[\\/]/.test(args.name),'INVALID_ARGUMENT','Use an STL filename without a filesystem path.');
    mcpAssert(args.replaceExisting===true||!s.source&&!s.entries.length,'MODEL_EXISTS','Use replaceExisting=true to update this project model, or create a new project.');
-   mcpAssert(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(args.dataBase64),'INVALID_ARGUMENT','Invalid STL base64.');
-   const raw=atob(args.dataBase64);mcpAssert(raw.length<=25*1024*1024,'MODEL_TOO_LARGE','STL exceeds25MiB.');const bytes=Uint8Array.from(raw,char=>char.charCodeAt(0)),model=parseSTL(bytes.buffer);ensure(context);ports.importModel(model,args.name,bytes.length,args.replaceExisting===true,()=>current(context));return {...describeMCPProject(state(s.id)),sourceUnit:'mm',scaleToMm:1};
+   const data=args.dataBase64;
+   const padding=data.endsWith('==')?2:data.endsWith('=')?1:0;
+   // A quantified group for each quartet can overflow the regexp stack on a valid large upload.
+   mcpAssert(data.length%4===0&&!/[^A-Za-z0-9+/]/.test(data.slice(0,data.length-padding)),'INVALID_ARGUMENT','Invalid STL base64.');
+   mcpAssert(data.length/4*3-padding<=MCP_STL_MAX_BYTES,'MODEL_TOO_LARGE',transportError);
+   const bytes=decodeModelBytes(data);
+   const model=parseSTL(bytes.buffer);
+   ensure(context);
+   ports.importModel(model,args.name,bytes.length,args.replaceExisting===true,()=>current(context));
+   return {...describeMCPProject(state(s.id)),sourceUnit:'mm',scaleToMm:1};
   }
   if(name==='update_setup'){
    const setup={...s.setup,...args.setup},rotation=args.rotation??s.rotation,model=args.rotation?rotateModel(s.originalModel,rotation):s.model;
@@ -248,6 +258,8 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    }
    if(inputs?.negotiated(context)&&name!=='get_status')
     return {...output({error:inputFailure({code:'POLICY_DENIED'})}),isError:true};
+   if(name==='import_stl'&&typeof args?.dataBase64==='string')
+    mcpAssert(args.dataBase64.length<=MCP_STL_MAX_BASE64,'MODEL_TOO_LARGE',transportError);
    validateMCPInput(args,tool.inputSchema);
    if(args.projectId&&ports.state(args.projectId)?.assisted)throw failure('NC_ACCESS_DENIED',ncDenied);
    if(name==='export_project'||name==='read_artifact')bindArtifacts(context);

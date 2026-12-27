@@ -41,6 +41,9 @@ const expectedRevision={...integer(0,Number.MAX_SAFE_INTEGER),description:'Revis
 const target={projectId},mutation={projectId,expectedRevision},operationId=integer(1,Number.MAX_SAFE_INTEGER),ids=array(operationId);
 const readTarget={projectId,setupId:string(100),expectedRevision};
 const tool=(name,description,properties={},required=[],readOnly=true,destructive=false)=>({name,description,inputSchema:object(properties,required),annotations:{readOnlyHint:readOnly,destructiveHint:destructive,idempotentHint:readOnly,openWorldHint:false}});
+// Legacy JSON transport has a separate ceiling. Local draft files do not travel over HTTP.
+export const MCP_STL_MAX_BYTES=25*1024*1024;
+export const MCP_STL_MAX_BASE64=4*Math.ceil(MCP_STL_MAX_BYTES/3);
 export const MCP_TOOLS=[
  tool('get_status','Read application readiness, active project and busy state. Start here.'),
  tool('list_projects','List independent open CAM project tabs and their revision numbers.'),
@@ -49,7 +52,11 @@ export const MCP_TOOLS=[
  tool('get_operation_schema','Get supported parameters, units and defaults for a strategy. Existing strategy types cannot be changed.',{operation:choice(...MCP_STRATEGIES)},['operation']),
  tool('create_project','Create an independent unsaved project tab. Never replaces a project containing work.',{name:string()},['name'],false),
  tool('activate_project','Explicitly activate an existing tab; pending library edits or calculations prevent switching.',mutation,['projectId','expectedRevision'],false),
- tool('import_stl','Legacy input assumes millimeters (mm). Import binary or ASCII STL bytes encoded as base64 (max25MiB). No filesystem path access. replaceExisting=true preserves operations and invalidates paths on geometry changes.',{...mutation,name:string(255),dataBase64:{type:'string',minLength:1,maxLength:34952536},replaceExisting:bool},['projectId','expectedRevision','name','dataBase64'],false,true),
+ tool('import_stl','Legacy input assumes millimeters (mm). The Base64 transport accepts up to 25 MiB before encoding. '+
+  'For larger STL files, import locally. No filesystem path access. '+
+  'replaceExisting=true preserves operations and invalidates paths on geometry changes.',
+  {...mutation,name:string(255),dataBase64:string(MCP_STL_MAX_BASE64),replaceExisting:bool},
+  ['projectId','expectedRevision','name','dataBase64'],false,true),
  tool('update_setup','Update stock/G54, absolute XYZ part rotation, project name or selected machine. Geometry/setup changes invalidate dependent toolpaths.',{...mutation,setup:MCP_SETUP_SCHEMA,rotation:{type:'array',items:number('Absolute XYZ angle, degrees',-360000,360000),minItems:3,maxItems:3},machineId:string(100),name:string()},['projectId','expectedRevision'],false),
  tool('add_operation','Add a validated operation with pending toolpath. Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.',{...mutation,operation:choice(...MCP_STRATEGIES),name:string(80),toolNumber:integer(1,255),toolId:string(80),presetMaterial:string(80),parameters:allParameters},['projectId','expectedRevision','operation'],false),
  tool('update_operation','Edit an existing operation, preserving its strategy. Tool/preset changes affect this operation only. Recalculate afterward.',{...mutation,operationId,name:string(80),toolNumber:integer(1,255),toolId:string(80),presetMaterial:string(80),parameters:allParameters},['projectId','expectedRevision','operationId'],false),

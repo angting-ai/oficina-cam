@@ -767,7 +767,7 @@
     },
     {
       "name": "import_stl",
-      "description": "Legacy input assumes millimeters (mm). Import binary or ASCII STL bytes encoded as base64 (max25MiB). No filesystem path access. replaceExisting=true preserves operations and invalidates paths on geometry changes.",
+      "description": "Legacy input assumes millimeters (mm). The Base64 transport accepts up to 25 MiB before encoding. For larger STL files, import locally. No filesystem path access. replaceExisting=true preserves operations and invalidates paths on geometry changes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1594,9 +1594,9 @@
                 "items": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 249999
+                  "maximum": 499999
                 },
-                "maxItems": 250000,
+                "maxItems": 500000,
                 "uniqueItems": true
               },
               "limitTopRef": {
@@ -1999,9 +1999,9 @@
                 "items": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 249999
+                  "maximum": 499999
                 },
-                "maxItems": 250000,
+                "maxItems": 500000,
                 "uniqueItems": true
               },
               "limitTopRef": {

@@ -1,9 +1,33 @@
+import {CAD_MAX_TRIANGLES,checkModelSize} from './model-limits.js';
 import {normalize} from '../cam/engine.js';
 import {OBJ_UNITS,readOBJ} from './obj-import.js';
 
 export const CAD_TOLERANCE_MM = 0.05;
 export const MODEL_ACCEPT = '.stl,.step,.stp,.ste,.igs,.iges,.obj,.png,.jpg,.jpeg';
-export const MODEL_MAX_BYTES = 25*1024*1024;
+
+export async function readModelBuffer(file,format){
+ checkModelSize(file.size,format);
+ const buffer=await file.arrayBuffer();
+ checkModelSize(buffer.byteLength,format);
+ return buffer;
+}
+
+// Check the decoded length before allocating. Base64's last quartet may
+// represent one, two or three bytes, including at the exact size limit.
+export function decodeSolidCraftExport({format,bytesBase64}){
+ if(typeof bytesBase64!=='string')throw Error('Malha CAD inválida.');
+ const padding=bytesBase64.endsWith('==')?2:bytesBase64.endsWith('=')?1:0;
+ checkModelSize(bytesBase64.length*3/4-padding,format==='step'?'step':'stl');
+ return decodeModelBytes(bytesBase64).buffer;
+}
+
+export function decodeModelBytes(bytesBase64){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(bytesBase64);
+ const raw=atob(bytesBase64);
+ const bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return bytes;
+}
 
 export function modelFileFormat(name) {
  const extension=name.slice(name.lastIndexOf('.')+1).toLowerCase();
@@ -66,7 +90,7 @@ function cadFaceId(triangles,first,last,translation){
 }
 
 function importedFaceRanges(source,triangleCount){
- if(!Array.isArray(source)||!source.length||source.length>250000)return null;
+ if(!Array.isArray(source)||!source.length||source.length>CAD_MAX_TRIANGLES)return null;
  if(source.some(range=>!Number.isInteger(range?.first)||!Number.isInteger(range.last)
   ||range.first<0||range.last<range.first-1||range.last>=triangleCount))return null;
  // OCCT can enumerate a face without triangles. There is nothing to pick.
@@ -82,7 +106,7 @@ export function convertCADMesh(data,{cadTessellationToleranceMM=data?.cadTessell
  while(node?.children?.length===1&&!node.meshes?.length)node=node.children[0];
  if(node?.children?.length||node?.meshes?.length!==1||data.meshes.length!==1)throw Error('Importe apenas uma peça. Montagens e arquivos com múltiplas peças não são suportados.');
  const mesh=data.meshes[0],positions=mesh.attributes.position.array,indices=mesh.index.array;
- if(indices.length%3||indices.length>750000)throw Error('Limite: 250 mil triângulos.');
+ if(indices.length%3||indices.length>3*CAD_MAX_TRIANGLES)throw Error('Limite: 250 mil triângulos.');
  const triangles=[];
  for(let i=0;i<indices.length;i+=3){
   const triangle=[];

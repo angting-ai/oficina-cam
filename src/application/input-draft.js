@@ -6,7 +6,8 @@ import {createInputJobs,inputFailure} from './input-jobs.js';
 import {draftSummary,linkedIdentity,preparationPending,prepareChange,scopedProject} from './input-setup.js';
 import {inputFrame,resolveInputSelection} from './input-geometry.js';
 import {libraryPage,localCatalog,requireInput} from './input-resources.js';
-import {modelFileFormat,MODEL_MAX_BYTES} from '../importers/model-import.js';
+import {modelFileFormat} from '../importers/model-import.js';
+import {modelMaxBytes,MODEL_MAX_BYTES,STL_MAX_BYTES,MODEL_MAX_TRIANGLES,CAD_MAX_TRIANGLES} from '../importers/model-limits.js';
 
 const lifetime=30*60*1000;
 const canonical=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?
@@ -27,7 +28,8 @@ async function importInput(ports,base,args,modelId,signal,phase){
  if(link)input.linked={source:base.source,originalModel:base.originalModel};
  else{
   const file=grant.file;
-  requireInput(file?.size>0&&file.size<=MODEL_MAX_BYTES&&modelFileFormat(file.name)===format,'INVALID_GEOMETRY');
+  requireInput(file?.size>0&&modelFileFormat(file.name)===format,'INVALID_GEOMETRY');
+  requireInput(file.size<=modelMaxBytes(format),format==='stl'?'STL_SIZE_LIMIT':'INVALID_GEOMETRY');
   input.buffer=await file.arrayBuffer();
   requireInput(input.buffer.byteLength===file.size,'INVALID_GEOMETRY');
   phase('converting',1,3);
@@ -196,7 +198,9 @@ export function createInputDraftHost(ports,{jobs,now,uuid}){
     comparison:c.scope==='prepare'?{...plateLimits,parameter:'drillOrder',analyticalOnly:true}:false},
    formats:{step:'single-body',stl:'diagnostic-mm-or-in'},operations:['contours2d','drill'],access:['+Z'],workOffsets:['G54'],
    checks:['body','scale','mesh','topology','stock','origin','support'],tasks:false,jobPolling:true,
-   limits:{maxBytes:MODEL_MAX_BYTES,maxTriangles:250000,maxDrafts:2,maxIntents:128,maxJobs:32,jobTimeoutMs:120000,replayUntil:c.expiresAt}};
+   limits:{maxBytes:MODEL_MAX_BYTES,maxTriangles:CAD_MAX_TRIANGLES,
+    byFormat:{stl:{maxBytes:STL_MAX_BYTES,maxTriangles:MODEL_MAX_TRIANGLES},step:{maxBytes:MODEL_MAX_BYTES,maxTriangles:CAD_MAX_TRIANGLES}},
+    maxDrafts:2,maxIntents:128,maxJobs:32,jobTimeoutMs:120000,replayUntil:c.expiresAt}};
   if(c.scope!=='prepare'||!ports.discoverXYZ)return {...capabilities,candidates:[]};
   return ports.discoverXYZ(c).catch(()=>[]).then(offers=>{
    authorize(c,context);

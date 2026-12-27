@@ -1,3 +1,4 @@
+import {MODEL_MAX_TRIANGLES} from '../../importers/model-limits.js';
 import {createPlanarIndex,shiftPlanarIndex} from '../../geometry/planar-kernel.js';
 // Closed cavity chains from a horizontal section of the original STL. Vertex
 // identity is exact: nearby endpoints are never welded to close a mesh gap.
@@ -26,7 +27,9 @@ function cavityValidateChains(loops,tick=()=>{},batch=null){
 function cavityModelSize(model){if(!model||!Array.isArray(model.size)||model.size.length!==3||!model.size.every(Number.isFinite)||model.size[0]<=0||model.size[1]<=0||model.size[2]<0)throw Error('Modelo inválido para selecionar cavidade.');return model.size;}
 function cavityTick(state){if(++state.work>cavityDetectionBudget)throw Error('Busca automática da cavidade muito complexa. Informe a altura da silhueta e selecione novamente.');}
 function cavityPrepare(model){
- const size=cavityModelSize(model);if(!Array.isArray(model.triangles)||!model.triangles.length||model.triangles.length>250000)throw Error('STL inválido ou muito grande para selecionar cavidade.');
+ const size=cavityModelSize(model);
+ if(!Array.isArray(model.triangles)||!model.triangles.length||model.triangles.length>MODEL_MAX_TRIANGLES)
+  throw Error('STL inválido ou muito grande para selecionar cavidade.');
  const vertices=[],ids=new Map(),triangles=[],levels=new Set();
  for(const t of model.triangles){if(!Array.isArray(t)||t.length!==9||!t.every(Number.isFinite))throw Error('STL contém coordenadas inválidas.');const indices=[];for(let k=0;k<9;k+=3){const p=t.slice(k,k+3),key=p.join(',');let id=ids.get(key);if(id===undefined){id=vertices.length;ids.set(key,id);vertices.push(p);levels.add(p[2]);}indices.push(id);}const zs=indices.map(i=>vertices[i][2]);triangles.push({id:triangles.length,vertices:indices,minZ:Math.min(...zs),maxZ:Math.max(...zs)});}
  const sorted=[...levels].sort((a,b)=>b-a);return {size,vertices,triangles,levels:sorted,levelIndices:new Map(sorted.map((value,index)=>[value,index]))};

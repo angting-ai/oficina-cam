@@ -1,3 +1,4 @@
+import {RELIEF_MAX_TRIANGLES} from '../importers/model-limits.js';
 // Recover only the two mesh layouts written by Oficina CAM. A bounding box,
 // triangle count or regular-looking top surface alone is not sufficient.
 export function recoverReliefGrid(model,source){
@@ -6,7 +7,7 @@ export function recoverReliefGrid(model,source){
  if(!image&&source?.format!==undefined)return null;
  const {triangles,size}=model;
  if(!Array.isArray(size)||size.length!==3||!size.every(n=>Number.isFinite(n)&&n>=.001&&n<=2000))return null;
- if(!Array.isArray(triangles)||triangles.length<14||triangles.length>250000)return null;
+ if(!Array.isArray(triangles)||triangles.length<14||triangles.length>RELIEF_MAX_TRIANGLES)return null;
  const [widthMM,heightMM,peak]=size;
  // The old image importer starts with the top-left cell. The editor STL
  // starts with the first segment of the back wall in reverse order.

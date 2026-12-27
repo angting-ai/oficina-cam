@@ -7,7 +7,9 @@ use sha2::{Digest, Sha256};
 use std::{env, fs, io::{BufRead, BufReader, Read, Write}, net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::{Duration, Instant}};
 
 const MAX_REPLY: usize = 16 * 1024 * 1024;
-const MAX_MODEL: u64 = 25 * 1024 * 1024;
+const MAX_STEP_BYTES: u64 = 25 * 1024 * 1024;
+const MAX_STL_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_STL_TRIANGLES: u64 = 500_000;
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
 #[derive(Default)]
@@ -307,24 +309,43 @@ fn selected<'a>(status: &'a Status, document_id: &str, body_id: &str, revision: 
 
 fn read_model_export(path: &Path, format: &str) -> Result<Vec<u8>, String> {
     let metadata = fs::symlink_metadata(path).map_err(|_| failure("NotFoundError", "O SolidCraft não gerou o arquivo solicitado."))?;
-    if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > MAX_MODEL {
-        return Err(failure("DataError", "O modelo exportado deve ser um arquivo regular de até 25 MB."));
+    if !metadata.is_file() || metadata.file_type().is_symlink() {
+        return Err(failure("DataError", "O modelo exportado deve ser um arquivo regular."));
     }
-    let mut bytes = Vec::with_capacity(metadata.len() as usize);
-    fs::File::open(path).map_err(|_| malformed())?.take(MAX_MODEL + 1).read_to_end(&mut bytes).map_err(|_| malformed())?;
-    if bytes.len() as u64 > MAX_MODEL { return Err(failure("DataError", "O modelo exportado excede 25 MB.")); }
+    let stl = format == "stl";
+    let limit = if stl { MAX_STL_BYTES } else { MAX_STEP_BYTES };
+    if metadata.len() > limit {
+        let reason = if stl { "O STL excede 128 MiB. Exporte em STL binário ou use STEP." } else { "O modelo exportado excede 25 MB." };
+        return Err(failure("DataError", reason));
+    }
+    let mut file = fs::File::open(path).map_err(|_| malformed())?;
+    let mut bytes = Vec::new();
+    if stl {
+        // The bridge requests a binary STL without padding. Validate it before
+        // allocating the payload or sending a large Base64 string to the webview.
+        let invalid = || failure("DataError", "O SolidCraft retornou um STL binário incompleto ou vazio.");
+        let mut header = [0; 84];
+        file.read_exact(&mut header).map_err(|_| invalid())?;
+        let count = u32::from_le_bytes(header[80..84].try_into().map_err(|_| invalid())?) as u64;
+        if count == 0 || metadata.len() != 84 + 50 * count { return Err(invalid()); }
+        if count > MAX_STL_TRIANGLES {
+            let reason = format!(
+                "Este STL contém {count} triângulos. O limite é {MAX_STL_TRIANGLES}. Exporte com tolerância maior ou use STEP."
+            );
+            return Err(failure("DataError", &reason));
+        }
+        bytes.extend_from_slice(&header);
+    }
+    let remaining = metadata.len() - bytes.len() as u64;
+    bytes.reserve_exact(remaining as usize);
+    file.take(remaining + 1).read_to_end(&mut bytes).map_err(|_| malformed())?;
+    if bytes.len() as u64 != metadata.len() { return Err(malformed()); }
     if format == "step" {
         let valid = std::str::from_utf8(&bytes).is_ok_and(|source| {
             let source = source.trim_start_matches('\u{feff}').trim();
             source.starts_with("ISO-10303-21;") && source.ends_with("END-ISO-10303-21;")
         });
         if !valid { return Err(failure("DataError", "O SolidCraft retornou um STEP inválido.")); }
-    } else {
-        if bytes.len() < 84 { return Err(failure("DataError", "O SolidCraft retornou um STL binário incompleto ou vazio.")); }
-        let triangles = u32::from_le_bytes(bytes[80..84].try_into().map_err(|_| malformed())?) as u64;
-        if triangles == 0 || bytes.len() as u64 != 84 + 50 * triangles {
-            return Err(failure("DataError", "O SolidCraft retornou um STL binário incompleto ou vazio."));
-        }
     }
     Ok(bytes)
 }
@@ -384,6 +405,24 @@ pub async fn solidcraft_export(selection: Selection, state: tauri::State<'_, Sol
 mod tests {
     use super::*;
     use std::net::TcpListener;
+
+    #[test]
+    fn model_export_checks_header_and_source_budgets_before_reading_geometry() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("body.stl");
+        let mut file = fs::File::create(&path).unwrap();
+        let count = 612_000u32;
+        file.write_all(&[0; 80]).unwrap();
+        file.write_all(&count.to_le_bytes()).unwrap();
+        file.set_len(84 + 50 * u64::from(count)).unwrap();
+        assert!(read_model_export(&path, "step").unwrap_err().contains("25 MB"));
+        let message = read_model_export(&path, "stl").unwrap_err();
+        assert!(message.contains("612000") && message.contains(&MAX_STL_TRIANGLES.to_string()) && message.contains("STEP"));
+        file.set_len(134).unwrap();
+        assert!(read_model_export(&path, "stl").unwrap_err().contains("incompleto"));
+        file.set_len(MAX_STL_BYTES + 1).unwrap();
+        assert!(read_model_export(&path, "stl").unwrap_err().contains("128 MiB"));
+    }
 
     #[test]
     fn discovery_is_bounded_and_does_not_accept_arbitrary_addresses() {
