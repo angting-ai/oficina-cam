@@ -42,6 +42,7 @@ import {compactLinearPaths} from './path-compaction.js';
 import {applyPathSmoothing,validatePathSmoothing} from './path-smoothing.js';
 import {createLinkMotion} from './link-kernel.js';
 import {applyLocalLinks} from './local-links.js';
+import {optimizeContourTransfers,assertContourTransfers} from './2d/contour-transfer-proof.js';
 import {orderParallelPaths} from './3d/parallel-order.js';
 import {parallelFrame,parallelScanBounds,parallelScanInterval} from './3d/parallel-frame.js';
 import {createParallelGrid,parallelGridReplay} from './3d/parallel-grid.js';
@@ -787,6 +788,7 @@ export function assertThreeAxisExport(result){
 }
 export function assertDovetailMotion(result){
  assertLeadMotion(result);
+ if(result.links?.transferProof)assertContourTransfers(result);
  const form=isLateralForm(result.p)||!!result.formLateral;
  if(!form&&!isUndercutTool(result.p)&&!result.dovetailTrace)return;
  const {modelSize,p,origin}=result;
@@ -1509,6 +1511,13 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  // A vertical contour must stay complete. Reject an obstruction in the
  // final collision check instead of silently removing one or more windows.
  if(fixtureObstacles&&!isVerticalProfile(p)&&!p.leads&&!chamfer&&p.tool!=='barrel'&&p.tool!=='roundover'&&p.tool!=='form'&&p.tool!=='face-mill'&&p.areaMode!=='model-lines'&&(indexed||jobContext.rotaryRetry||!zContour&&!scallop)&&!adaptive&&!drilling&&!['vcarve','photo','trace','adaptive2d'].includes(p.operation))applyFixtureAvoidance(model,result,fixtureObstacles,progress,finishingOptions?{oracle:context?.oracle}:null);
+ if(contours&&p.tool==='flat'&&!indexed){
+  const profile=machine??defaultMachineProfile();
+  result=optimizeContourTransfers(model,result,fixtureObstacles,trial=>{
+   if(trial.p.leads)certifyLeadMotion(trial);
+   return simulationTimingSummary(trial,profile).duration;
+  });
+ }
  if(finishingOptions){
   result.p={...result.p,leads:finishingOptions};
   addFinishingLeads(model,result,leadProof,context?.oracle,fixtureObstacles,progress);
