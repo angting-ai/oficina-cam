@@ -193,6 +193,9 @@ function transferKey(r){
   p.pathControl,p.marginX,p.marginY,p.leads,origin.position,origin.axes,r.modelSize,r.limits,r.paths,r.pathArcs,
   r.pathDirectLinks,r.pathEntryHeights,r.pathRetractHeights,r.pathContinuations,r.pathSegmentFeeds,r.pathFeeds]);
 }
+export function rebindContourTransfers(result){
+ result.links.transferProof={...result.links.transferProof,key:transferKey(result)};
+}
 export function assertContourTransfers(result){
  const proof=result.links?.transferProof;
  if(proof&&(result.p.safe<proof.safe||transferKey(result)!==proof.key))throw Error(leadErrors.changed);
