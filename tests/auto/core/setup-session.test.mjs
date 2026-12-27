@@ -2,7 +2,7 @@ import {originHoles,projectedOriginRims} from '../../../src/geometry/origin-hole
 import {createCalculationJobs} from '../../../src/application/calculation-jobs.js';
 import {remapConfigurationRegions} from '../../../src/projects/configuration-cad-update.js';
 import {setMeasureReadout} from '../../../src/ui/unit-display.js';
-import {MODEL_MAX_BYTES,modelFileFormat} from '../../../src/importers/model-import.js';
+import {readModelBuffer,modelFileFormat} from '../../../src/importers/model-import.js';
 import {machineHolderResultMatches} from '../../../src/machines/machine-tool.js';
 import {defaultMachineProfile,validateMachineProfile} from '../../../src/machines/machine-profile.js';
 import {planarWallWarning} from '../../../src/cam/2d/planar-wall-warning.js';
@@ -40,7 +40,7 @@ function harness(){
   operation:'parallel',yaw:0,pitch:.8,roll:0,zoom:1,panX:0,panY:0,sim:null,simPlaying:false,simTarget:0,simFrame:0,simActive:false,simulationPanelOpen:false,
   rotationIds:['rotate-x','rotate-y','rotate-z'],setupIds:['originAxis','flip-origin-axes','marginX','marginY','top','bottomMargin','originRef','originPoint','originZ','originX','originY','originZValue'],
   ids:appParameterIds(),
-  ...planarContext,...machiningTime,structuredClone,Math,Number,Array,Object,Set,Map,WeakMap,Error,Promise,console,validate,rotateModel,parseSTL,MODEL_MAX_BYTES,modelFileFormat,resolveOrigin,remapProjectRegions,selectedCavities,cutterLabel,createProgram,operationNames,requiresToolChange,toolSignature,snapshotOperationResult,...setupHelpers,crypto:{randomUUID:()=> 'updated-source'},rememberSTLHandle:async()=>true,
+  ...planarContext,...machiningTime,structuredClone,Math,Number,Array,Object,Set,Map,WeakMap,Error,Promise,console,validate,rotateModel,parseSTL,readModelBuffer,modelFileFormat,resolveOrigin,remapProjectRegions,selectedCavities,cutterLabel,createProgram,operationNames,requiresToolChange,toolSignature,snapshotOperationResult,...setupHelpers,crypto:{randomUUID:()=> 'updated-source'},rememberSTLHandle:async()=>true,
   $(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},
   document:createDocument(),
   status(message,kind='info'){messages.push({message,kind});},clearTimeout(){},setTimeout(){return 1;},

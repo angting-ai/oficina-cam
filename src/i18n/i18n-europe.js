@@ -1,5 +1,25 @@
 // Authored source phrases are shared with the English and Spanish interface catalogs.
 export const I18N_EUROPE = {
+ "Não foi possível importar o STL:":{
+  "de":"Die STL-Datei konnte nicht importiert werden:",
+  "it":"Impossibile importare il file STL:",
+  "fr":"Impossible d’importer le STL :"
+ },
+ "Não foi possível atualizar o STL:":{
+  "de":"Die STL-Datei konnte nicht aktualisiert werden:",
+  "it":"Impossibile aggiornare il file STL:",
+  "fr":"Impossible de mettre à jour le STL :"
+ },
+ "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":{
+  "de":"Diese STL-Datei enthält {count} Dreiecke. Zulässig sind {limit}. Mit größerer Toleranz exportieren oder STEP verwenden.",
+  "it":"Il file STL contiene {count} triangoli. Il limite è {limit}. Esporta con una tolleranza maggiore o usa STEP.",
+  "fr":"Ce STL contient {count} triangles. La limite est de {limit}. Augmentez la tolérance à l’exportation ou utilisez STEP."
+ },
+ "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":{
+  "de":"Die STL-Datei überschreitet {limit} MiB. Als binäre STL exportieren oder STEP verwenden.",
+  "it":"Il file STL supera {limit} MiB. Esporta in STL binario o usa STEP.",
+  "fr":"Le STL dépasse {limit} Mio. Exportez en STL binaire ou utilisez STEP."
+ },
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":{"de":"Diese Sprache konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.","it":"Impossibile scaricare questa lingua. Controlla la connessione e riprova.","fr":"Impossible de télécharger cette langue. Vérifiez la connexion et réessayez."},
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":{"de":"Für XYZ die Oberseite (●) oder Unterseite (◆) des Rohteils wählen. Für XY allein auf den markierten Bohrungsrand zeigen.","it":"Scegli il lato superiore (●) o inferiore (◆) del grezzo per impostare XYZ. Per impostare solo XY, punta al bordo evidenziato di un foro.","fr":"Choisissez le dessus (●) ou le dessous (◆) du brut pour définir XYZ. Pour XY uniquement, pointez le bord en surbrillance d’un trou."},
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":{"de":"Mittelpunkt und Achsen prüfen. Auf den Bohrungsrand klicken, um XY zu bestätigen und den Z-Bezug beizubehalten.","it":"Verifica centro e assi. Fai clic sul bordo del foro per confermare XY e mantenere il riferimento Z.","fr":"Vérifiez le centre et les axes. Cliquez sur le bord du trou pour confirmer XY et conserver la référence Z."},

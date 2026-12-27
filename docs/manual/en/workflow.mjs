@@ -163,7 +163,7 @@ export const workflowChapters = [
 
 <h2 id="modelo-importar">3D files and scale</h2>
 <p>Check the source unit and scale of binary or ASCII STL files before continuing. For OBJ, select the source unit and compare a known dimension. Import a single part from STEP (.step, .stp, .ste) or IGES (.igs, .iges). Conversion to a mesh runs locally. Check X × Y × Z, orient the part, then set the stock margins and G54.</p>
-<p>Mesh imports accept files up to 25 MB and 250,000 triangles. STL supports 0.001 to 3,000 mm per axis at its original scale, including a 2,440 × 1,220 × 18 mm sheet. STEP, IGES and OBJ support dimensions up to 2,000 mm per axis. The mesh is positioned with its minimum X and Y coordinates at zero and its top at Z0. Set the G54 zero separately.</p>
+<p>Local STL imports allow up to 128 MiB and 250,000 triangles. If the file is too large, export as binary STL. If it has too many triangles, increase the export tolerance or use STEP. STEP, IGES and OBJ allow up to 25 MiB and 250,000 triangles. STL supports 0.001 to 3,000 mm per axis at its original scale, including a 2,440 × 1,220 × 18 mm sheet. STEP, IGES and OBJ support dimensions up to 2,000 mm per axis. The mesh is positioned with its minimum X and Y coordinates at zero and its top at Z0. Set the G54 zero separately.</p><p>Older versions cannot open a project if its source STL exceeded 25 MiB, even when its triangle count is within the old limit.</p>
 
 <h2 id="modelo-cad">Selecting STEP geometry</h2>
 <p>When available, the .ofcam project keeps the original STEP aligned with the mesh. In <strong>Geometry</strong>, click a visible face and inspect the highlighted loops before calculating. With STL you select mesh geometry.</p>

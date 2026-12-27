@@ -61,6 +61,15 @@ export function translateText(value,target=getLanguage()){
   }
  }
  const source=value.replace(/^(\s*\d+) de (\d+)(?= opera(?:ção|ções) (?:processad|selecionad)as?\b)/u,(_,n,total)=>n+' '+({en:'of',de:'von',it:'di',fr:'sur',es:'de',ru:'из',tr:'/',pl:'z'})[target]+' '+total);
+ // A translated prefix may precede the import or update diagnostic.
+ const stl=/Este STL contém ([\d.]+) triângulos\. O limite é ([\d.]+)\. Exporte com tolerância maior ou use STEP\.$/u.exec(source)
+  ??/O STL excede (\d+) MiB\. Exporte em STL binário ou use STEP\.$/u.exec(source);
+ if(stl){
+  const key=stl[0].replace(/[\d.]+(?= triângulos)/,'{count}').replace(/[\d.]+(?=\. Exporte| MiB)/,'{limit}');
+  const number=value=>Number(value.replaceAll('.','')).toLocaleString(target);
+  const prefix=translateText(source.slice(0,stl.index),target);
+  return prefix+translateText(key,target).replace('{limit}',number(stl[2]??stl[1])).replace('{count}',number(stl[1]));
+ }
  // Fixture validation includes a storage key. Use the same axis labels as the editor.
  const dimension=/(?:^|: )Dimensão do fixador inválida: (width|depth|height|diameter)\.$/u.exec(source);
  if(dimension){

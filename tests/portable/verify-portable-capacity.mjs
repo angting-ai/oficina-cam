@@ -6,6 +6,18 @@ import {parseSTL,generate} from '../../src/cam/engine.js';
 // Optional: STL path, HTML path, then a result/report from a separately
 // validated source run. Reusing that reference avoids calculating it twice.
 const {html,script,calculationSource:worker}=await readPortableWorkers(process.argv[3]);
+// Exercise the parser shipped in the HTML as well as the external reference.
+let result;
+const workerSelf={postMessage(data){if(data.error)throw Error(data.error);if(data.result)result=data.result;}};
+const embeddedParser=new Function('self',worker+'\nreturn parseSTL;')(workerSelf);
+{
+ const bytes=Buffer.alloc(25*1024*1024+1,32);
+ bytes.write('solid part\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 1\nendloop\nendfacet\nendsolid\n');
+ assert.deepEqual(embeddedParser(bytes.buffer),parseSTL(bytes.buffer));
+ const binary=new ArrayBuffer(84+612000*50);
+ new DataView(binary).setUint32(80,612000,true);
+ assert.throws(()=>embeddedParser(binary),/612\.000.*STEP/);
+}
 const fixture=fs.readFileSync(new URL('../auto/adaptive/adaptive-capacity.test.mjs',import.meta.url),'utf8');
 const setup=fixture.slice(fixture.indexOf('function largePyramid'),fixture.indexOf('const before='));
 let {model,p}=new Function(setup+'return {model:largePyramid(),p};')();
@@ -14,9 +26,7 @@ if(process.argv[2]){
  p={operation:'adaptive3d',tool:'flat',diameter:4,flute:60,step:1,resolution:.5,feed:1000,plunge:333,rpm:12000,safe:10,depth:10,allowance:.2,marginX:3,marginY:3,top:1,direction:'x',areaMode:'stock',adaptiveLoad:1.6,adaptiveFineStep:1,adaptiveHelixDiameter:3,adaptiveRampAngle:2};
 }
 if(process.argv.includes('--adaptive'))p={...p,meshMode:'adaptive',meshTolerance:.1};
-let result;
-const workerSelf={postMessage(data){if(data.error)throw Error(data.error);if(data.result)result=data.result;}};
-new Function('self',worker)(workerSelf);
+
 workerSelf.onmessage({data:{model,p}});
 const saved=process.argv[4]&&!process.argv[4].startsWith('--')?JSON.parse(fs.readFileSync(process.argv[4],'utf8')):null;
 const reference=saved?(saved.result??saved):generate(model,p),expectedPoints=reference.paths.reduce((n,row)=>n+row.length,0);

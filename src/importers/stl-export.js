@@ -1,4 +1,5 @@
-export const STL_EXPORT_MAX_TRIANGLES=250000;
+import {MODEL_MAX_TRIANGLES} from './model-limits.js';
+export const STL_EXPORT_MAX_TRIANGLES=MODEL_MAX_TRIANGLES;
 
 // The caller supplies the project's embedded originalModel. Coordinates are
 // already normalized by the importer; this writer neither rotates them nor

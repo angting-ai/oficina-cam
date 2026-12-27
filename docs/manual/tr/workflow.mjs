@@ -87,6 +87,7 @@ export const workflowChapters = [
 <tr><td>DXF, SVG</td><td>Vektör çizimlerinde birimi, fiziksel ölçeği ve kapalı profilleri kontrol edin.</td></tr>
 <tr><td>PNG, JPEG</td><td>Kabartma, vektörleştirme veya fotoğraf oyma seçin.</td></tr>
 </tbody></table>
+<p>Yerel STL dosyaları için sınırlar 128 MiB ve 250.000 üçgendir. Dosya çok büyükse ikili STL olarak dışa aktarın. Üçgen sayısı fazlaysa dışa aktarma toleransını artırın veya STEP kullanın. STEP, IGES ve OBJ için sınırlar 25 MiB ve 250.000 üçgendir.</p><p>Eski sürümler, üçgen sayısı eski sınırı aşmasa bile kaynak STL dosyası 25 MiB’tan büyük olan projeleri açamaz.</p>
 <h2 id="modelo-cad">Özgün CAD verileri</h2>
 <p>STEP kaynağı ağla birlikte korunur. Uygun kapalı eğrileri <a href="#contorno-externo">2B Kontur</a> ile, düz taban ve adaları <a href="#desbaste-2d">2B Kaba İşleme</a> veya <a href="#adaptativo-2d">adaptif</a> stratejiyle kullanın. Desteklenen yüzeylerde <a href="#paralelo-3d">3B Paralel</a> takım temasını, <a href="#furacao">delik işlemleri</a> silindirik özellikleri değerlendirebilir. STL ağından gerçek CAD yayı elde edilmez.</p>
 <h2 id="modelo-vetores">Vektörler</h2>

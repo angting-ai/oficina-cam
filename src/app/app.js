@@ -17,7 +17,8 @@ import {simulationAlertStyle,updateSimulationAlert} from '../safety/simulation-a
 import {loadRotary} from '../cam/rotary/rotary-loader.js';
 import {adaptive2DSTEPFloor,adaptive2DSTEPFootprint} from '../cam/adaptive/adaptive-2d-cad.js';
 import {stepParallelFacesForModel,stepParallelFaceAt,stepParallelJob,stepParallelOutline,stepContourFacesForModel,stepContourFaceAt,stepPocketFloorsForModel,stepPocketFloorAt,stepHolesForModel,stepProfilesForModel,sameSTEPGeometry} from '../importers/step-profiles.js';
-import {modelFileFormat,importCADInWorker,convertCADMesh,convertOBJTriangles,encodeSTEPSource,restoreSTEPFaceRanges,MODEL_MAX_BYTES} from '../importers/model-import.js';
+import {modelFileFormat,importCADInWorker,convertCADMesh,convertOBJTriangles,encodeSTEPSource} from '../importers/model-import.js';
+import {restoreSTEPFaceRanges,decodeSolidCraftExport,readModelBuffer} from '../importers/model-import.js';
 import {readOBJ} from '../importers/obj-import.js';
 import {chooseOBJUnit} from '../importers/obj-import-ui.js';
 import {getPostProcessor,postRotaryLines} from '../postprocessors/post-processors.js';
@@ -5243,8 +5244,7 @@ async function loadSTLFile(file,handle,updating,{append=false,cylindrical=false}
  try{
   format=modelFileFormat(file.name);
   if(updating&&projectSource&&format!==(projectSource.format??'stl'))throw Error('Escolha um arquivo do mesmo formato do modelo vinculado.');
-  if(file.size>MODEL_MAX_BYTES)throw Error('Arquivo maior que 25 MB.');
-  const buffer=await file.arrayBuffer();
+  const buffer=await readModelBuffer(file,format);
   let fingerprint=await stlFingerprint(buffer);
   const identical=updating&&fingerprint&&fingerprint===projectSource?.fingerprint;
   let m=originalModel,sourceFormat={},reliefMaterial;
@@ -5407,11 +5407,7 @@ async function applySolidCraftModel(exported,{isCurrent,link,exportMesh,assembly
  const current=()=>isCurrent()&&generation===version&&session===projectSessionVersion&&ticket===projectIOVersion;
  projectIOBusy=true;updateProjectUI();
  try{
-  const decode=output=>{
-   if(typeof output.bytesBase64!=='string'||output.bytesBase64.length>Math.ceil(MODEL_MAX_BYTES/3)*4)throw Error('Modelo maior que 25 MB.');
-   return Uint8Array.from(atob(output.bytesBase64),c=>c.charCodeAt(0)).buffer;
-  };
-  let buffer=decode(exported),fingerprint=await stlFingerprint(buffer),step, m;
+  let buffer=decodeSolidCraftExport(exported),fingerprint=await stlFingerprint(buffer),step,m;
   const target=layout?(assemblyTarget===null?linkedSolidCraftSource(assembly,link):assembly.sources.find(s=>s.id===assemblyTarget)):null;
   if(layout&&assemblyTarget!==null&&!target)throw Error(assemblyText('missing'));
   const previous=layout?target?.source:projectSource,previousModel=layout?target?.model:originalModel;
@@ -5424,7 +5420,9 @@ async function applySolidCraftModel(exported,{isCurrent,link,exportMesh,assembly
     else{const mesh=convertCADMesh(await importCADInWorker(buffer,'step'));m=mesh.model;step=encodeSTEPSource(buffer,mesh.translationMM);}
    }catch(error){
     if(!exportMesh||!current())throw error;
-    exported=await exportMesh();buffer=decode(exported);fingerprint=await stlFingerprint(buffer);
+    exported=await exportMesh();
+    buffer=decodeSolidCraftExport(exported);
+    fingerprint=await stlFingerprint(buffer);
    }
   }
   if(!step)m=parseSTL(buffer);

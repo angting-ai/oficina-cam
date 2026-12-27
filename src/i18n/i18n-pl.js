@@ -1,5 +1,13 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Não foi possível importar o STL:":
+  "Nie udało się zaimportować pliku STL:",
+ "Não foi possível atualizar o STL:":
+  "Nie udało się zaktualizować pliku STL:",
+ "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":
+  "Ten plik STL zawiera {count} trójkątów. Limit wynosi {limit}. Zwiększ tolerancję przy eksporcie lub użyj formatu STEP.",
+ "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
+  "Plik STL przekracza {limit} MiB. Wyeksportuj binarny plik STL lub użyj formatu STEP.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Nie udało się pobrać tego języka. Sprawdź połączenie i spróbuj ponownie.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Wskaż górę (●) lub spód (◆) półfabrykatu, aby ustawić XYZ. Aby ustawić tylko XY, wskaż wyróżnioną krawędź otworu.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Sprawdź środek i osie. Kliknij krawędź otworu, aby zatwierdzić XY i zachować odniesienie Z.",

@@ -161,7 +161,7 @@ html:`
 
 <h2 id="modelo-importar">Archivos 3D y escala</h2>
 <p>En STL binario o ASCII, compruebe la unidad de origen y la escala antes de continuar. Para OBJ, elija la unidad de origen y compare una medida conocida. Importe una sola pieza STEP (.step, .stp, .ste) o IGES (.igs, .iges). La conversión a malla es local. Compruebe X × Y × Z, oriente la pieza y defina los márgenes del bloque y G54.</p>
-<p>La importación de mallas admite archivos de hasta 25 MB y 250 mil triángulos. STL admite de 0,001 a 3000 mm por eje a escala original, incluida una plancha de 2440 × 1220 × 18 mm. STEP, IGES y OBJ admiten hasta 2000 mm por eje. Los mínimos X e Y de la malla quedan en cero y el punto superior en Z0. Configure el cero G54 por separado.</p>
+<p>La importación local de STL admite hasta 128 MiB y 250 mil triángulos. Si el archivo es demasiado grande, exporte en STL binario. Si hay demasiados triángulos, aumente la tolerancia de exportación o use STEP. STEP, IGES y OBJ admiten hasta 25 MiB y 250 mil triángulos. STL admite de 0,001 a 3000 mm por eje a escala original, incluida una plancha de 2440 × 1220 × 18 mm. STEP, IGES y OBJ admiten hasta 2000 mm por eje. Los mínimos X e Y de la malla quedan en cero y el punto superior en Z0. Configure el cero G54 por separado.</p><p>Las versiones anteriores no abren proyectos cuyo STL de origen supere los 25 MiB, aunque el número de triángulos esté dentro del límite anterior.</p>
 
 <h2 id="modelo-cad">Selección de geometría STEP</h2>
 <p>Cuando está disponible, el proyecto .ofcam conserva el STEP original alineado con la malla. En <strong>Geometría</strong>, pulse una cara visible y revise los contornos resaltados antes del cálculo. Con STL se selecciona la geometría de la malla.</p>

@@ -69,19 +69,10 @@ import {withMachineHolder,machineHolderResultMatches} from '../machines/machine-
 import {generateScallop,validateScallop} from './3d/scallop.js';
 import {generateZContour,validateZContour,Z_CONTOUR_PRECLEAR_MESSAGE} from './3d/z-contour.js';
 import {MODEL_MIN_DIMENSION_MM,MODEL_MAX_DIMENSION_MM} from '../geometry/model-dimensions.js';
+import {readSTLTriangles} from '../importers/stl-import.js';
 export function parseSTL(buffer){return readSTLSource(buffer).asMillimeters();}
-// Some exporters append padding after the last facet. Never accept enough
-// data for another facet: the count could be wrong and hide part of the model.
-function stlPadding(buffer,end){
- const rest=buffer.byteLength-end;
- return rest>=0&&(rest<50||new Uint8Array(buffer,end).every(value=>value===0));
-}
 export function readSTLSource(buffer){
- const v=new DataView(buffer), out=[]; let n=buffer.byteLength>=84?v.getUint32(80,true):0;
- // Text in bytes 80-83 always reads as a count far beyond the file size.
- if(n>0 && stlPadding(buffer,84+n*50)){if(n>250000)throw Error('Limite: 250 mil triângulos.');for(let i=0;i<n;i++){let t=[];for(let j=0;j<9;j++)t.push(v.getFloat32(84+i*50+12+j*4,true));out.push(t);}}
- else {const s=new TextDecoder().decode(buffer), re=/vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/gi;let m,a=[];while((m=re.exec(s))){a.push(+m[1],+m[2],+m[3]);if(a.length===9){out.push(a);a=[];}if(out.length>250000)throw Error('Limite: 250 mil triângulos.');}if(a.length)throw Error('STL incompleto.');}
- if(!out.length||out.some(t=>t.some(x=>!Number.isFinite(x))))throw Error('STL inválido ou vazio.');return prepareSourceMesh(out);
+ return prepareSourceMesh(readSTLTriangles(buffer));
 }
 export function normalize(ts){return prepareSourceMesh(ts).asMillimeters();}
 // STL has no unit metadata. Check physical limits only once a scale is known.

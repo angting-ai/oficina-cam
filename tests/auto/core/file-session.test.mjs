@@ -1,5 +1,5 @@
 import {translateText} from '../../../src/i18n/i18n.js';
-import {MODEL_MAX_BYTES,modelFileFormat} from '../../../src/importers/model-import.js';
+import {readModelBuffer,modelFileFormat} from '../../../src/importers/model-import.js';
 import {defaultMachineProfile,validateMachineProfile} from '../../../src/machines/machine-profile.js';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -32,7 +32,7 @@ function stlFile(name='model.stl',triangles=original.triangles,lastModified=10){
 function harness(names){
  const nodes=new Map(),messages=[],calls=[],writes=[],recoveries=[],timers=new Map();let now=0,nextTimer=0;
  const c={
-  ...persistence,crypto:webcrypto,TextEncoder,Uint8Array,ArrayBuffer,structuredClone,Map,Set,WeakMap,Math,Number,Array,Object,JSON,Error,Promise,console,MODEL_MAX_BYTES,modelFileFormat,parseSTL,normalize,rotateModel,
+  ...persistence,crypto:webcrypto,TextEncoder,Uint8Array,ArrayBuffer,structuredClone,Map,Set,WeakMap,Math,Number,Array,Object,JSON,Error,Promise,console,readModelBuffer,modelFileFormat,parseSTL,normalize,rotateModel,
   entries:[{id:1,name:'Original',parameters:{feed:800},result:{paths:[{x:1,y:1,z:0}]}}],editingId:1,editingDirty:true,draftPending:false,selectedOperationId:1,result:{paths:[]},worker:null,cavityWorker:null,
   projectSource:null,linkedSTLHandle:null,projectDirty:true,projectRestoring:false,projectIOBusy:false,projectIOVersion:0,recalculationRun:null,recalculationProgress:null,
   projectFileHandle:null,projectAutosaveEnabled:false,projectRevision:0,projectSessionVersion:0,projectAutosave:null,projectWriteTail:Promise.resolve(),projectRecovery:null,projectSaveMessage:'',
@@ -108,6 +108,42 @@ function harness(names){
  c.showSTLPicker=async()=>{throw namedError('AbortError');};c.$('file').clicks=0;
  await c.requestSTLInput({isTrusted:true,preventDefault(){}});
  assert.equal(c.$('file').clicks,0,'canceling the linked picker never opens a second chooser');
+}
+
+// Local and linked ASCII STL use the STL budget. An absent format denotes STL.
+{
+ const h=harness(['loadSTLFile','requestSTL']),c=h.c;
+ function padded(triangles){
+  const file=stlFile('large.stl',triangles);
+  const size=25*1024*1024+1;
+  return {...file,size,async arrayBuffer(){
+   const bytes=Buffer.alloc(size,32);
+   bytes.write(await file.text()+'\n');
+   return bytes.buffer;
+  }};
+ }
+ let file=padded(original.triangles);
+ const handle={kind:'file',name:file.name,getFile:async()=>file};
+ await c.loadSTLFile(file,handle,false);
+ assert.equal(c.projectSource.size,file.size);
+ assert.equal(c.projectSource.format,undefined);
+ const before=c.model;
+ file=padded(original.triangles.map(t=>t.map((v,i)=>i%3===2?v*1.5:v)));
+ await c.requestSTL(true);
+ assert.notEqual(c.model,before);
+ assert.equal(c.model.size[2],6);
+ assert.equal(c.projectSource.size,file.size);
+ assert.equal(c.linkedSTLHandle,handle);
+ const saved=c.model;
+ let reads=0;
+ for(const name of ['large.step','large.iges','large.obj','large.png','large.jpg','large.stl']){
+  const size=(name.endsWith('.stl')?128:25)*1024*1024+1;
+  const result=await c.loadSTLFile({name,size,arrayBuffer(){reads++;}},null,false);
+  assert.equal(result.ok,false);
+  assert.match(result.message,name.endsWith('.stl')?/128 MiB.*STEP/:/25 MB/);
+  assert.equal(c.model,saved);
+ }
+ assert.equal(reads,0);
 }
 
 // Checking the linked model is a read operation when its content is unchanged:

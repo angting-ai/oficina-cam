@@ -274,6 +274,25 @@ test('Import at the consent deadline frees its slot before the late response and
  assert.equal(h.current.source,null);
 });
 
+test('Local picker advertises separate format limits and imports an STL above the legacy transport ceiling',async()=>{
+ const size=25*1024*1024+1;
+ const file={name:'limited.stl',size,arrayBuffer(){
+  const bytes=Buffer.alloc(size,32);
+  bytes.write('solid part\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 1\nendsolid\n');
+  return bytes.buffer;
+ }};
+ const h=harness({pickModel:()=>({file})});
+ const {limits}=await h.ok('get_capabilities',negotiate);
+ assert.equal(limits.byFormat.stl.maxBytes,128*1024*1024);
+ assert.equal(limits.byFormat.step.maxBytes,25*1024*1024);
+ assert.equal(limits.byFormat.step.maxTriangles,250000);
+ const {edit,job}=await h.begin();
+ const args=edit(0,'large',{...importing,format:'stl',unit:'mm'});
+ const info=await job(0,await h.ok('import_model',args));
+ assert.deepEqual(info.result.model.size,[1,1,1]);
+ assert.equal(info.state,'needs_input');
+});
+
 test('STL requires explicit units. An open mesh stays diagnostic and cannot issue a selection',async()=>{
  const mesh=new File(['solid private\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 1\nendsolid'],'private.stl');
  const h=harness({pickModel:()=>({file:mesh})}),{edit,read,job}=await h.begin();

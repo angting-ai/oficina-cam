@@ -1,5 +1,21 @@
 // Supplemental interface messages and validation fragments. Machine commands and user names stay untouched.
 export const I18N_GAPS = {
+ "Não foi possível importar o STL:":{
+  "en":"Could not import the STL:",
+  "es":"No se pudo importar el STL:"
+ },
+ "Não foi possível atualizar o STL:":{
+  "en":"Could not update the STL:",
+  "es":"No se pudo actualizar el STL:"
+ },
+ "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":{
+  "en":"This STL has {count} triangles. The limit is {limit}. Export with a larger tolerance or use STEP.",
+  "es":"Este STL tiene {count} triángulos. El límite es de {limit}. Exporte con una tolerancia mayor o use STEP."
+ },
+ "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":{
+  "en":"The STL exceeds {limit} MiB. Export as binary STL or use STEP.",
+  "es":"El STL supera los {limit} MiB. Exporte en STL binario o use STEP."
+ },
  "Comentários em inglês":{"en":"Comments in English","es":"Comentarios en inglés"},
  "Usar inglês na prévia e no arquivo G-code sem alterar o idioma do aplicativo.":{"en":"Use English in the G-code preview and file without changing the app language.","es":"Usar inglés en la vista previa y en el archivo de código G sin cambiar el idioma de la aplicación."},
  "Para manter a compatibilidade com os controladores, os comentários em russo são substituídos pelo inglês.":{"en":"For controller compatibility, comments are written in English when the interface is in Russian.","es":"Para mantener la compatibilidad con los controladores, los comentarios se escriben en inglés cuando la interfaz está en ruso."},

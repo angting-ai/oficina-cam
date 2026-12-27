@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import initOCCT from 'occt-import-js';
 import {rotateModel,parseSTL,generate} from '../../../src/cam/engine.js';
 import {createSolidCraftController} from '../../../src/desktop/solidcraft-desktop.js';
-import {convertCADMesh,encodeSTEPSource,MODEL_MAX_BYTES} from '../../../src/importers/model-import.js';
+import {convertCADMesh,encodeSTEPSource,decodeSolidCraftExport} from '../../../src/importers/model-import.js';
 import {sameSTEPGeometry,stepProfilesForModel,matchSTEPProfile} from '../../../src/importers/step-profiles.js';
 import {parseProject,serializeProject} from '../../../src/projects/project.js';
 import {remapProjectRegions} from '../../../src/projects/project-regions.js';
@@ -34,7 +34,7 @@ const extract=name=>{
 };
 // Exercise the real app update and replacement path through the existing
 // controller. The bridge mock exposes two different fixture bodies.
-const c={rotateModel,parseSTL,remapConfigurationRegions,convertCADMesh,encodeSTEPSource,MODEL_MAX_BYTES,stepProfilesForModel,matchSTEPProfile,sameSTEPGeometry,remapProjectRegions,selectedCADProfiles,cadProfileParameters,
+const c={rotateModel,parseSTL,remapConfigurationRegions,convertCADMesh,encodeSTEPSource,decodeSolidCraftExport,stepProfilesForModel,matchSTEPProfile,sameSTEPGeometry,remapProjectRegions,selectedCADProfiles,cadProfileParameters,
  projectSource:null,entries:[],version:1,projectSessionVersion:1,projectIOVersion:0,projectIOBusy:false,originalModel:null,model:null,appliedRotation:[0,0,0],
  draftNeedsAreaReview:false,result:null,selectedFaces:new Set(),cavitySelections:[],linkedSTLHandle:null,editingId:null,projectRestoring:false,
  atob,structuredClone,crypto,camWorkspace:{open(){}},$:()=>({}),

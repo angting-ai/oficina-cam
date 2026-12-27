@@ -31,6 +31,7 @@ import {instanceGeometry,validateAssembly} from '../assembly/assembly.js';
 import {isCADFaceAvailable} from '../geometry/selection-geometry.js';
 import {MODEL_MIN_DIMENSION_MM,MODEL_MAX_DIMENSION_MM} from '../geometry/model-dimensions.js';
 
+import {MODEL_MAX_TRIANGLES,modelMaxBytes} from '../importers/model-limits.js';
 import {externalRow} from './plugin-recipe.js';
 
 export const PROJECT_FORMAT='oficina-cam-project';
@@ -243,7 +244,7 @@ function projectWorkbench(input,rotary,assembly,operations){
  }
  return {workbench,...(rotaryStock?{rotaryStock:{diameter:rotaryStock.diameter,length:rotaryStock.length}}:{})};
 }
-const projectMaxTriangles=250000,projectMaxOperations=20,projectMaxTools=500;
+const projectMaxTriangles=MODEL_MAX_TRIANGLES,projectMaxOperations=20,projectMaxTools=500;
 const projectPocketOperations=new Set(['contours2d','adaptive2d']);
 const projectDXFProfileOperations=new Set(['vcarve','trace','chamfer','profile2d',...projectPocketOperations]);
 const projectNumericParameters=['seatDiameter','seatDepth','seatAngle','seatPilotDepth','seatTipOffset','chamferWidth','chamferDepth','chamferTipOffset','chamferPasses','boreDiameter','pilotDiameter','finishPasses','axialAllowance','radialCorrection','tapLeadLength','threadPitch','threadDiameter','threadMinorDiameter','threadStarts','threadPasses','threadAngle','threadTeeth','threadPitchMin','threadPitchMax','holeClearance','formRoughStepdown','formRoughAllowance','formFinishNumber','barrelRadius','cornerRadius','leadAngle','bodyDiameter','bodyLength','slotWidth','jointClearance','jointBand','jointStepover','jointStepdown','jointFinishNumber','dovetailAngle','neckDiameter','neckLength','scallopHeight','zSlopeMin','zSlopeMax','vAngle','tipDiameter','drillAngle','drillPeck','drillRetract','drillChipLift','drillDwell','drillTipDiameter','drillPilotAngle','drillPilotLength','drillPilotDepth','contourDepth','profileOffset','smoothingTolerance','parallelAngle','profileWidth','profileRampAngle','profileRampStep','profileRampFeed','profileFinishTurns','profileTabWidth','profileTabHeight','profileTabSpacing','profileTabCount','meshTolerance','adaptiveLoad','adaptiveFineStep','adaptiveHelixDiameter','adaptiveRampAngle','adaptive2dRampAngle','adaptive2dHelixDiameter','taperAngle','diameter','step','resolution','feed','plunge','rpm','safe','depth','flute','reach','shankDiameter','holderDiameter','holderLength','allowance','margin','marginX','marginY','top','bottomMargin','originPoint','originX','originY','originZValue','faceZ','faceExtension','faceMarginX','faceMarginY','faceExtraPasses','limitTopOffset','limitBottomOffset','cavityHeight','faceAngle'];
@@ -764,8 +765,9 @@ function projectSourceMetadata(input){
  if(!/^[a-zA-Z0-9_-]+$/.test(key))throw Error('Identificador do STL inválido.');
  const name=projectText(input.name,'Nome do STL',255);if(/[\\/]/.test(name))throw Error('A referência do STL deve guardar somente o nome do arquivo.');
  const fingerprint=input.fingerprint;if(fingerprint!==undefined&&(typeof fingerprint!=='string'||!/^[a-f0-9]{64}$/.test(fingerprint)))throw Error('Assinatura do STL inválida.');
- const size=projectInteger(input.size,'Tamanho do modelo',0,25*1024*1024);
  const format=input.format===undefined?undefined:projectEnum(input.format,['step','iges','obj','image'],'Formato do modelo');
+ const sourceKind=format??(input.reliefEditor!==undefined?'image':'stl');
+ const size=projectInteger(input.size,'Tamanho do modelo',0,modelMaxBytes(sourceKind));
  const stlUnit=!format&&input.stlUnit!==undefined?projectEnum(input.stlUnit,['mm','in'],'STL'):undefined;
  const objUnit=format==='obj'?projectEnum(input.objUnit,['mm','cm','m','in','ft'],'Unidade do OBJ'):undefined;
  let step;

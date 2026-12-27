@@ -202,6 +202,25 @@ async function readAll(h,artifactId,length=4){let offset=0,text='';for(let i=0;i
  const snapshot=structuredClone(h.current());error(await h.call('import_stl',{...h.target(),name:'small.stl',replaceExisting:true,dataBase64:'bad!!'}),'INVALID_ARGUMENT');assert.deepEqual(h.current(),snapshot);
 }
 
+// The legacy HTTP tool keeps its 25 MiB transport ceiling, independent of the local STL budget.
+{
+ const h=harness();
+ const size=25*1024*1024;
+ const bytes=Buffer.alloc(size);
+ bytes.set(new Uint8Array(boxSTL([12,8,4])));
+ const upload=dataBase64=>h.call('import_stl',{...h.target(),name:'large.stl',dataBase64,replaceExisting:true});
+ assert.equal(success(await upload(bytes.toString('base64'))).model.triangleCount,12);
+ const before=h.current().model;
+ for(const length of [size+1,size+3]){
+  const rejection=error(await upload(Buffer.alloc(length).toString('base64')),'MODEL_TOO_LARGE');
+  assert.match(rejection.message,/25 MiB.*locally/);
+ }
+ for(const malformed of ['A===','AA=A','AA A','AA','AAAA=','AAA\n']){
+  error(await upload(malformed),'INVALID_ARGUMENT');
+ }
+ assert.equal(h.current().model,before);
+}
+
 // A 12-triangle binary STL at its original dimensions through the regular
 // parser, the MCP command, rotation and the portable project format.
 function boxSTL([x,y,z]){
