@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {validateFixtures} from '../../../src/safety/fixtures.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {provideAppModules} from '../../helpers/app-source.mjs';
 import {serializeProject,parseProject,PROJECT_VERSION} from '../../../src/projects/project.js';
 import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
 import {renderPostProcessorUI} from '../../../src/postprocessors/post-processor-ui.js';
@@ -44,7 +45,7 @@ function harness(){
  };
  node('project-name').value=state.name;node('filename').textContent=state.modelName;
  for(const [id,value]of Object.entries({'sim-quality':'detail','sim-material':'default','sim-view':'stock','sim-speed':'50','sim-lighting':'studio','sim-light-angle':'315','sim-contrast':'60'}))node(id).value=value;
- vm.createContext(c);vm.runInContext(['setProjectPostProcessor','currentModelName','captureProjectState','applyProjectState','projectSnapshot','queueProjectWrite','persistProjectSnapshot'].map(appFunction).join('\n'),c);
+ vm.createContext(provideAppModules(c));vm.runInContext(['setProjectPostProcessor','currentModelName','captureProjectState','applyProjectState','projectSnapshot'].map(appFunction).join('\n'),c);
  return {c,node,events,saved,result,entry,paths};
 }
 {

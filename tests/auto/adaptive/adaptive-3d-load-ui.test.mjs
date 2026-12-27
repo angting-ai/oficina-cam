@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {serializeProject,parseProject} from '../../../src/projects/project.js';
 import {translateText} from '../../../src/i18n/i18n.js';
+import {adaptiveEngagementStatus} from '../../../src/application/operation-report.js';
+import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
+
+const engagementStatus=result=>adaptiveEngagementStatus(result,getPostProcessor('mach3'));
 
 const source=fs.readFileSync('src/app/app.js','utf8');
 const html=fs.readFileSync('src/index.html','utf8');
@@ -34,7 +38,7 @@ const editor=vm.createContext({
  projectDefaultParameters:{adaptiveEngagement:true,adaptiveStrategy:'trochoidal'},selectedFaces:new Set(),selectedCavities:()=>[],
  invalidate(){editor.updateMeshUI();},structuredClone,status(){}
 });
-for(const name of ['readParameters','applyParameterInputs','updateMeshUI','resetDraft','changeRoughing3dStrategy','adaptiveStrategyName','adaptiveEngagementStatus']){
+for(const name of ['readParameters','applyParameterInputs','updateMeshUI','resetDraft','changeRoughing3dStrategy']){
  const start=source.indexOf('function '+name+'(');
  assert.ok(start>=0,name);
  for(let end=source.indexOf('\n',start);end>=0;end=source.indexOf('\n',end+1)){
@@ -141,7 +145,7 @@ for(const mode of ['trochoidal','auto']){
   assert.equal(field('adaptiveMotion').value,motion);
   assert.equal(editor.readParameters().adaptiveStrategy,mode);
   for(const cycles of [0,11]){
-   const message=editor.adaptiveEngagementStatus({p:params,adaptive3d:{mainLayers:1,fineLayers:0,
+   const message=engagementStatus({p:params,adaptive3d:{mainLayers:1,fineLayers:0,
     trochoidal:{cycles},engagementLimitDegrees:53.13,residualPercent:3}});
    assert.ok(message.startsWith(mode==='auto'?'Adaptativo + trocoidal automático':'Trocoidal'));
    assert.ok(translateText(message,'en').includes('Trochoidal cycles · '+cycles));
@@ -182,16 +186,16 @@ for(const bad of [{operation:'parallel'},{restMachining:true},{adaptiveEngagemen
  if(bad.operation==='parallel')delete opened.draft.parameters.contourOrder;
  assert.throws(()=>serializeProject(opened),/Adaptativo 3D/);
 }
-const report=editor.adaptiveEngagementStatus({p:saved,adaptive3d:{mainLayers:2,fineLayers:3,
+const report=engagementStatus({p:saved,adaptive3d:{mainLayers:2,fineLayers:3,
  engagementLimitDegrees:53.13,residualPercent:11.7,unreachableContours:1}});
 assert.match(report,/53\.1° · Mach3 G64/);
 for(const [p,mode] of [[{...previous,pathControl:'exact'},'G61'],[{...previous,pathControl:'continuous'},'G64'],[{...exact,pathControl:'exact'},'G61']]){
- assert.match(editor.adaptiveEngagementStatus({p,adaptive3d:{mainLayers:1,fineLayers:0,
+ assert.match(engagementStatus({p,adaptive3d:{mainLayers:1,fineLayers:0,
   engagementLimitDegrees:53.13,residualPercent:1}}),new RegExp('Mach3 '+mode));
 }
 assert.match(translateText(report,'en'),/Some regions contain uncut material/);
 assert.match(translateText(report,'es'),/Queda material sin cortar/);
-const details=editor.adaptiveEngagementStatus({p:hybrid,adaptive3d:{mainLayers:1,fineLayers:0,
+const details=engagementStatus({p:hybrid,adaptive3d:{mainLayers:1,fineLayers:0,
  engagementLimitDegrees:53.13,residualPercent:1,avoidedRetracts:5,hybrid:{blended:15,exact:4}}});
 assert.match(translateText(details,'en'),/1 main layer/);
 assert.match(translateText(details,'es'),/1 capa principal/);

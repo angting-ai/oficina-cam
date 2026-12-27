@@ -11,6 +11,7 @@ import {flatFinishIcon} from '../../../src/ui/workspace.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {provideAppModules} from '../../helpers/app-source.mjs';
 import * as planarContext from '../../../src/postprocessors/program.js';
 import * as machiningTime from '../../../src/cam/time-estimate.js';
 import {normalize,rotateModel,generate,validate,parseSTL} from '../../../src/cam/engine.js';
@@ -71,11 +72,11 @@ function harness(names){
  for(const key of ['shankDiameter'])context.$(key).value=''; // Optional assembly geometry starts unknown.
  for(const id of context.rotationIds)context.$(id).value='0';
  context.$('project-name').value='Projeto de teste';context.$('filename').textContent='original.stl';context.$('tool-number').value='2';context.$('cavity-height-mode').value='auto';context.$('cavity-height').value='0';
- Object.assign(context,{machineHolderResultMatches,remapConfigurationRegions,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null,selectedPostProcessor:'mach3',getPostProcessor,renderPostProcessorUI(){}});vm.createContext(context);vm.runInContext([...new Set([...names,'setProjectPostProcessor','readParameters','captureProjectParameters','captureSharedSetup','updateRecalculationProgress','stlFingerprint','sameSTLGeometry','currentModelName','setModelNameLabels'])].map(appFunction).join('\n'),context);
+ Object.assign(context,{machineHolderResultMatches,remapConfigurationRegions,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null,selectedPostProcessor:'mach3',getPostProcessor,renderPostProcessorUI(){}});vm.createContext(provideAppModules(context));vm.runInContext([...new Set([...names,'setProjectPostProcessor','readParameters','captureProjectParameters','captureSharedSetup','updateRecalculationProgress','currentModelName','setModelNameLabels'])].map(appFunction).join('\n'),context);
  return {context,nodes,messages,workers,calls};
 }
 
-const shared=['selectedEntries','operationOptimizationText','operationParameters','programReady','checkOperationMetadata','renderProgram','moveOperation','removeOperation'];
+const shared=['selectedEntries','operationParameters','programReady','checkOperationMetadata','renderProgram','moveOperation','removeOperation'];
 const h=harness(shared),c=h.context;
 c.entries=[{id:1,name:'Desbaste pendente',toolNumber:1,parameters:{...base,operation:'rough',tool:'flat'},result:null},{id:2,name:'Cavidade pendente',toolNumber:2,parameters:{...base,areaMode:'cavity',areaCavities:[]},needsAreaReview:true,result:null}];
 assert.equal(c.programReady(),false);

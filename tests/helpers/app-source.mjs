@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as operationReport from '../../src/application/operation-report.js';
+import * as modelIdentity from '../../src/projects/model-identity.js';
+import {createProjectWriter,savedProjectMessage} from '../../src/projects/project-writer.js';
+import {projectToolKey} from '../../src/tools/operation-presets.js';
 
 export const appSource=fs.readFileSync(new URL('../../src/app/app.js',import.meta.url),'utf8');
 
@@ -47,4 +51,17 @@ export function controlBinding(id,property){
 
 export function parameterInputBinding(){
  return isolate(/^[ \t]*for\s*\(\s*const\s+\w+\s+of\s+ids\s*\)\s*\$\(\s*\w+\s*\)\s*\.\s*addEventListener\b/m,';','parameter input bindings');
+}
+
+// Functions that already left app.js. A test context gets the same modules
+// that the page imports, next to its own file and storage doubles.
+export function provideAppModules(context){
+ const {persist:persistProjectSnapshot}=createProjectWriter({
+  writeFile:(...args)=>context.writeProjectHandle(...args),
+  saveRecovery:record=>context.saveProjectRecovery(record),
+  onRecovery:record=>context.showProjectRecovery?.(record)
+ });
+ const provided={...operationReport,...modelIdentity,projectToolKey,savedProjectMessage,persistProjectSnapshot};
+ for(const [name,value] of Object.entries(provided))if(!Object.hasOwn(context,name))context[name]=value;
+ return context;
 }

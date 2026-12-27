@@ -5,6 +5,7 @@ import {appFunction,appParameterIds,strategyBinding,controlBinding,parameterInpu
 import {reportMillimeters} from '../../../src/ui/unit-display.js';
 import {isSpecialMill} from '../../../src/tools/cutter.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
+import {operationOptimizationText} from '../../../src/application/operation-report.js';
 import {defaultLibraryTools,defaultToolForOperation,validateLibraryTool} from '../../../src/tools/tool-library.js';
 
 function element(){return {get value(){return this._value??'';},set value(v){this._value=String(v);},hidden:false,checked:false,disabled:false,style:{},dataset:{},classList:{toggle(){}},listeners:{},addEventListener(type,fn){this.listeners[type]=fn;},dispatch(type){this.listeners[type]?.();},click(){if(!this.disabled)this.onclick?.();}};}
@@ -18,7 +19,7 @@ function harness(){
   toolLibrary:{getDefaultForOperation:op=>defaultToolForOperation(defaultLibraryTools(),op)},camWorkspace:{open(){}},updateToolNumberWarning(){return '';},status(){},invalidate(){c.invalidations++;c.result=null;},invalidations:0,
  };
  for(const id of c.ids)c.$(id).value=Object.hasOwn(defaults,id)?defaults[id]:0;
- c.reportMillimeters=reportMillimeters;vm.createContext(c);vm.runInContext(['readParameters','captureProjectParameters','applyParameterInputs','resetDraft','applyMaterialPreset','applyNewOperationTool','applyLibraryTool','operationOptimizationText'].map(appFunction).join('\n'),c);
+ c.reportMillimeters=reportMillimeters;vm.createContext(c);vm.runInContext(['readParameters','captureProjectParameters','applyParameterInputs','resetDraft','applyMaterialPreset','applyNewOperationTool','applyLibraryTool'].map(appFunction).join('\n'),c);
  vm.runInContext(strategyBinding(),c);
  vm.runInContext(controlBinding('smoothPath','addEventListener'),c);
  // Attach the actual numeric field input handler to verify recalculation.
@@ -47,8 +48,8 @@ assert.match(panel,/<input id="smoothingTolerance" type="number" value="0.01" mi
 }
 {
  const {c}=harness(),pathSmoothing={removedPoints:24,effectiveTolerance:.01,maxDeviation:.008};
- const text=c.operationOptimizationText({p:{operation:'parallel',smoothPath:true},pathSmoothing});
+ const text=operationOptimizationText({p:{operation:'parallel',smoothPath:true},pathSmoothing});
  for(const term of ['24 pontos removidos','tolerância 0.010 mm','desvio máximo 0.008 mm'])assert.ok(text.includes(term));
- assert.doesNotMatch(c.operationOptimizationText({p:{operation:'parallel',smoothPath:false},pathSmoothing}),/Suavização:/);
+ assert.doesNotMatch(operationOptimizationText({p:{operation:'parallel',smoothPath:false},pathSmoothing}),/Suavização:/);
 }
 console.log('Smoothing UI: optional visibility, input invalidation, defaults, legacy/draft restoration, cutter/preset isolation and result summary passed.');

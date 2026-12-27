@@ -11,7 +11,7 @@ import {flatFinishIcon} from '../../../src/ui/workspace.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {appFunction,appSource as source,appParameterIds,parameterInputBinding} from '../../helpers/app-source.mjs';
+import {appFunction,provideAppModules,appSource as source,appParameterIds,parameterInputBinding} from '../../helpers/app-source.mjs';
 import {element,createDocument} from '../../helpers/operation-dom.mjs';
 import * as planarContext from '../../../src/postprocessors/program.js';
 import * as machiningTime from '../../../src/cam/time-estimate.js';
@@ -55,9 +55,9 @@ function harness(){
  for(const key of ['shankDiameter'])c.$(key).value=''; // Optional assembly geometry starts unknown.
  for(const id of c.rotationIds)c.$(id).value=0;
  c.$('operation-name').value='Acabamento';c.$('tool-number').value=2;c.$('cavity-height-mode').value='auto';c.$('cavity-height').value=0;
- Object.assign(c,{machineHolderResultMatches,remapConfigurationRegions,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(c);
- const names=['updateProjectUI','rotationInputs','updateRotationUI','readParameters','captureProjectParameters','captureProjectDraft','captureSharedSetup','setupChanged','applyRotation','invalidate','cancelProgramRecalculation','selectedEntries','operationParameters','programReady','checkOperationMetadata','operationOptimizationText','renderProgram','applyParameterInputs','editOperation','exportTarget','projectMessage','updateRecalculationProgress','calculateProjectOperation','recalculateProgram','loadSTLFile','setModel','replaceProjectModel','updateModelLabels'];
- vm.runInContext([...names,'currentModelName','setModelNameLabels','stlFingerprint','sameSTLGeometry','currentOrigin','workAxisAngle','zeroPickHint','profileNearestPoint','zeroRimDistance','zeroRimHits','zeroHoleOrigin','pointAtZeroHole','paintZeroRims','setZeroPicking','chooseZeroOnBlock','updateZeroHandles'].map(appFunction).join('\n'),c);
+ Object.assign(c,{machineHolderResultMatches,remapConfigurationRegions,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(provideAppModules(c));
+ const names=['updateProjectUI','rotationInputs','updateRotationUI','readParameters','captureProjectParameters','captureProjectDraft','captureSharedSetup','setupChanged','applyRotation','invalidate','cancelProgramRecalculation','selectedEntries','operationParameters','programReady','checkOperationMetadata','renderProgram','applyParameterInputs','editOperation','exportTarget','projectMessage','updateRecalculationProgress','calculateProjectOperation','recalculateProgram','loadSTLFile','setModel','replaceProjectModel','updateModelLabels'];
+ vm.runInContext([...names,'currentModelName','setModelNameLabels','currentOrigin','workAxisAngle','zeroPickHint','profileNearestPoint','zeroRimDistance','zeroRimHits','zeroHoleOrigin','pointAtZeroHole','paintZeroRims','setZeroPicking','chooseZeroOnBlock','updateZeroHandles'].map(appFunction).join('\n'),c);
  vm.runInContext(source.split('\n').filter(line=>line.startsWith('const zeroPointNames=')||line.startsWith('const zeroHandleButtons=')||line.startsWith("$('pick-zero').onclick=")||line.startsWith("$('pick-zero-from-panel').onclick=")).join('\n'),c);
  vm.runInContext(parameterInputBinding(),c);
  const rotationHandlers=source.split('\n').find(line=>line.startsWith('for(const id of rotationIds)'));assert.ok(rotationHandlers,'orientation input bindings exist');vm.runInContext(rotationHandlers,c);

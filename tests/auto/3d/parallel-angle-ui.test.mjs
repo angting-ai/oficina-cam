@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {appFunction,appParameterIds,strategyBinding} from '../../helpers/app-source.mjs';
 import {isSpecialMill} from '../../../src/tools/cutter.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
+import {operationOptimizationText} from '../../../src/application/operation-report.js';
 import {defaultLibraryTools,defaultToolForOperation,validateLibraryTool} from '../../../src/tools/tool-library.js';
 import {CAM_HELP} from '../../../src/ui/help-content.js';
 
@@ -22,7 +23,7 @@ function harness(extraStrategies=[]){
  };
  for(const id of c.ids)c.$(id).value=Object.hasOwn(defaults,id)?defaults[id]:0;
  vm.createContext(c);
- vm.runInContext(['readParameters','captureProjectParameters','applyParameterInputs','resetDraft','applyMaterialPreset','applyNewOperationTool','applyLibraryTool','operationOptimizationText'].map(appFunction).join('\n'),c);
+ vm.runInContext(['readParameters','captureProjectParameters','applyParameterInputs','resetDraft','applyMaterialPreset','applyNewOperationTool','applyLibraryTool'].map(appFunction).join('\n'),c);
  vm.runInContext(strategyBinding(),c);
  return {c,strategies};
 }
@@ -60,10 +61,10 @@ assert.match(CAM_HELP.parallelAngle.text,/0°.*90°.*45°/);assert.match(CAM_HEL
 }
 {
  const {c}=harness();
- const text=c.operationOptimizationText({p:{operation:'parallel',parallelAngle:-315},links:{smoothLoops:8,loopArcs:6,directLinks:2,localRetracts:1},pathArcs:[[{plane:'G17'},{plane:'G18'}]]});
+ const text=operationOptimizationText({p:{operation:'parallel',parallelAngle:-315},links:{smoothLoops:8,loopArcs:6,directLinks:2,localRetracts:1},pathArcs:[[{plane:'G17'},{plane:'G18'}]]});
  for(const term of ['Ângulo 45° em G54','8 viradas suaves (6 em arco XY)','2 arcos XY/XZ','2 ligações sem retração','1 ligações com retração reduzida'])assert.ok(text.includes(term),term);
- assert.match(c.operationOptimizationText({p:{operation:'parallel',direction:'y'}}),/Ângulo 90° em G54/);
- assert.equal(c.operationOptimizationText({p:{operation:'face',parallelAngle:45}}),'');
+ assert.match(operationOptimizationText({p:{operation:'parallel',direction:'y'}}),/Ângulo 90° em G54/);
+ assert.equal(operationOptimizationText({p:{operation:'face',parallelAngle:45}}),'');
 }
 // The same pass form owns the experimental cavity-link opt-in.
 {

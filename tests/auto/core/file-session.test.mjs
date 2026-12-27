@@ -3,7 +3,7 @@ import {MODEL_MAX_BYTES,modelFileFormat} from '../../../src/importers/model-impo
 import {defaultMachineProfile,validateMachineProfile} from '../../../src/machines/machine-profile.js';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {appFunction,controlBinding} from '../../helpers/app-source.mjs';
+import {appFunction,provideAppModules,controlBinding} from '../../helpers/app-source.mjs';
 import {webcrypto} from 'node:crypto';
 import {normalize,parseSTL,rotateModel} from '../../../src/cam/engine.js';
 import * as persistence from '../../../src/projects/project-persistence.js';
@@ -59,8 +59,7 @@ function harness(names){
   setModel(model,name){calls.push(['setModel',model,name]);c.originalModel=model;c.model=model;},
  };
  c.$('project-name').value='Projeto A';c.$('operation-name').value='Rascunho não salvo';c.$('feed').value='999';
- if(names.includes('loadSTLFile'))names=[...new Set([...names,'stlFingerprint','sameSTLGeometry'])];
- Object.assign(c,{translateText,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(c);vm.runInContext([...names,'currentModelName'].map(appFunction).join('\n'),c);
+ Object.assign(c,{translateText,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(provideAppModules(c));vm.runInContext([...names,'currentModelName'].map(appFunction).join('\n'),c);
  async function tick(ms){const until=now+ms;for(;;){const due=[...timers].filter(([,timer])=>timer.at<=until).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;timers.delete(due[0]);now=due[1].at;due[1].callback();await flush();}now=until;await flush();}
  function enableAutosave(){c.projectAutosave=persistence.createProjectAutosave({save:token=>c.autosaveProject(token),setTimer:c.setTimeout,clearTimer:c.clearTimeout,now:()=>now});return c.projectAutosave;}
  return {c,nodes,messages,calls,writes,recoveries,timers,tick,enableAutosave};
@@ -177,7 +176,7 @@ for(const changed of ['version','projectIOVersion']){
  assert.match(h.messages.at(-1).message,/mudou/);
 }
 
-const persistenceHandlers=['markProjectChanged','projectSaveStatus','projectDocumentName','queueProjectWrite','showProjectRecovery','persistProjectSnapshot','projectSnapshot','savedProjectMessage','autosaveProject','saveProjectFile','resetProjectPersistence','openProjectFile','requestProjectOpen','recoverProject'];
+const persistenceHandlers=['markProjectChanged','projectSaveStatus','projectDocumentName','showProjectRecovery','projectSnapshot','autosaveProject','saveProjectFile','resetProjectPersistence','openProjectFile','requestProjectOpen','recoverProject'];
 function projectFile(name='Projeto B',source=null){
  const data={name,source,originalModel:original,rotation:[0,0,0],draft:{name:'Rascunho de '+name,parameters:{feed:600}},operations:[]},raw=JSON.stringify(data);
  return {name:name+'.ofcam',size:raw.length,text:async()=>raw};

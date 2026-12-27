@@ -7,6 +7,7 @@ import {remapConfigurationRegions} from '../../../src/projects/configuration-cad
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {provideAppModules} from '../../helpers/app-source.mjs';
 import {normalize,rotateModel} from '../../../src/cam/engine.js';
 import {remapProjectRegions} from '../../../src/projects/project-regions.js';
 import {createMCPController} from '../../../src/desktop/mcp-desktop.js';
@@ -28,7 +29,7 @@ function appFunction(name){
  }
  throw Error('Cannot isolate '+name);
 }
-const names=['calculateProjectOperation','cancelProgramRecalculation','mcpProjectState','mcpBusy','mcpSyncEditor','mcpCommitOperations','mcpCommitSetup','mcpImportModel','mcpCalculate','mcpPublishDraft','mcpApplicationPorts','sameSTLGeometry','replaceProjectModel','projectTabCanLeave','flushProjectTab','activateProjectTab','newProjectTab'];
+const names=['calculateProjectOperation','cancelProgramRecalculation','mcpProjectState','mcpBusy','mcpSyncEditor','mcpCommitOperations','mcpCommitSetup','mcpImportModel','mcpCalculate','mcpPublishDraft','mcpApplicationPorts','replaceProjectModel','projectTabCanLeave','flushProjectTab','activateProjectTab','newProjectTab'];
 const geometry=width=>normalize([[0,0,0,width,0,0,0,10,0],[0,0,-2,0,10,-2,width,0,-2]]);
 const base={operation:'parallel',tool:'ball',diameter:4,flute:12,flutes:2,reach:40,step:.5,resolution:.5,feed:1800,plunge:300,rpm:15000,safe:5,depth:2,allowance:0,marginX:0,marginY:0,top:0,bottomMargin:0,direction:'x',meshMode:'adaptive',meshTolerance:.05,originRef:'stock',originPoint:0,originZ:'stock-top',originAxis:'x+',originX:0,originY:0,originZValue:0,areaMode:'stock',limitTopRef:'stock-top',limitTopOffset:0,limitBottomRef:'model-bottom',limitBottomOffset:0,adaptiveLoad:1,adaptiveFineStep:1,adaptiveHelixDiameter:2,adaptiveRampAngle:2,faceExtension:0,facePattern:'zigzag'};
 function harness(){
@@ -76,7 +77,7 @@ function harness(){
 
  };
  $('project-name').value='Active project';$('filename').textContent='original.stl';
- c.remapConfigurationRegions=remapConfigurationRegions;vm.createContext(c);vm.runInContext([...names,'currentModelName'].map(appFunction).join('\n'),c);
+ c.remapConfigurationRegions=remapConfigurationRegions;vm.createContext(provideAppModules(c));vm.runInContext([...names,'currentModelName'].map(appFunction).join('\n'),c);
  return {c,$,events,workers,tools,saved,setup,ports:c.mcpApplicationPorts()};
 }
 const count=(h,name)=>h.events.filter(event=>event[0]===name).length;

@@ -7,8 +7,9 @@ import * as planarContext from '../../../src/postprocessors/program.js';
 import {normalize,generate,validate} from '../../../src/cam/engine.js';
 import {getMaterialPreset} from '../../../src/tools/material-presets.js';
 import {serializeProject,parseProject} from '../../../src/projects/project.js';
-import {defaultLibraryTools,serializeToolLibrary,readToolLibrary,TOOL_LIBRARY_KEY} from '../../../src/tools/tool-library.js';
-import {savePreset,defaultPresetForTool,readPresetLibrary,getPresetForTool,presetReferenceCutter,presetProposal} from '../../../src/tools/preset-library.js';
+import {defaultLibraryTools,serializeToolLibrary,TOOL_LIBRARY_KEY} from '../../../src/tools/tool-library.js';
+import {savePreset,defaultPresetForTool} from '../../../src/tools/preset-library.js';
+import {getOperationPreset,getOperationPresetMaterials} from '../../../src/tools/operation-presets.js';
 import {createProgram,snapshotOperationResult,operationNames} from '../../../src/postprocessors/program.js';
 import {CAM_HELP} from '../../../src/ui/help-content.js';
 
@@ -104,17 +105,16 @@ for(const operation of ['parallel','rough','adaptive3d','contours2d','face']){
  for(const operation of operations){
   const h=harness(operation),c=h.c;c.$('libraryToolId').value=tool.id;
   savePreset(c.window.localStorage,record);
-  Object.assign(c,{readToolLibrary,readPresetLibrary,getPresetForTool,presetReferenceCutter:value=>presetReferenceCutter(plain(value)),presetProposal:(input,p,options)=>presetProposal(plain(input),plain(p),plain(options))});
-  vm.runInContext(['resolvePresetTool','getOperationPreset','getOperationPresetMaterials'].map(appFunction).join('\n'),c);
+  const storage=c.window.localStorage,presetMaterials=p=>getOperationPresetMaterials(plain(p),storage);
   const before=unchangedState(h),parameters=c.readParameters(),profile=record.operations[operation];
-  assert.deepEqual(plain(c.getOperationPresetMaterials(parameters)),[{id:'custom-integration',label:'Material de teste'}]);
-  const proposal=c.getOperationPreset('custom-integration',parameters);assert.equal(proposal.blocked,undefined);
+  assert.deepEqual(presetMaterials(parameters),[{id:'custom-integration',label:'Material de teste'}]);
+  const proposal=getOperationPreset('custom-integration',plain(parameters),storage);assert.equal(proposal.blocked,undefined);
   assert.equal(proposal.changes.feed,profile.feed);assert.equal(proposal.changes.plunge,profile.plunge);assert.equal(proposal.changes.rpm,profile.rpm);
   assert.equal(proposal.changes[operation==='adaptive3d'?'adaptiveLoad':'step'],tool.diameter*profile.stepPercent/100);
   assert.equal(proposal.changes.depth,['rough','adaptive3d','profile2d'].includes(operation)?tool.diameter*profile.depthPercent/100:undefined);
   c.applyMaterialPreset(proposal.changes);
   assert.equal(c.readParameters().feed,profile.feed);assert.deepEqual(plain(c.entries),before.entries);assert.deepEqual([...h.stored],before.storage,'apply never mutates the preset profiles');
-  const noLink={...parameters,libraryToolId:'unknown'};assert.deepEqual(plain(c.getOperationPresetMaterials(noLink)),[]);
+  const noLink={...parameters,libraryToolId:'unknown'};assert.deepEqual(presetMaterials(noLink),[]);
  }
 }
 for(const key of ['flutes','library-flutes','material-preset-select','material-preset-apply'])assert.ok(CAM_HELP[key]?.title&&CAM_HELP[key]?.text,'contextual help for '+key);

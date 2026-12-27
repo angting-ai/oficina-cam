@@ -10,7 +10,7 @@ import {flatFinishIcon} from '../../../src/ui/workspace.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {appFunction,appParameterIds,controlBinding} from '../../helpers/app-source.mjs';
+import {appFunction,provideAppModules,appParameterIds,controlBinding} from '../../helpers/app-source.mjs';
 import * as planarContext from '../../../src/postprocessors/program.js';
 import * as machiningTime from '../../../src/cam/time-estimate.js';
 import {generate,normalize} from '../../../src/cam/engine.js';
@@ -65,12 +65,12 @@ function harness(names){
  context.$('smoothingTolerance').value='0.01'; // Match the optional field's HTML default.
  for(const key of ['shankDiameter'])context.$(key).value=''; // Optional assembly geometry starts unknown.
  context.$('showpath').checked=true;context.$('sim-quality').value='detail';context.$('sim-view').value='stock';context.$('areaMode').value='stock';context.$('operation-name').value='';context.$('tool-number').value='1';
- Object.assign(context,{machineHolderResultMatches,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(context);vm.runInContext([...names,'watchSimulation','readParameters','captureProjectParameters','captureSharedSetup'].map(appFunction).join('\n'),context);
+ Object.assign(context,{machineHolderResultMatches,planarWallWarning,translateText,selectedOperationsLabel,flatFinishIcon,defaultMachineProfile,validateMachineProfile,selectedMachine:defaultMachineProfile(),machineLibraryUI:null});vm.createContext(provideAppModules(context));vm.runInContext([...names,'watchSimulation','readParameters','captureProjectParameters','captureSharedSetup'].map(appFunction).join('\n'),context);
  const draw=()=>{rendered.length=0;scene.model=scene.stock=0;context.pathDisplayCache=new WeakMap();context.draw();return rendered;};
  return {context,nodes,messages,prepared,scene,draw};
 }
 
-const functions=['visibleToolpathResults','selectedEntries','setOperationSelected','setSimulationPanelOpen','operationParameters','programReady','checkOperationMetadata','operationOptimizationText','renderProgram','applyParameterInputs','editOperation','saveOperation','resetDraft','removeOperation','moveOperation','showProgram','prepareSimulation','clearSimulation','invalidate','exportTarget','limitView','draw'];
+const functions=['visibleToolpathResults','selectedEntries','setOperationSelected','setSimulationPanelOpen','operationParameters','programReady','checkOperationMetadata','renderProgram','applyParameterInputs','editOperation','saveOperation','resetDraft','removeOperation','moveOperation','showProgram','prepareSimulation','clearSimulation','invalidate','exportTarget','limitView','draw'];
 const h=harness(functions),c=h.context,originalEntries=plain(c.entries);
 const ids=entries=>plain(entries.map(entry=>entry.id));
 const pathShapes=results=>plain(results.map(value=>value.paths));

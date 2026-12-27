@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import vm from 'node:vm';
 import {generate,gcode,resolveOrigin} from '../../../src/cam/engine.js';
 import {translateText,DEFAULT_LANGUAGE} from '../../../src/i18n/i18n.js';
+import {scallopStatusText} from '../../../src/application/operation-report.js';
 import {motionPlan,Simulation,simulationTimingSummary} from '../../../src/simulation/simulation.js';
 import {defaultMachineProfile} from '../../../src/machines/machine-profile.js';
 import {applyLocalLinks} from '../../../src/cam/local-links.js';
@@ -103,9 +103,7 @@ const state={name:'Crista constante — superfície curva',modelName:'Superfíci
 const saved=serializeProject(state),reopened=parseProject(saved);
 assert.deepEqual(generate(reopened.originalModel,reopened.operations[0].parameters).paths,curved.paths);
 
-const app=fs.readFileSync('src/app/app.js','utf8');
-const first=app.indexOf('function scallopStatusText('),end=app.indexOf('function renderProgram(',first);
-const status=vm.runInNewContext(app.slice(first,end)+'\nscallopStatusText',{})(curved.scallop);
+const status=scallopStatusText(curved.scallop,'en');
 assert.equal(DEFAULT_LANGUAGE,'en');
 for(const lang of ['en','es']){
  assert.notEqual(translateText('Crista Constante',lang),'Crista Constante');

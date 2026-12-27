@@ -8,6 +8,10 @@ import {rotateModel} from '../../../src/cam/engine.js';
 import {detectCavity,selectedCavities} from '../../../src/cam/3d/cavity.js';
 import {demoContours2D} from '../../../src/cam/2d/contours-2d.js';
 import {rotateOperationRegions} from '../../../src/projects/setup-update.js';
+import {adaptive2dStatus,adaptive2dWarning} from '../../../src/application/operation-report.js';
+import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
+
+const roughingStatus=result=>adaptive2dStatus(result,getPostProcessor('mach3'));
 
 const source=fs.readFileSync('src/app/app.js','utf8');
 const html=fs.readFileSync('src/index.html','utf8');
@@ -32,7 +36,7 @@ const editor=vm.createContext({$,operationNames,structuredClone,projectDefaultPa
  ids:['areaMode','step','diameter','depth','feed','tool','allowance','adaptive2dRampAngle','silhouetteSide'],
  invalidate(){editor.result=null;editor.updateMeshUI();},selectedCavities,status(){}});
 for(const name of ['readParameters','applyParameterInputs','resetDraft','updateMeshUI','changeRoughing2dStrategy',
- 'adaptiveStrategyName','adaptive2dStatus','adaptive2dWarning','startNewOperation','adaptiveCADJob']){
+ 'startNewOperation','adaptiveCADJob']){
  const start=source.indexOf('function '+name+'(');
  assert.ok(start>=0,name);
  for(let end=source.indexOf('\n',start);end>=0;end=source.indexOf('\n',end+1)){
@@ -91,18 +95,18 @@ assert.equal($('roughing2dStrategy').value,'auto');assert.equal($('adaptive2dMot
 assert.equal(editor.readParameters().adaptive2dHelixDiameter,2.1);
 editor.draftPending=true;let resumed=false;
 editor.startNewOperation('contours2d',()=>{resumed=true;});assert.ok(resumed);
-const status=editor.adaptive2dStatus({p:saved,adaptive2d:{trochoidal:{cycles:0,bounded:true}}});
+const status=roughingStatus({p:saved,adaptive2d:{trochoidal:{cycles:0,bounded:true}}});
 assert.match(status,/G64.*Ciclos trocoidais · 0.*Somente adaptativo.*limite/);
 assert.match(translateText(status,'en'),/Trochoidal cycles.*adaptive clearing only/);
 assert.match(translateText(status,'es'),/Ciclos trocoidales.*desbaste adaptativo/);
-const auto=editor.adaptive2dStatus({p:saved,adaptive2d:{selectedStrategy:'engagement',trochoidal:{cycles:0}}});
+const auto=roughingStatus({p:saved,adaptive2d:{selectedStrategy:'engagement',trochoidal:{cycles:0}}});
 assert.match(translateText(auto,'en'),/Trochoidal cycles · 0.*Automatic mode chose adaptive clearing/);
 assert.match(translateText(auto,'es'),/modo automático eligió el desbaste adaptativo/);
-const residual=editor.adaptive2dWarning({adaptive2d:{remainingBeyondTolerance:1.21}});
+const residual=adaptive2dWarning({adaptive2d:{remainingBeyondTolerance:1.21}});
 assert.match(translateText(residual,'en'),/Stock left beyond tolerance.*1.210 mm² per layer. Check the simulation/);
 assert.match(translateText(residual,'es'),/Material restante fuera de tolerancia.*1.210 mm² por capa. Compruebe la simulación/);
-assert.equal(editor.adaptive2dWarning({adaptive2d:{remainingBeyondTolerance:0}}),'');
-assert.equal(editor.adaptive2dWarning(null),'');
+assert.equal(adaptive2dWarning({adaptive2d:{remainingBeyondTolerance:0}}),'');
+assert.equal(adaptive2dWarning(null),'');
 editor.applyParameterInputs({...base,operation:'adaptive2d',optimizeAdaptiveLinks:true,adaptive2dCircular:true});
 assert.equal($('roughing2dStrategy').value,'engagement');assert.equal($('adaptive2dMotion').value,'exact');
 assert.equal(editor.readParameters().adaptive2dStrategy,undefined);
