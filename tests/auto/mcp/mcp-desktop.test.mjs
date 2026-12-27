@@ -81,6 +81,19 @@ for(const phase of ['received','claim','call']){
  const calls=[],listeners=new Map(),host={__TAURI__:{core:{async invoke(name,args){calls.push([name,args]);if(name==='mcp_claim')return true;if(name==='mcp_status')return status();}},event:{async listen(name,fn){listeners.set(name,fn);return()=>listeners.delete(name);}}}},bridge=createDesktopBridge(host);
  const handlers={call(){}};bridge.setMCPHandlers(handlers);assert.equal(bridge.getMCPHandlers(),handlers);await bridge.mcpStatus();await bridge.mcpConfigure({enabled:true,port:49731,allowChanges:false,token:'ignored',host:'0.0.0.0'});await bridge.mcpRotateToken();assert.equal(await bridge.mcpClaim('native-1'),true);await bridge.mcpComplete('native-1',result({ok:true}));
  assert.deepEqual(calls[1],['mcp_configure',{enabled:true,port:49731,allowChanges:false}]);assert.deepEqual(calls[3],['mcp_claim',{requestId:'native-1'}]);assert.deepEqual(calls[4],['mcp_complete',{requestId:'native-1',result:result({ok:true})}]);assert.equal(calls.some(([name])=>name==='write_app_data'),false);assert.equal(bridge.storage.length,0);
+ await bridge.mcpClientsStatus();
+ for(const client of ['codex','claude']){
+  await bridge.mcpClientConnect(client,'ignored');
+  await bridge.mcpClientDisconnect(client,'ignored');
+ }
+ assert.deepEqual(calls.slice(5),[
+  ['mcp_clients_status',{}],
+  ['mcp_client_connect',{client:'codex'}],
+  ['mcp_client_disconnect',{client:'codex'}],
+  ['mcp_client_connect',{client:'claude'}],
+  ['mcp_client_disconnect',{client:'claude'}]
+ ]);
+ assert.equal(bridge.storage.length,0);
  let received;const unlisten=await bridge.onMCPToolCall(value=>{received=value;});const envelope=request('native-1');listeners.get('mcp-tool-call')({payload:envelope});assert.equal(received,envelope);unlisten();assert.equal(listeners.has('mcp-tool-call'),false);
 }
 

@@ -45,7 +45,16 @@ The desktop still enforces read-only mode and local NC release.
 
 Only a complete HTTP 401 or 404 permits one retry after session recovery. If a connection fails after sending a command,
 inspect the project before retrying. The [CI check](../../.github/workflows/mcp-bridge.yml) exercises release binaries over pipes.
-Assistant integration, installed bundles and end-to-end use with the desktop UI remain untested here.
+Installed bundles and end-to-end use with the desktop UI remain untested here.
+
+### Codex and Claude Code registration
+
+The [native commands](../../src-tauri/src/mcp_clients.rs) serialize status, connect and disconnect operations.
+Only the client name crosses into Rust. Each report contains a state and an optional fixed error code.
+`connected` means the user configuration points to the current executable with `--mcp-bridge`. It says nothing about live sessions.
+Only the official CLIs write server entries. Codex gets one local backup. Claude status reads only the named server from its JSON.
+The app records verified commands in `mcp-clients.json` and repairs unchanged registrations on startup only if the old file is gone.
+The [CI test](../../tests/desktop/mcp-clients-cli.mjs) uses isolated user directories and pinned CLI versions.
 
 ## Source paths and public URLs
 

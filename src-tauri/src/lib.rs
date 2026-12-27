@@ -6,6 +6,7 @@ mod updater;
 mod solidcraft;
 mod mcp;
 mod mcp_bridge;
+mod mcp_clients;
 pub use mcp_bridge::mcp_bridge;
 mod project_launch;
 mod gcode_batch;
@@ -281,6 +282,7 @@ pub fn run() {
             app.manage(updater::UpdateState::default());
             app.manage(solidcraft::SolidCraftState::default());
             app.manage(mcp::McpState::new(app.path().app_data_dir()?));
+            mcp_clients::repair_on_startup(app.path().app_data_dir()?);
             let cwd = std::env::current_dir().ok();
             app.state::<ProjectLaunches>().extend(std::env::args_os().skip(1)
                 .filter_map(|arg| project_argument(Path::new(&arg), cwd.as_deref())));
@@ -300,6 +302,7 @@ pub fn run() {
             read_app_data, write_app_data, write_recovery_chunk, open_external, desktop_ready, take_project_launches, confirm_close, close_window,
             updater::desktop_update_info, updater::check_desktop_update, updater::install_desktop_update,
             updater::restart_desktop_after_update, solidcraft::solidcraft_status, solidcraft::solidcraft_export,
+            mcp_clients::mcp_clients_status, mcp_clients::mcp_client_connect, mcp_clients::mcp_client_disconnect,
             mcp::mcp_status, mcp::mcp_configure, mcp::mcp_rotate_token, mcp::mcp_claim, mcp::mcp_complete])
         .on_window_event(|window, event| {
             if window.label() != "main" { return; }
