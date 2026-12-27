@@ -32,6 +32,21 @@ The [internal ABI check](../../scripts/build/cam-core-abi.mjs) compares Rust and
 - **Geometry.** The JavaScript paths for 2D contours and adaptive 3D share [squared distance to the nearest excluded grid cell](../../src/cam/boundary-distance.js). Callers apply the square root and grid spacing when they need physical distance.
 - **NC preview.** The application calls `checkedOutputTarget(true)`, which uses the same [output staging](../../src/application/local-output.js) as export. [`stageNcText`](../../src/postprocessors/tool-files.js) keeps up to 180,000 characters per preview but consumes the full stream so validation can still reject the final move. The UI calls `output.check()` before displaying the result.
 
+## Desktop MCP over stdio
+
+Run the release executable with `--mcp-bridge` as its only argument. Send one UTF-8 JSON-RPC message per line and close stdin
+to exit. The bridge processes messages in order and flushes each response or progress event. It skips an incomplete final line.
+Requests and HTTP replies are limited to 36 MiB. The adapter expects the desktop server's fixed-length HTTP responses.
+
+Open Oficina CAM separately and enable MCP in Settings. The bridge only reads the desktop settings and token, on each request.
+A fresh HMAC challenge checks the loopback peer on the same socket before sending credentials. This protects against an unrelated
+listener on the port. A process with access to the token or a live relay is outside that protection. Sessions stay in memory.
+The desktop still enforces read-only mode and local NC release.
+
+Only a complete HTTP 401 or 404 permits one retry after session recovery. If a connection fails after sending a command,
+inspect the project before retrying. The [CI check](../../.github/workflows/mcp-bridge.yml) exercises release binaries over pipes.
+Assistant integration, installed bundles and end-to-end use with the desktop UI remain untested here.
+
 ## Source paths and public URLs
 
 Use native relative imports between source files. The [shared asset catalog](../../scripts/build/sources.mjs) maps each runtime filename to its source. The development server and desktop build expose stable URLs such as `/app.js` and `/worker.js`. Their on-disk locations are `src/app/app.js` and `src/workers/worker.js`. OpenCV keeps its versioned vendor path. The desktop backend embeds the private MCP tool catalog directly from `src/desktop/mcp-tools.json`.

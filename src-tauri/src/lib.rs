@@ -5,6 +5,8 @@ mod plugin_object;
 mod updater;
 mod solidcraft;
 mod mcp;
+mod mcp_bridge;
+pub use mcp_bridge::mcp_bridge;
 mod project_launch;
 mod gcode_batch;
 

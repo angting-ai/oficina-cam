@@ -6,19 +6,24 @@ use serde_json::{json, Value};
 use std::{collections::{HashMap, VecDeque}, fs, io::{Read, Write}, net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, mpsc, Arc, Mutex}, thread::{self, JoinHandle}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 use tauri::{Emitter, State};
 
+pub(crate) const MIN_PORT: u16 = 1024;
 const DEFAULT_PORT: u16 = 49731;
-const MAX_HEADER: usize = 16 * 1024;
-const MAX_BODY: usize = 36 * 1024 * 1024;
+pub(crate) const MAX_HEADER: usize = 16 * 1024;
+pub(crate) const MAX_BODY: usize = 36 * 1024 * 1024;
 const MAX_RESULT: usize = 4 * 1024 * 1024;
 const MAX_CONNECTIONS: usize = 8;
-const CALL_TIMEOUT: Duration = Duration::from_secs(15);
+pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 const PROTOCOL: &str = "2025-11-25";
-const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
+pub(crate) const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
 type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Configuration { enabled: bool, port: u16, allow_changes: bool }
+pub(crate) struct Configuration {
+    pub(crate) enabled: bool,
+    pub(crate) port: u16,
+    allow_changes: bool,
+}
 impl Default for Configuration {
     fn default() -> Self { Self { enabled: false, port: DEFAULT_PORT, allow_changes: false } }
 }
@@ -87,12 +92,12 @@ fn artifact_error(code: &str, message: &str) -> Value {
 fn nc_denied() -> Value {
     artifact_error("NC_ACCESS_DENIED", "NC output is local only. Review and export the program in Oficina CAM.")
 }
-fn fresh_token() -> Result<String, String> {
+pub(crate) fn fresh_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|_| error("OperationError", "Não foi possível gerar a chave MCP."))?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
-fn token_valid(value: &str) -> bool { value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()) }
+pub(crate) fn token_valid(value: &str) -> bool { value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()) }
 fn private_write(path: &Path, value: &[u8]) -> Result<(), String> {
     // Set permissions on the temporary inode before it ever contains the key.
     let parent = path.parent().ok_or_else(|| error("NotFoundError", "Pasta MCP indisponível."))?;
@@ -107,14 +112,14 @@ fn private_write(path: &Path, value: &[u8]) -> Result<(), String> {
     file.persist(path).map_err(|e| io_error(e.error))?;
     Ok(())
 }
+pub(crate) fn read_token(path: &Path) -> std::io::Result<String> {
+    let mut value = String::new();
+    fs::File::open(path)?.take(257).read_to_string(&mut value)?;
+    Ok(value)
+}
 fn load_token(root: &Path) -> Result<String, String> {
     let path = root.join("mcp-token");
-    let read = || -> std::io::Result<String> {
-        let mut value = String::new();
-        fs::File::open(&path)?.take(257).read_to_string(&mut value)?;
-        Ok(value)
-    };
-    match read() {
+    match read_token(&path) {
         Ok(token) if token_valid(&token) => Ok(token),
         Ok(_) => Err(error("DataError", "Chave MCP inválida. Gere uma nova chave nas configurações.")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => { let token = fresh_token()?; private_write(&path, token.as_bytes())?; Ok(token) }
@@ -273,7 +278,7 @@ impl McpState {
         let mut startup_error = None;
         let config = match fs::read(root.join("mcp-settings.json")) {
             Ok(bytes) => match serde_json::from_slice::<Configuration>(&bytes) {
-                Ok(value) if value.port >= 1024 => value,
+                Ok(value) if value.port >= MIN_PORT => value,
                 _ => { startup_error = Some("Configuração MCP inválida; o servidor permanece desativado.".to_owned()); Configuration::default() }
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Configuration::default(),
@@ -338,7 +343,9 @@ impl McpState {
         Ok(())
     }
     fn configure(&self, config: Configuration, dispatch: Dispatch) -> Result<Status, String> {
-        if config.port < 1024 { return Err(error("DataError", "A porta MCP deve estar entre 1024 e 65535.")); }
+        if config.port < MIN_PORT {
+            return Err(error("DataError", "A porta MCP deve estar entre 1024 e 65535."));
+        }
         let _lane = self.configure_lane.lock().unwrap();
         atomic_write(&self.root.join("mcp-settings.json"), &serde_json::to_vec(&config).map_err(|e| error("DataError", e))?)?;
         self.stop_listener(); *self.core.configuration.lock().unwrap() = config;
@@ -395,8 +402,43 @@ fn check_headers(method: &str, path: &str, headers: &HashMap<String,String>, cor
     if length > MAX_BODY { return Err(header_error(413, "Request exceeds 36 MiB.")); }
     Ok(length)
 }
+// A fresh challenge on the same socket detects a port squatter. It cannot protect
+// against a process that can read the token or a live relay to the real server.
+pub(crate) fn identity_input(token: &str, port: u16, challenge: &str) -> (ring::hmac::Key, String) {
+    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, token.as_bytes());
+    (key, format!("oficina-cam:mcp-identity:v1\n{port}\n{challenge}"))
+}
+
+fn identity_response(
+    method: &str, headers: &HashMap<String, String>, core: &Core, port: u16, generation: u64, trailing: bool,
+) -> Response {
+    if method != "GET" {
+        return Response::empty(405);
+    }
+    let hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
+    if !headers.get("host").is_some_and(|host| hosts.contains(host)) || headers.contains_key("origin") {
+        return header_error(403, "Invalid Host or Origin.");
+    }
+    if trailing || headers.contains_key("transfer-encoding") || headers.contains_key("expect")
+        || headers.get("content-length").is_some_and(|length| length != "0") {
+        return header_error(400, "Unexpected request body.");
+    }
+    let Some(challenge) = headers.get("x-oficina-challenge").filter(|value| token_valid(value)) else {
+        return header_error(400, "Invalid challenge.");
+    };
+    let token = core.token.lock().unwrap();
+    if !core.running.load(Ordering::SeqCst) || core.generation.load(Ordering::SeqCst) != generation || !token_valid(&token) {
+        return header_error(503, "MCP is stopped.");
+    }
+    let (key, input) = identity_input(&token, port, challenge);
+    let tag = ring::hmac::sign(&key, input.as_bytes());
+    let proof: String = tag.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+    Response::json(200, json!({"proof":proof}))
+}
+
 fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64) -> Result<Request, Response> {
     let mut bytes = Vec::with_capacity(4096); let deadline = Instant::now() + Duration::from_secs(15);
+    let mut can_prove_identity = true;
     let (head_length, method, length, client) = loop {
         let mut parsed_headers = [httparse::EMPTY_HEADER; 64];
         let mut parsed = httparse::Request::new(&mut parsed_headers);
@@ -409,6 +451,16 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
                     if headers.insert(header.name.to_ascii_lowercase(), value).is_some() { return Err(header_error(400, "Duplicate HTTP header.")); }
                 }
                 let method = parsed.method.unwrap_or("").to_owned();
+                if can_prove_identity && parsed.path == Some("/mcp-identity") {
+                    let proof = identity_response(&method, &headers, core, port, generation, bytes.len() != head_length);
+                    if proof.status != 200 || !headers.get("connection").is_some_and(|v| v.eq_ignore_ascii_case("keep-alive")) {
+                        return Err(proof);
+                    }
+                    write_response(stream, proof, "keep-alive").map_err(|_| header_error(408, "Request timeout."))?;
+                    can_prove_identity = false;
+                    bytes.clear();
+                    continue;
+                }
                 let length = check_headers(&method, parsed.path.unwrap_or(""), &headers, core, port, generation)?;
                 let client = if let Some(key) = headers.get("mcp-session-id") {
                     let clients = core.clients.lock().unwrap();
@@ -441,13 +493,18 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
     Ok(Request { method, client, body: bytes.split_off(head_length) })
 }
 fn rpc_error(id: Value, code: i32, message: &str) -> Response { Response::json(200, json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})) }
+pub(crate) fn invalid_request(input: &Value) -> bool {
+    !input.is_object() || input["jsonrpc"] != "2.0" || !input["method"].is_string()
+        || input.get("id").is_some_and(|id| !id.is_null() && !id.is_string() && !id.is_number())
+        || input.get("params").is_some_and(|params| !params.is_object())
+}
 fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dispatch) -> Response {
     if !core.running.load(Ordering::SeqCst) || core.generation.load(Ordering::SeqCst) != generation { return Response::message(503, "MCP is stopped or reconfigured."); }
     if request.method != "POST" { return Response::empty(405); }
     let input: Value = match serde_json::from_slice(&request.body) { Ok(input) => input, Err(_) => return rpc_error(Value::Null, -32700, "Parse error") };
-    if !input.is_object() || input["jsonrpc"] != "2.0" || !input["method"].is_string()
-        || input.get("id").is_some_and(|id| !id.is_null() && !id.is_string() && !id.is_number())
-        || input.get("params").is_some_and(|params| !params.is_object()) { return rpc_error(Value::Null, -32600, "Invalid Request"); }
+    if invalid_request(&input) {
+        return rpc_error(Value::Null, -32600, "Invalid Request");
+    }
     let method = input["method"].as_str().unwrap();
     if !input.as_object().unwrap().contains_key("id") { return Response::empty(202); }
     let id = input["id"].clone(); let params = &input["params"];
@@ -509,9 +566,13 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
     response
 }
 fn send_response(stream: &mut TcpStream, response: Response) -> std::io::Result<()> {
+    write_response(stream, response, "close")
+}
+fn write_response(stream: &mut TcpStream, response: Response, connection: &str) -> std::io::Result<()> {
     let reason = match response.status { 200=>"OK",202=>"Accepted",400=>"Bad Request",401=>"Unauthorized",403=>"Forbidden",404=>"Not Found",405=>"Method Not Allowed",406=>"Not Acceptable",408=>"Request Timeout",411=>"Length Required",413=>"Content Too Large",415=>"Unsupported Media Type",431=>"Request Header Fields Too Large",503=>"Service Unavailable",_=>"Error" };
     let content_type = if response.events { "text/event-stream" } else { "application/json" };
-    write!(stream,"HTTP/1.1 {} {}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n{}\r\n",response.status,reason,response.body.len(),response.extra)?;
+    write!(stream, "HTTP/1.1 {} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
+        Cache-Control: no-store\r\nConnection: {connection}\r\n{}\r\n", response.status, response.body.len(), response.extra)?;
     stream.write_all(&response.body)
 }
 fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
@@ -529,6 +590,31 @@ pub fn mcp_rotate_token(app: tauri::AppHandle, state: State<'_, McpState>) -> Re
 pub fn mcp_claim(state: State<'_, McpState>, request_id: String) -> bool { state.core.claim(&request_id) }
 #[tauri::command]
 pub fn mcp_complete(state: State<'_, McpState>, request_id: String, result: Value) -> Result<bool,String> { state.core.complete(&request_id, result) }
+
+#[cfg(test)]
+impl McpState {
+    pub(crate) fn bridge_test_server(&self, port: u16, enabled: bool, rotate: bool) {
+        let core = self.core.clone();
+        let dispatch: Dispatch = Arc::new(move |request| {
+            assert!(core.claim(&request.request_id));
+            let data = json!({"owner":request.owner,"jobId":"job","progress":{"completed":1,"total":2}});
+            let result = json!({"content":[{"type":"text","text":"Peça"}],"structuredContent":data});
+            assert!(core.complete(&request.request_id, result)?);
+            Ok(())
+        });
+        let status = if rotate {
+            self.rotate(dispatch)
+        } else {
+            self.configure(Configuration { enabled, port, allow_changes: false }, dispatch)
+        }.unwrap();
+        assert_eq!(status.running, enabled);
+        assert_eq!(status.port, port);
+    }
+
+    pub(crate) fn expire_bridge_session(&self, id: &str) {
+        self.core.clients.lock().unwrap().get_mut(id).unwrap().expires_at = now();
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -561,6 +647,43 @@ mod tests {
     fn rpc(port:u16,token:&str,input:Value)->(u16,Value) { exchange(port,request_text(port,token,"POST",&input.to_string(),"MCP-Protocol-Version: 2025-11-25\r\n")) }
     fn read_tool()->String { catalog().iter().find(|tool|tool["annotations"]["readOnlyHint"]==true).unwrap()["name"].as_str().unwrap().to_owned() }
     fn write_tool()->String { catalog().iter().find(|tool|tool["annotations"]["readOnlyHint"]!=true).unwrap()["name"].as_str().unwrap().to_owned() }
+
+    #[test]
+    fn identity_is_bound_to_the_challenge_port_and_running_server() {
+        let (_root, state) = fixture();
+        let port = free_port();
+        state.bridge_test_server(port, true, false);
+        let token = state.core.status().token;
+        let challenge = fresh_token().unwrap();
+        let host = format!("127.0.0.1:{port}");
+        let get = format!("GET /mcp-identity HTTP/1.1\r\nHost: {host}\r\nX-Oficina-Challenge: {challenge}\r\n\r\n");
+        let (status, body) = exchange(port, get.clone());
+        assert_eq!(status, 200);
+        let (key, message) = identity_input(&token, port, &challenge);
+        let tag = ring::hmac::sign(&key, message.as_bytes());
+        let proof: String = tag.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(body, json!({"proof":proof}));
+        assert!(!body.to_string().contains(&token));
+        assert_ne!(exchange(port, get.replace(&challenge, &fresh_token().unwrap())).1, body);
+        for (request, expected) in [
+            (get.replace("GET ", "POST "), 405),
+            (get.replace(&host, "evil.example"), 403),
+            (get.replace("Host:", &format!("Origin: http://{host}\r\nHost:")), 403),
+            (get.replace("Host:", "Content-Length: 1\r\nHost:") + "x", 400),
+            (get.replace("Host:", "Transfer-Encoding: chunked\r\nHost:"), 400),
+            (get.replace("X-Oficina-Challenge", "Other"), 400),
+            (get.replace(&challenge, "1234"), 400),
+            (get.replace(&challenge, &"z".repeat(64)), 400),
+        ] {
+            let (status, value) = exchange(port, request);
+            assert_eq!(status, expected);
+            assert!(value.get("proof").is_none());
+        }
+        let generation = state.core.generation.load(Ordering::SeqCst);
+        state.stop_listener();
+        let headers = HashMap::from([("host".to_owned(), host), ("x-oficina-challenge".to_owned(), challenge)]);
+        assert_eq!(identity_response("GET", &headers, &state.core, port, generation, false).status, 503);
+    }
 
     #[test]
     fn authenticated_sessions_are_separate_bounded_and_generation_scoped() {
