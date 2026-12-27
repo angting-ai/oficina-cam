@@ -24,6 +24,12 @@ const dense={triangles:Array.from({length:60000},(_,i)=>{const x=i%300,y=Math.fl
 assert.equal(denseMesh.vertexCount,180000);assert.equal(denseMesh.vertices.length,1080000);assert.deepEqual([...denseMesh.vertices.slice(-6,-3)],[299,200,0]);
 const repeated={triangles:Array.from({length:1000},()=>[0,0,0,1,0,0,0,1,0])};assert.equal(modelRendererMesh(repeated).vertexCount,3000,'high valence is bounded without removing any triangles');
 
+// Welding compares exact numbers. Negative zero is the same place as zero,
+// and the smallest difference is still another point.
+const edge=Math.tan(Math.PI/12),fold=(zero,shift=0)=>modelRendererMesh({triangles:[[0,0,0,1,0,0,0,1,0],[zero,zero,zero,shift,1,0,-1,0,edge]]}).vertices.slice(3,6);
+assert.ok(fold(-0)[0]>0);assert.deepEqual(fold(-0),fold(0));
+assert.deepEqual([...fold(Number.MIN_VALUE)],[0,0,1],'a distinct point is never welded');
+
 function fakeContext(){
  let bound=null,uploads=0;const listeners={},buffers=new Set(),uniforms={},draws=[];
  const gl={ARRAY_BUFFER:1,VERTEX_SHADER:2,FRAGMENT_SHADER:3,COMPILE_STATUS:4,LINK_STATUS:5,FLOAT:6,DYNAMIC_DRAW:7,STATIC_DRAW:8,COLOR_BUFFER_BIT:1,DEPTH_BUFFER_BIT:2,DEPTH_TEST:9,CULL_FACE:10,BLEND:11,LEQUAL:12,TRIANGLES:13,NO_ERROR:0,

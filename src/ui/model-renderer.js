@@ -1,29 +1,57 @@
+// Give each distinct coordinate one number. A text key per corner cost most of
+// the time spent opening a large STL, so compare the numbers themselves.
+function pointIndex(capacity){
+ let size=16;while(size<capacity*2)size*=2;
+ const slots=new Int32Array(size),points=new Float64Array(capacity*3),words=new Uint32Array(6),probe=new Float64Array(words.buffer);
+ let count=0;
+ return (x,y,z)=>{
+  probe[0]=x+0;probe[1]=y+0;probe[2]=z+0; // -0 is the same place as 0.
+  let hash=0;for(const word of words)hash=Math.imul(hash^word^(hash>>>15),0x9e3779b1);
+  for(let slot=(hash^(hash>>>16))&(size-1);;slot=(slot+1)&(size-1)){
+   const at=slots[slot]-1;
+   if(at<0){points.set(probe,count*3);slots[slot]=++count;return count-1;}
+   if(points[at*3]===x&&points[at*3+1]===y&&points[at*3+2]===z)return at;
+  }
+ };
+}
 // The display mesh retains every STL triangle. Smoothing changes only normals,
 // never the imported geometry, picking indices or machining model.
 export function modelRendererMesh(model,creaseDegrees=45){
  const triangles=model?.triangles;if(!Array.isArray(triangles)||!triangles.length)throw Error('Modelo STL vazio.');
- const count=triangles.length,vertices=new Float32Array(count*18),normals=new Float64Array(count*3),areas=new Float64Array(count),next=new Int32Array(count*3).fill(-1),groups=new Map(),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
- const cornerGroups=new Array(count*3),threshold=Math.cos(creaseDegrees*Math.PI/180);
+ const count=triangles.length,corners=count*3,vertices=new Float32Array(count*18),normals=new Float64Array(corners),areas=new Float64Array(count);
+ const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]},threshold=Math.cos(creaseDegrees*Math.PI/180);
+ // Corners at the same point form a linked list: groups[corner] → heads → next.
+ const pointAt=pointIndex(corners),groups=new Int32Array(corners),heads=new Int32Array(corners).fill(-1),sizes=new Int32Array(corners),next=new Int32Array(corners);
  for(let i=0;i<count;i++){
   const t=triangles[i];if(t.length!==9||!t.every(Number.isFinite))throw Error('Geometria STL inválida.');
-  const ux=t[3]-t[0],uy=t[4]-t[1],uz=t[5]-t[2],vx=t[6]-t[0],vy=t[7]-t[1],vz=t[8]-t[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,length=Math.hypot(nx,ny,nz);
+  const ux=t[3]-t[0],uy=t[4]-t[1],uz=t[5]-t[2],vx=t[6]-t[0],vy=t[7]-t[1],vz=t[8]-t[2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,length=Math.sqrt(nx*nx+ny*ny+nz*nz);
   areas[i]=length;normals[i*3]=length?nx/length:0;normals[i*3+1]=length?ny/length:0;normals[i*3+2]=length?nz/length:1;
   for(let j=0;j<3;j++){
    const corner=i*3+j,offset=corner*6,x=t[j*3],y=t[j*3+1],z=t[j*3+2];vertices[offset]=x;vertices[offset+1]=y;vertices[offset+2]=z;
-   for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],t[j*3+k]);bounds.max[k]=Math.max(bounds.max[k],t[j*3+k]);}
+   for(let k=0;k<3;k++){const value=t[j*3+k];if(value<bounds.min[k])bounds.min[k]=value;if(value>bounds.max[k])bounds.max[k]=value;}
    // Exact coordinate welding is for lighting only; nearby distinct details
    // must not be merged or shifted. STL facet order and winding are arbitrary.
-   const key=x+','+y+','+z;let group=groups.get(key);if(!group){group={head:-1,count:0};groups.set(key,group);}next[corner]=group.head;group.head=corner;group.count++;cornerGroups[corner]=group;
+   const group=groups[corner]=pointAt(x,y,z);next[corner]=heads[group];heads[group]=corner;sizes[group]++;
   }
  }
- for(let corner=0;corner<count*3;corner++){
-  const f=Math.floor(corner/3),n=f*3,nx=normals[n],ny=normals[n+1],nz=normals[n+2],group=cornerGroups[corner];let sx=nx,sy=ny,sz=nz;
-  // Bound pathological high-valence/duplicate meshes without omitting faces.
-  // Such vertices retain their original facet lighting instead of quadratic work.
-  if(group.count<=64&&areas[f]){sx=sy=sz=0;for(let at=group.head;at>=0;at=next[at]){const other=Math.floor(at/3),o=other*3,dot=nx*normals[o]+ny*normals[o+1]+nz*normals[o+2];if(Math.abs(dot)+1e-12>=threshold){const weight=areas[other]*(dot<0?-1:1);sx+=normals[o]*weight;sy+=normals[o+1]*weight;sz+=normals[o+2]*weight;}}}
-  const length=Math.hypot(sx,sy,sz)||1,offset=corner*6+3;vertices[offset]=sx/length;vertices[offset+1]=sy/length;vertices[offset+2]=sz/length;
+ for(let f=0,corner=0;f<count;f++){
+  const n=f*3,nx=normals[n],ny=normals[n+1],nz=normals[n+2];
+  for(const end=corner+3;corner<end;corner++){
+   let sx=nx,sy=ny,sz=nz;
+   // Bound pathological high-valence/duplicate meshes without omitting faces.
+   // Such vertices retain their original facet lighting instead of quadratic work.
+   if(sizes[groups[corner]]<=64&&areas[f]){
+    sx=sy=sz=0;
+    for(let at=heads[groups[corner]];at>=0;at=next[at]){
+     const other=(at/3)|0,o=other*3,dot=nx*normals[o]+ny*normals[o+1]+nz*normals[o+2];
+     if(Math.abs(dot)+1e-12>=threshold){const weight=areas[other]*(dot<0?-1:1);sx+=normals[o]*weight;sy+=normals[o+1]*weight;sz+=normals[o+2]*weight;}
+    }
+   }
+   const length=Math.sqrt(sx*sx+sy*sy+sz*sz)||1,offset=corner*6+3;vertices[offset]=sx/length;vertices[offset+1]=sy/length;vertices[offset+2]=sz/length;
+  }
  }
- return {vertices,bounds,triangles:count,vertexCount:count*3};
+ return {vertices,bounds,triangles:count,vertexCount:corners};
 }
 
 // Reach analysis uses a separate subdivided display mesh. Never recolor or
