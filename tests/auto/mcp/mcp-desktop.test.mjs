@@ -401,6 +401,59 @@ for(const allowChanges of [false,true]){
  ui.destroy();
 }
 
+for(const early of [false,true]){
+ // Enabling the server connects every assistant found, even while the search is running.
+ const h=clientHarness();
+ h.reports.claude={state:'outdated'};
+ const gate=deferred();
+ if(early)h.desktop.mcpClientsStatus=async()=>gate.promise;
+ const ui=await h.install();
+ await h.open();
+ h.node('enabled').checked=true;
+ h.node('enabled').onchange();
+ const work=h.node('apply').onclick();
+ await settle();
+ gate.resolve(h.reports);
+ assert.equal(await work,true);
+ const connects=()=>h.calls.filter(([op])=>op==='connect').map(c=>c[1]);
+ assert.deepEqual(connects(),['codex','claude']);
+ assert.equal(h.native.allowChanges,false);
+ // A disconnected assistant stays out while the server keeps running.
+ await h.node('codex-action').onclick({isTrusted:true});
+ h.node('allow-changes').checked=true;
+ h.node('allow-changes').onchange();
+ await h.node('apply').onclick();
+ assert.equal(connects().length,2);
+ h.node('enabled').checked=false;
+ h.node('enabled').onchange();
+ await h.node('apply').onclick();
+ assert.equal(h.native.running,false);
+ assert.equal(connects().length,2);
+ ui.destroy();
+}
+{
+ const h=clientHarness();
+ h.reports.codex={state:'foreign'};
+ h.reports.claude={state:'notFound'};
+ const ui=await h.install();
+ await h.open();
+ h.node('enabled').checked=true;
+ await h.node('apply').onclick();
+ assert.equal(h.native.running,true);
+ assert.ok(!h.calls.some(([op])=>op==='connect'));
+ ui.destroy();
+}
+{
+ const h=clientHarness();
+ h.configureError=Error('port busy');
+ const ui=await h.install();
+ await h.open();
+ h.node('enabled').checked=true;
+ assert.equal(await h.node('apply').onclick(),false);
+ assert.ok(!h.calls.some(([op])=>op==='connect'));
+ ui.destroy();
+}
+
 for(const missing of ['mcpClientConnect','mcpClientDisconnect','mcpClientsStatus','native']){
  const h=clientHarness();
  if(missing==='native')h.desktop.mcpClientsStatus=async()=>{throw Error('Command mcp_clients_status not found');};

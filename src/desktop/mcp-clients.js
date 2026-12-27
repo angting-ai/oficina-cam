@@ -16,7 +16,8 @@ export const clientMessages={
   notFound:'Não encontrado neste computador',
   foreign:'Já existe uma conexão com esse nome criada fora do Oficina CAM. Ela não será alterada.',
   consent:
-   'Conectar adiciona o Oficina CAM à configuração do assistente. Ele poderá ler o projeto aberto enquanto o aplicativo estiver aberto.',
+   'Ao ativar o servidor, o Oficina CAM se conecta aos assistentes encontrados. '+
+   'Eles poderão ler o projeto aberto enquanto o aplicativo estiver aberto.',
   conversation:'Abra uma nova conversa no assistente.',
   started:'O servidor MCP foi ativado.',
   startFailed:'Não foi possível iniciar o servidor MCP. Confira a porta na configuração manual.',
@@ -43,7 +44,9 @@ export const clientMessages={
   outdated:'Configuration out of date',
   notFound:'Not found on this computer',
   foreign:'A connection with this name was created outside Oficina CAM. It will be left unchanged.',
-  consent:'Connecting adds Oficina CAM to the assistant’s settings. The assistant can read the open project while the app is open.',
+  consent:
+   'Enabling the server connects Oficina CAM to the assistants it finds. '+
+   'They can read the open project while the app is open.',
   conversation:'Start a new conversation in the assistant.',
   started:'The MCP server started.',
   startFailed:'Could not start the MCP server. Check the port under Manual configuration.',
@@ -71,8 +74,8 @@ export const clientMessages={
   notFound:'No se encontró en este equipo',
   foreign:'Ya existe una conexión con este nombre creada fuera de Oficina CAM. No se modificará.',
   consent:
-   'Al conectar, se añade Oficina CAM a la configuración del asistente. '+
-   'Podrá leer el proyecto abierto mientras la aplicación esté abierta.',
+   'Al activar el servidor, Oficina CAM se conecta a los asistentes encontrados. '+
+   'Podrán leer el proyecto abierto mientras la aplicación esté abierta.',
   conversation:'Abra una nueva conversación en el asistente.',
   started:'Se ha activado el servidor MCP.',
   startFailed:'No se pudo iniciar el servidor MCP. Revise el puerto en Configuración manual.',
@@ -102,8 +105,8 @@ export const clientMessages={
   notFound:'Auf diesem Computer nicht gefunden',
   foreign:'Eine Verbindung mit diesem Namen wurde außerhalb von Oficina CAM erstellt. Sie bleibt unverändert.',
   consent:
-   '„Verbinden“ trägt Oficina CAM in die Einstellungen des Assistenten ein. '+
-   'Solange die App geöffnet ist, kann er das offene Projekt lesen.',
+   'Beim Aktivieren des Servers verbindet sich Oficina CAM mit den gefundenen Assistenten. '+
+   'Solange die App geöffnet ist, können sie das offene Projekt lesen.',
   conversation:'Starten Sie eine neue Unterhaltung mit dem Assistenten.',
   started:'Der MCP-Server wurde gestartet.',
   startFailed:'Der MCP-Server konnte nicht starten. Prüfen Sie den Port unter „Manuelle Konfiguration“.',
@@ -131,8 +134,8 @@ export const clientMessages={
   notFound:'Introuvable sur cet ordinateur',
   foreign:'Une connexion de ce nom a été créée en dehors d’Oficina CAM. Elle restera inchangée.',
   consent:
-   '« Connecter » ajoute Oficina CAM aux paramètres de l’assistant. '+
-   'Il pourra lire le projet ouvert tant que l’application restera ouverte.',
+   'Lorsque vous activez le serveur, Oficina CAM se connecte aux assistants trouvés. '+
+   'Ils pourront lire le projet ouvert tant que l’application restera ouverte.',
   conversation:'Démarrez une nouvelle conversation avec l’assistant.',
   started:'Le serveur MCP a démarré.',
   startFailed:'Impossible de démarrer le serveur MCP. Vérifiez le port dans « Configuration manuelle ».',
@@ -159,7 +162,9 @@ export const clientMessages={
   outdated:'Configurazione obsoleta',
   notFound:'Non trovato su questo computer',
   foreign:'Esiste già una connessione con questo nome creata al di fuori di Oficina CAM. Rimarrà invariata.',
-  consent:'«Connetti» aggiunge Oficina CAM alle impostazioni dell’assistente. Potrà leggere il progetto aperto finché l’app è aperta.',
+  consent:
+   'Quando attivi il server, Oficina CAM si connette agli assistenti trovati. '+
+   'Potranno leggere il progetto aperto finché l’app è aperta.',
   conversation:'Avvia una nuova conversazione con l’assistente.',
   started:'Il server MCP è stato avviato.',
   startFailed:'Impossibile avviare il server MCP. Controlla la porta in Configurazione manuale.',
@@ -186,7 +191,9 @@ export const clientMessages={
   outdated:'Nieaktualna konfiguracja',
   notFound:'Nie znaleziono na tym komputerze',
   foreign:'Połączenie o tej nazwie utworzono poza programem Oficina CAM. Pozostanie bez zmian.',
-  consent:'Przycisk „Połącz” dodaje Oficina CAM do ustawień asystenta. Asystent może czytać otwarty projekt, gdy aplikacja jest otwarta.',
+  consent:
+   'Po włączeniu serwera Oficina CAM łączy się ze znalezionymi asystentami. '+
+   'Mogą oni czytać otwarty projekt, gdy aplikacja jest otwarta.',
   conversation:'Rozpocznij nową rozmowę z asystentem.',
   started:'Uruchomiono serwer MCP.',
   startFailed:'Nie udało się uruchomić serwera MCP. Sprawdź port w sekcji „Konfiguracja ręczna”.',
@@ -213,7 +220,9 @@ export const clientMessages={
   outdated:'Ayarlar güncel değil',
   notFound:'Bu bilgisayarda bulunamadı',
   foreign:'Bu adla daha önce Oficina CAM dışında bir bağlantı oluşturulmuş. Bu bağlantı değiştirilmeyecek.',
-  consent:'Bağlan düğmesi Oficina CAM’i asistanın ayarlarına ekler. Uygulama açıkken asistan açık projeyi okuyabilir.',
+  consent:
+   'Sunucuyu etkinleştirdiğinizde Oficina CAM bulunan asistanlara bağlanır. '+
+   'Uygulama açıkken asistanlar açık projeyi okuyabilir.',
   conversation:'Asistanla yeni bir sohbet başlatın.',
   started:'MCP sunucusu başlatıldı.',
   startFailed:'MCP sunucusu başlatılamadı. Elle yapılandırma bölümündeki bağlantı noktasını kontrol edin.',
@@ -241,7 +250,8 @@ export const clientMessages={
   notFound:'Не найден на этом компьютере',
   foreign:'Подключение с таким именем уже создано вне Oficina CAM. Оно останется без изменений.',
   consent:
-   'Кнопка «Подключить» добавляет Oficina CAM в настройки ассистента. Пока приложение открыто, ассистент сможет читать открытый проект.',
+   'При включении сервера Oficina CAM подключается к найденным ассистентам. '+
+   'Пока приложение открыто, они смогут читать открытый проект.',
   conversation:'Начните новый разговор с ассистентом.',
   started:'Сервер MCP запущен.',
   startFailed:'Не удалось запустить сервер MCP. Проверьте порт в разделе «Ручная настройка».',
@@ -298,6 +308,9 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
  let unsupported=false;
  let scanning=false;
  let pending='';
+ let serverRunning=false;
+ /** @type {Promise<void>|null} */
+ let scan=null;
  let ready=false;
  let labels=clientMessages.en;
  const rows=['codex','claude'].map(client=>{
@@ -361,6 +374,12 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
  }
 
  async function refresh(){
+  if(scan)return;
+  scan=search().finally(()=>{scan=null;});
+  await scan;
+ }
+
+ async function search(){
   if(destroyed||unsupported||scanning||pending)return;
   scanning=true;
   render();
@@ -420,6 +439,15 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
   }
  }
 
+ // Enabling the server is the operator's request to connect. Foreign entries stay untouched.
+ async function connectFound(){
+  await scan;
+  for(const row of rows){
+   if(!serverRunning)return;
+   if(row.state==='disconnected'||row.state==='outdated')await act(row);
+  }
+ }
+
  // The workspace removes hidden from panel-project only after navigation succeeds.
  const page=doc.getElementById('panel-project');
  const Observer=doc.defaultView?.MutationObserver;
@@ -433,10 +461,11 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
  else if(page)open();
 
  return {
-  block,progress,refresh,
+  block,progress,refresh,connectFound,
   update(messages,available,running){
    labels=messages;
    ready=available;
+   serverRunning=!!running;
    for(const row of rows){
     if(!running)row.started=false;
     if(running&&row.note==='startFailed')row.note='';

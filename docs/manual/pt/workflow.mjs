@@ -419,8 +419,8 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-ativar">Ativar e conectar</h2>
 <ol>
 <li>Na versão desktop, clique na engrenagem e abra <strong>MCP · Assistentes de IA</strong>.</li>
-<li>Clique em <strong>Conectar</strong> ao lado de Codex ou Claude Code. O botão não configura o Claude Desktop.</li>
-<li>O Oficina CAM inicia o servidor se necessário e mantém a permissão de alterações salva.</li>
+<li>Marque <strong>Ativar servidor MCP</strong> e clique em <strong>Aplicar</strong>. O Oficina CAM se conecta ao Codex e ao Claude Code encontrados. O Claude Desktop não é configurado.</li>
+<li>Se instalar um assistente depois, clique em <strong>Conectar</strong> ao lado dele.</li>
 <li><strong>Configurado</strong> indica que o assistente salvou a configuração. Isso não confirma uma conversa ativa.</li>
 <li>Mantenha o Oficina CAM aberto. Abra uma nova conversa no assistente e peça a lista de projetos.</li>
 </ol>

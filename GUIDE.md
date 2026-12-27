@@ -377,9 +377,9 @@ Open **Settings → Plugins** on desktop or web. Choose the signed `.ofplugin` f
 
 ### MCP server for AI assistants (desktop only)
 
-Open **Settings (gear) → MCP · AI assistants**. Click **Connect** next to **Codex** or **Claude Code**.
-This button does not configure Claude Desktop. It adds Oficina CAM to the assistant’s settings.
-It starts the local server if needed, using the saved port and the existing **Allow project changes** setting.
+Open **Settings (gear) → MCP · AI assistants**. Select **Enable MCP server** and click **Apply**.
+Oficina CAM adds itself to the settings of **Codex** and **Claude Code** if it finds them. It does not configure Claude Desktop.
+If you install an assistant later, click **Connect** next to it. **Connect** also starts the server if needed.
 The server and project changes are both off by default.
 
 **Configured** means the settings are saved. It does not tell you whether a conversation is active.

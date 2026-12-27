@@ -201,8 +201,8 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-ativar">Bağlanma</h2>
 <ol>
 <li>Masaüstü uygulamasında dişli simgesine tıklayıp <strong>MCP · Yapay zekâ asistanları</strong> bölümünü açın.</li>
-<li>Codex veya Claude Code yanındaki <strong>Bağlan</strong> düğmesine tıklayın. Bu düğme Claude Desktop’ı yapılandırmaz.</li>
-<li>Oficina CAM gerekirse sunucuyu başlatır. Projede değişiklik yapma izni için kayıtlı ayarı korur.</li>
+<li><strong>MCP sunucusunu etkinleştir</strong> kutusunu işaretleyip <strong>Uygula</strong> düğmesine tıklayın. Oficina CAM, bulduğu Codex ve Claude Code kurulumlarına bağlanır. Claude Desktop’ı yapılandırmaz.</li>
+<li>Daha sonra bir asistan kurarsanız yanındaki <strong>Bağlan</strong> düğmesine tıklayın.</li>
 <li><strong>Yapılandırıldı</strong> ifadesi asistanın ayarları kaydettiğini gösterir. Sohbetin sürdüğü anlamına gelmez.</li>
 <li>Oficina CAM’i açık tutun. Asistanla yeni bir sohbet başlatıp proje listesini isteyin.</li>
 </ol>

@@ -418,8 +418,8 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-ativar">Enable and connect</h2>
 <ol>
 <li>In the desktop app, click the gear and open <strong>MCP · AI assistants</strong>.</li>
-<li>Click <strong>Connect</strong> next to Codex or Claude Code. This button does not configure Claude Desktop.</li>
-<li>Oficina CAM starts the server if needed and keeps your saved permission for project changes.</li>
+<li>Select <strong>Enable MCP server</strong> and click <strong>Apply</strong>. Oficina CAM connects to Codex and Claude Code if it finds them. It does not configure Claude Desktop.</li>
+<li>If you install an assistant later, click <strong>Connect</strong> next to it.</li>
 <li><strong>Configured</strong> means the assistant has saved the settings. It does not indicate an active conversation.</li>
 <li>Keep Oficina CAM open. Start a new conversation in the assistant and ask it to list your projects.</li>
 </ol>

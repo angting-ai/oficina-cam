@@ -354,7 +354,12 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  available=typeof handlers()?.call==='function';
  controller=createMCPController({confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),status:()=>desktop.mcpStatus(),configure:options=>desktop.mcpConfigure(options),rotate:()=>desktop.mcpRotateToken(),listen:callback=>desktop.onMCPToolCall(callback),claim:id=>desktop.mcpClaim(id),complete:(id,result)=>desktop.mcpComplete(id,result),call:(...args)=>{const handler=handlers()?.call;if(typeof handler!=='function')throw Error(text('unavailable'));return handler(...args);},onChange:render});
  enabled.onchange=changes.onchange=port.oninput=()=>controller.notify(null);
- apply.onclick=()=>controller.apply({enabled:enabled.checked,port:Number(port.value),allowChanges:changes.checked});
+ apply.onclick=async()=>{
+  const wasRunning=controller.getState().native?.running;
+  const done=await controller.apply({enabled:enabled.checked,port:Number(port.value),allowChanges:changes.checked});
+  if(done&&!wasRunning&&controller.getState().native?.running)await clients?.connectFound();
+  return done;
+ };
  refresh.onclick=async()=>{
   const [done]=await Promise.all([controller.refresh(),clients?.refresh()]);
   return done;

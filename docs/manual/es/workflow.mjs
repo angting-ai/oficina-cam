@@ -412,8 +412,8 @@ html:`
 <h2 id="mcp-desktop-ativar">Activar y conectar</h2>
 <ol>
 <li>En la aplicación de escritorio, pulse el engranaje y abra <strong>MCP · Asistentes de IA</strong>.</li>
-<li>Pulse <strong>Conectar</strong> junto a Codex o Claude Code. Este botón no configura Claude Desktop.</li>
-<li>Oficina CAM inicia el servidor si hace falta y conserva el permiso guardado para modificar proyectos.</li>
+<li>Marque <strong>Activar servidor MCP</strong> y pulse <strong>Aplicar</strong>. Oficina CAM se conecta a Codex y Claude Code si los encuentra. No configura Claude Desktop.</li>
+<li>Si instala un asistente más tarde, pulse <strong>Conectar</strong> junto a él.</li>
 <li><strong>Configurado</strong> indica que el asistente ha guardado los ajustes. No confirma que haya una conversación activa.</li>
 <li>Mantenga Oficina CAM abierto. Inicie una conversación nueva en el asistente y pídale la lista de proyectos.</li>
 </ol>
