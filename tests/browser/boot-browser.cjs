@@ -12,16 +12,18 @@ assert.ok(split>0);
 const requests=[],errors=[];
 let release;
 const server=http.createServer((req,res)=>{
- const name=req.url.slice(1);
- requests.push(name);
- if(files.includes(name)){
+ const name=req.url.slice(1).split('?')[0],language=/^language-[a-z]{2}\.js$/.test(name);
+ if(!language)requests.push(name);
+ if(files.includes(name)||language){
   res.writeHead(200,{'Content-Type':'text/javascript'});
   return fs.createReadStream(path.join(site,name)).pipe(res);
  }
  if(!['slow','fail','normal'].includes(name)){res.writeHead(404);return res.end();}
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
  if(name==='normal')return res.end(source);
- res.write(source.slice(0,split));
+ // The page policy would stop the failure that this test injects.
+ const start=source.slice(0,split);
+ res.write(name==='fail'?start.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,''):start);
  if(name==='fail')return res.end('<dialog id="cam-startup"></dialog><script>document.querySelector("#cam-startup").showModal();throw new Error("test startup failure")</script></body></html>');
  // Keep the actual initial layout and styles in the browser without the CAM bundle.
  release=()=>res.end(source.slice(split));
