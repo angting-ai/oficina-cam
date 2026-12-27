@@ -2443,6 +2443,8 @@ async function importVectorFile(file){
   const settings=svg?await confirmSVGImport(parsed,file.name):await confirmDXFImport(parsed);
   if(!settings||!current()||!projectTabCanLeave())return {ok:false,cancelled:true};
   if(svg&&settings.scale!==1)parsed=readSVG(text,settings.scale);
+  // Curves keep their tolerance in millimetres once the unit is chosen.
+  if(!svg&&parsed.curves&&!parsed.unit)parsed=readDXF(text,settings.unit);
   const drawing=prepareDXFDrawing(parsed,{...settings,name:file.name});
   dxfPaths(drawing);
   if(!replaceableRotaryExample()&&projectTabHasWork(true)&&!await newProjectTab({isCurrent:current}))return;

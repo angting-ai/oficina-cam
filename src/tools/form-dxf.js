@@ -10,7 +10,8 @@ export function importFormDxf(text,unit,allowUndercut=false){
  try{parsed=readDXF(text);}catch{throw formDxfError();}
  const source=parsed.unit||unit;
  if(!Object.hasOwn(DXF_UNITS,source))throw Error('Escolha a unidade do DXF.');
- if(Object.keys(parsed.skipped).length||parsed.segments.length>255)throw formDxfError();
+ // A cutter profile needs native arcs. Never build one from curve chords.
+ if(parsed.curves||Object.keys(parsed.skipped).length||parsed.segments.length>255)throw formDxfError();
  const scale=DXF_UNITS[source],epsilon=DXF_JOIN_TOLERANCE,nodes=[];
  function endpoint([x,y]){
   const r=Math.abs(x*scale)<1e-12?0:x*scale,z=y*scale;

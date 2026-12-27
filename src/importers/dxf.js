@@ -1,3 +1,5 @@
+import {splinePoints,ellipsePoints,closePoints,blockMatrix,composeMatrix,transformEdge} from './dxf-curves.js';
+
 // Model-space DXF in millimetres. Only endpoints within floating-point noise
 // (0.0000001 mm) can meet. Longer gaps remain open.
 export const DXF_JOIN_TOLERANCE=1e-7;
@@ -7,6 +9,7 @@ const unitCodes=['','in','ft','mi','mm','cm','m','km','uin','mil','yd','angstrom
 const tau=2*Math.PI,epsilon=DXF_JOIN_TOLERANCE,dxfCache=new WeakMap();
 const DXF_SAMPLE_LIMIT=500000;
 const bad=()=>Error('DXF ASCII inválido ou com geometria 2D malformada.');
+const dxfLimit=()=>Object.assign(Error('O vetor excede o limite de segmentos.'),{limit:true});
 const pointOK=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const onCircle=(c,r,t)=>[c[0]+r*Math.cos(t),c[1]+r*Math.sin(t)];
@@ -19,7 +22,9 @@ function dxfArc(a,b,bulge){
  const c=[(a[0]+b[0])/2-(b[1]-a[1])*d/chord,(a[1]+b[1])/2+(b[0]-a[0])*d/chord];
  return {a,b,c,r:distance(a,c),t:Math.atan2(a[1]-c[1],a[0]-c[0]),s:4*Math.atan(bulge)};
 }
-export function readDXF(text){
+// Curves are reduced to chords in the unit of the drawing. A file without a
+// declared unit is read again with the unit chosen in the import dialog.
+export function readDXF(text,assumedUnit){
  if(typeof text!=='string'||text.length>8e6||text.includes('\0'))throw bad();
  const lines=text.replace(/^\uFEFF/,'').trimEnd().split(/\r\n|\n|\r/);
  if(lines.length%2)throw bad();
@@ -29,55 +34,148 @@ export function readDXF(text){
   if(!/^\d{1,4}$/.test(key))throw bad();
   if(Number(key)!==999)groups.push([Number(key),value]);
  }
- const segments=[],skipped={};let section='',hasEntities=false,unit='',plane=null,i=0;
+ const segments=[],skipped={},blocks=new Map();let section='',hasEntities=false,unit='',plane=null,i=0,curves=0,references=0;
+ const drawn=[];
  const skip=type=>{const label=/^[A-Z][A-Z0-9_]{0,39}$/.test(type)&&!['CONSTRUCTOR','PROTOTYPE','__PROTO__'].includes(type)?type:'OTHER';skipped[label]=(skipped[label]??0)+1;};
  const field=(items,key)=>items.find(pair=>pair[0]===key)?.[1];
  const num=(items,key,fallback)=>{const value=field(items,key);if(value===undefined)return fallback;if(!value||!Number.isFinite(Number(value)))throw bad();return Number(value);};
+ const all=(items,key)=>items.filter(pair=>pair[0]===key).map(pair=>num([pair],key));
  const point=(items,x=10,y=20)=>{const p=[num(items,x),num(items,y)];if(!pointOK(p))throw bad();return p;};
  const entity=()=>{
   const type=groups[i++][1],begin=i;
   while(i<groups.length&&groups[i][0]!==0)i++;
   return {type,items:groups.slice(begin,i)};
  };
- const add=(segment,z)=>{
-  if(plane!==null&&plane!==z)throw Error('O DXF contém geometria em mais de um plano Z.');
-  plane=z;
-  if(segments.length>=40000||!pointOK(segment.a)||!pointOK(segment.b)||(!segment.full&&distance(segment.a,segment.b)===0)||
-     segment.c&&(!pointOK(segment.c)||!(segment.r>0)||!Number.isFinite(segment.r)||!Number.isFinite(segment.t)||!(Math.abs(segment.s)>0&&Math.abs(segment.s)<=tau)))throw bad();
-  segments.push(segment);
- };
- while(i<groups.length){
-  const [code,value]=groups[i];
-  if(code===0&&value==='SECTION'){
-   if(groups[i+1]?.[0]!==2||section)throw bad();
-   section=groups[i+1][1];hasEntities||=section==='ENTITIES';i+=2;continue;
-  }
-  if(code===0&&value==='ENDSEC'){section='';i++;continue;}
-  if(section==='HEADER'&&code===9&&value==='$INSUNITS'){
-   if(groups[i+1]?.[0]===70){const id=Number(groups[i+1][1]);unit=unitCodes[id]??'';}i++;continue;
-  }
-  if(section!=='ENTITIES'||code!==0){i++;continue;}
-  const {type,items}=entity(),flags=num(items,70,0);
-  let vertices=null;
-  if(type==='POLYLINE'){
-   vertices=[];
+ // A sequence owns its following records: the vertices of an old polyline
+ // or the attributes of a block reference.
+ const record=()=>{
+  const item=entity();
+  if(item.type==='POLYLINE'){
+   item.vertices=[];
    while(groups[i]?.[0]===0&&groups[i][1]==='VERTEX'){
-    const v=entity().items;vertices.push({p:point(v),z:num(v,30,0),bulge:num(v,42,0)});
+    const v=entity().items;item.vertices.push({p:point(v),z:num(v,30,0),bulge:num(v,42,0)});
    }
    if(groups[i]?.[0]!==0||groups[i][1]!=='SEQEND')throw bad();
    entity();
+  }else if(item.type==='INSERT'&&num(item.items,66,0)){
+   item.attributes=0;
+   while(groups[i]?.[0]===0&&groups[i][1]==='ATTRIB'){entity();item.attributes++;}
+   if(groups[i]?.[0]===0&&groups[i][1]==='SEQEND')entity();
+  }
+  return item;
+ };
+ // Interpret a block only when the drawing refers to it. Unused definitions
+ // can hold content that this importer does not understand.
+ function blockItems(block){
+  if(block.content!==undefined)return block.content;
+  const resume=i;i=block.begin;block.content=[];
+  try{while(i<block.end)block.content.push(record());}
+  catch{block.content=null;}
+  finally{i=resume;}
+  return block.content;
+ }
+ const add=(segment,z)=>{
+  if(plane!==null&&plane!==z)throw Error('O DXF contém geometria em mais de um plano Z.');
+  plane=z;
+  if(segments.length>=40000)throw dxfLimit();
+  if(!pointOK(segment.a)||!pointOK(segment.b)||(!segment.full&&distance(segment.a,segment.b)===0)||
+     segment.c&&(!pointOK(segment.c)||!(segment.r>0)||!Number.isFinite(segment.r)||!Number.isFinite(segment.t)||!(Math.abs(segment.s)>0&&Math.abs(segment.s)<=tau)))throw bad();
+  segments.push(segment);
+ };
+ const tolerance=()=>DXF_ARC_TOLERANCE/(DXF_UNITS[unit||assumedUnit]??1);
+ // A closed curve keeps its own ring, exactly like a closed polyline.
+ const chain=(points,z,ring)=>{
+  curves++;
+  if(ring===undefined&&closePoints(points,epsilon))ring=segments.length;
+  for(let j=1;j<points.length;j++){
+   if(distance(points[j-1],points[j])===0)continue;
+   add({a:points[j-1],b:points[j],...(ring===undefined?{}:{ring})},z);
+  }
+ };
+ const ellipse=(data,z,ring)=>{
+  const {c,u,v,t,s}=data,ru=Math.hypot(...u),rv=Math.hypot(...v);
+  if(Math.abs(ru-rv)<=1e-12*ru&&Math.abs(u[0]*v[0]+u[1]*v[1])<=1e-12*ru*rv){
+   const mirror=u[0]*v[1]-u[1]*v[0]<0,start=Math.atan2(u[1],u[0])+(mirror?-t:t),sweep=mirror?-s:s;
+   add({a:onCircle(c,ru,start),b:onCircle(c,ru,start+sweep),c,r:ru,t:start,s:sweep,...(Math.abs(s)===tau?{full:true}:{})},z);return true;
+  }
+  const points=ellipsePoints(data,tolerance());
+  if(!points)return false;
+  if(Math.abs(s)===tau)points[points.length-1]=points[0].slice();
+  chain(points,z,ring);return true;
+ };
+ // Without a block reference, every native edge is stored as it was read.
+ const place=(segment,z,frame)=>{
+  if(!frame){add(segment,z);return;}
+  const {edge,ellipse:data}=transformEdge(frame.matrix,segment),depth=frame.z+z*frame.sz;
+  if(edge)add({...edge,...(segment.ring===undefined?{}:{ring:segment.ring})},depth);
+  else if(!ellipse(data,depth,segment.ring))throw bad();
+ };
+ const planar=items=>num(items,210,0)===0&&num(items,220,0)===0&&Math.abs(num(items,230,1))===1;
+ function spline(items){
+  const points=[],fit=num(items,74,0);let current;
+  for(const pair of items){
+   if(pair[0]===10){current={p:[num([pair],10),undefined],z:0};points.push(current);}
+   else if(current&&pair[0]===20)current.p[1]=num([pair],20);
+   else if(current&&pair[0]===30)current.z=num([pair],30);
+  }
+  // A definition by fit points alone does not state which curve joins them.
+  if(!points.length&&fit>0||points.some(v=>!pointOK(v.p)||v.z!==points[0].z))return null;
+  return {z:points[0]?.z??0,shape:{degree:num(items,71),knots:all(items,40),points:points.map(v=>v.p),weights:all(items,41)}};
+ }
+ function draw(item,frame,level){
+  const {type,items}=item,flags=num(items,70,0);
+  let vertices=item.vertices??null;
+  if(type==='INSERT'){
+   for(let n=0;n<(item.attributes??0);n++)skip('ATTRIB');
+   const block=blocks.get(field(items,2)?.toUpperCase()),content=block&&blockItems(block);
+   const scale=[num(items,41,1),num(items,42,1)],sz=num(items,43,1);
+   if(!content||level>=16||num(items,67,0)||num(items,210,0)!==0||num(items,220,0)!==0||num(items,230,1)!==1||
+      !scale.every(v=>v&&Number.isFinite(v))||!sz){skip(type);return;}
+   const columns=Math.max(1,num(items,70,1)),rows=Math.max(1,num(items,71,1)),at=point(items);
+   const angle=num(items,50,0)*Math.PI/180,step=[num(items,44,0),num(items,45,0)];
+   if(!Number.isInteger(columns)||!Number.isInteger(rows))throw bad();
+   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
+    if(++references>20000)throw dxfLimit();
+    const x=column*step[0],y=row*step[1],c=Math.cos(angle),s=Math.sin(angle);
+    const own=blockMatrix({base:block.base,at:[at[0]+c*x-s*y,at[1]+s*x+c*y],scale,angle});
+    const depth=num(items,30,0)-block.z*sz;
+    const inner={matrix:composeMatrix(frame?.matrix,own),z:(frame?.z??0)+depth*(frame?.sz??1),sz:sz*(frame?.sz??1)};
+    for(const child of content)draw(child,inner,level+1);
+   }
+   return;
+  }
+  if(type==='SPLINE'||type==='ELLIPSE'){
+   if(num(items,67,0)||num(items,39,0)!==0||!planar(items)){skip(type);return;}
+   if(type==='ELLIPSE'){
+    const c=point(items),major=point(items,11,21),ratio=num(items,40),z=num(items,30,0);
+    if(num(items,31,0)!==0||!(ratio>0)||!(Math.hypot(...major)>0)){skip(type);return;}
+    const side=num(items,230,1),t=num(items,41,0),end=num(items,42,tau),s=Math.abs(end-t)>=tau-1e-9?tau:modAngle(end-t);
+    if(!(s>0)){skip(type);return;}
+    const data={c,u:major,v:[-major[1]*ratio*side,major[0]*ratio*side],t,s};
+    if(frame){
+     const m=frame.matrix,linear=([x,y])=>[m[0]*x+m[2]*y,m[1]*x+m[3]*y],origin=linear(c);
+     data.c=[origin[0]+m[4],origin[1]+m[5]];data.u=linear(data.u);data.v=linear(data.v);
+    }
+    if(!ellipse(data,frame?frame.z+z*frame.sz:z))skip(type);
+    return;
+   }
+   const curve=spline(items);
+   if(curve&&frame)curve.shape.points=curve.shape.points.map(p=>{const m=frame.matrix;return [m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];});
+   const points=curve&&splinePoints(curve.shape,tolerance());
+   if(!points||points.length<2||points.every(p=>distance(p,points[0])===0)){skip(type);return;}
+   chain(points,frame?frame.z+curve.z*frame.sz:curve.z);return;
   }
   if(!['LINE','ARC','CIRCLE','POLYLINE','LWPOLYLINE'].includes(type)||num(items,67,0)||
      num(items,210,0)!==0||num(items,220,0)!==0||num(items,230,1)!==1||num(items,39,0)!==0||type==='POLYLINE'&&(flags&126)){
-   skip(type);continue;
+   skip(type);return;
   }
   if(type==='LINE'){
-   if(num(items,30,0)!==num(items,31,0)){skip(type);continue;}
-   add({a:point(items),b:point(items,11,21)},num(items,30,0));continue;
+   if(num(items,30,0)!==num(items,31,0)){skip(type);return;}
+   place({a:point(items),b:point(items,11,21)},num(items,30,0),frame);return;
   }
   if(type==='CIRCLE'||type==='ARC'){
    const c=point(items),r=num(items,40),full=type==='CIRCLE',t=full?0:num(items,50)*Math.PI/180,s=full?tau:modAngle(num(items,51)*Math.PI/180-t);
-   add({a:onCircle(c,r,t),b:onCircle(c,r,t+s),c,r,t,s,...(full?{full:true}:{})},num(items,30,0));continue;
+   place({a:onCircle(c,r,t),b:onCircle(c,r,t+s),c,r,t,s,...(full?{full:true}:{})},num(items,30,0),frame);return;
   }
   if(type==='LWPOLYLINE'){
    vertices=[];let v;
@@ -90,19 +188,57 @@ export function readDXF(text){
    if(num(items,90)!==vertices.length)throw bad();
   }
   if(vertices.length<2||vertices.some(v=>!pointOK(v.p)))throw bad();
-  if(vertices.some(v=>v.z!==vertices[0].z)){skip(type);continue;}
+  if(vertices.some(v=>v.z!==vertices[0].z)){skip(type);return;}
+  vertices=vertices.slice();
   // An explicit closed polyline can also repeat its start as the last vertex.
   if((flags&1)&&distance(vertices[0].p,vertices.at(-1).p)===0)vertices.pop();
   const ring=flags&1?segments.length:null;
   for(let j=0,n=vertices.length-(flags&1?0:1);j<n;j++){
    const segment=dxfArc(vertices[j].p,vertices[(j+1)%vertices.length].p,vertices[j].bulge);
    if(ring!==null)segment.ring=ring;
-   add(segment,num(items,type==='LWPOLYLINE'?38:30,0)+vertices[j].z);
+   place(segment,num(items,type==='LWPOLYLINE'?38:30,0)+vertices[j].z,frame);
+  }
+ }
+ let block=null;
+ while(i<groups.length){
+  const [code,value]=groups[i];
+  if(code===0&&value==='SECTION'){
+   if(groups[i+1]?.[0]!==2||section)throw bad();
+   section=groups[i+1][1];hasEntities||=section==='ENTITIES';i+=2;continue;
+  }
+  if(code===0&&value==='ENDSEC'){section='';block=null;i++;continue;}
+  if(section==='HEADER'&&code===9&&value==='$INSUNITS'){
+   if(groups[i+1]?.[0]===70){const id=Number(groups[i+1][1]);unit=unitCodes[id]??'';}i++;continue;
+  }
+  if(section==='BLOCKS'&&code===0){
+   if(value==='BLOCK'){
+    const {items}=entity(),name=field(items,2),at=[10,20,30].map(key=>Number(field(items,key)??0));
+    block=name&&at.every(Number.isFinite)?{base:at.slice(0,2),z:at[2],begin:i,end:i}:null;
+    if(block)blocks.set(name.toUpperCase(),block);
+   }else if(value==='ENDBLK'){if(block)block.end=i;block=null;entity();}
+   else entity();
+   continue;
+  }
+  if(section!=='ENTITIES'||code!==0){i++;continue;}
+  drawn.push(record());
+ }
+ // Native edges fix the plane of the drawing. A curve or block that does not
+ // fit it is left out and listed, without discarding the rest of the file.
+ const extended=item=>['SPLINE','ELLIPSE','INSERT'].includes(item.type);
+ for(const item of drawn)if(!extended(item))draw(item,null,0);
+ for(const item of drawn)if(extended(item)){
+  const before={count:segments.length,plane,curves,skipped:{...skipped}};
+  try{draw(item,null,0);}
+  catch(error){
+   if(error.limit)throw error;
+   segments.length=before.count;plane=before.plane;curves=before.curves;
+   for(const key of Object.keys(skipped))delete skipped[key];
+   Object.assign(skipped,before.skipped);skip(item.type);
   }
  }
  if(!hasEntities||section||groups.at(-1)?.[0]!==0||groups.at(-1)?.[1]!=='EOF')throw bad();
  if(!segments.length)throw Error('O DXF não contém geometria 2D suportada.'+(Object.keys(skipped).length?' Entidades ignoradas: '+Object.keys(skipped).join(', '):''));
- return {segments,unit,skipped};
+ return {segments,unit,skipped,...(curves?{curves}:{})};
 }
 export function dxfBounds(segments){
  const min=[Infinity,Infinity],max=[-Infinity,-Infinity];

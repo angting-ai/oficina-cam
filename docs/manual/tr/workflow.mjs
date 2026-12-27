@@ -90,7 +90,7 @@ export const workflowChapters = [
 <h2 id="modelo-cad">Özgün CAD verileri</h2>
 <p>STEP kaynağı ağla birlikte korunur. Uygun kapalı eğrileri <a href="#contorno-externo">2B Kontur</a> ile, düz taban ve adaları <a href="#desbaste-2d">2B Kaba İşleme</a> veya <a href="#adaptativo-2d">adaptif</a> stratejiyle kullanın. Desteklenen yüzeylerde <a href="#paralelo-3d">3B Paralel</a> takım temasını, <a href="#furacao">delik işlemleri</a> silindirik özellikleri değerlendirebilir. STL ağından gerçek CAD yayı elde edilmez.</p>
 <h2 id="modelo-vetores">Vektörler</h2>
-<p>ASCII DXF içindeki doğruları, yayları, çemberleri ve desteklenen çoklu çizgileri inceleyin. Eksik birimi girin. SVG metinlerini gerekirse yola çevirin. Açık çizgiler kazınabilir. Cep ve V oyma için geçerli kapalı bölgeler gerekir. Bir profildeki aralığı kaynak çizimde düzeltin.</p>
+<p>ASCII DXF içindeki doğruları, yayları, çemberleri ve desteklenen çoklu çizgileri inceleyin. Elipsler ve spline eğrileri en fazla 0,002 mm sapmayla düz parçalara dönüştürülür, bloklar (INSERT) açılır. Eksik birimi girin. SVG metinlerini gerekirse yola çevirin. Açık çizgiler kazınabilir. Cep ve V oyma için geçerli kapalı bölgeler gerekir. Bir profildeki aralığı kaynak çizimde düzeltin.</p>
 <h2 id="modelo-orientacao">Parça yönü</h2>
 <p>Proje ağacından <strong>Kütük ve parça yönü</strong> öğesini açın. <strong>Parça yönü</strong> sekmesinde X, Y ve Z dönüşlerini girip <strong>Parça yönünü uygula</strong> düğmesine tıklayın. Üstten erişimi, parçanın altını ve kütük sınırlarını kontrol edin. Yön değişikliği eski seçimlerin ve yolların gözden geçirilmesini gerektirir.</p>
 <h2 id="modelo-atualizar">Kaynağı değiştirme</h2>
