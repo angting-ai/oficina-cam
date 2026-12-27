@@ -13,6 +13,7 @@ const noCoverage='O Desbaste 2D não conseguiu cobrir a região dentro da toler�
 const noEntry='A hélice selecionada não cabe na região. Reduza o diâmetro da hélice ou escolha outra fresa.';
 const checking='Verificando o contato da fresa no Desbaste 2D…';
 const layersMessage='Calculando as camadas do Desbaste 2D…';
+const incomplete=c=>c.remainingBeyondTolerance>0&&(c.remainingArea>c.reachableArea*.0025||!c.edgeOnly);
 
 // A rectangular opening is convex. Only extend its proven ends, bounding
 // the cutter centre even in air. The stock index still uses the real blank.
@@ -95,7 +96,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  progress({message:checking,fraction:0});
  const grid=planarCoverageGrid((open??region).bounds,room,entry,radius,clearance,tolerance,origin.position);
  if(open&&!grid)return null;
- const candidate=(strategy,layout,report)=>{
+ const candidate=(strategy,layout,report,repair)=>{
   const params={...p,safe,adaptiveMotion:motion,adaptiveStrategy:strategy==='engagement'?undefined:strategy,
    adaptiveHelixDiameter:diameter,adaptiveRampAngle:rampAngle,adaptiveLoad:p.step,meshMode:'adaptive',meshTolerance:tolerance};
   const paths=[],pathFeeds=[],pathEntryHeights=[],pathContinuations=[],pathRampEnds=[],pathSegmentFeeds=[],pathExactStops=[],hybridLinks=[];
@@ -108,6 +109,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
   };
   const engagement=createEngagementRoughing({model,p:params,top,origin,bounds,grid,append,addSweep:()=>0,linkTiming,
    retractHeight:()=>safe,mainCount:1,planar:{layout,openSlot:open?.slot,
+    repairBounds:coverage=>!open&&repair&&incomplete(coverage)&&region.bounds,
     open:open&&openSlotEntry(open.slot,{radius,orbit,clearance,radialEngagement:p.step}),
     slot:layout==='slot-turns'?args=>planAdaptiveSlotTurns({...args,region}):null}});
   const level={z:layers[0],kind:'main'},share=hybrid ? .65 : .96;
@@ -120,8 +122,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
   if(!coverage.entries)throw Error(noEntry);
   // Never force a slot into a tight corner. Allow a small, signalled
   // fringe only in the existing 0.25% area budget. Reject interior gaps.
-  if(coverage.remainingBeyondTolerance>0&&(coverage.remainingArea>coverage.reachableArea*.0025||!coverage.edgeOnly))
-   throw Error(noCoverage);
+  if(incomplete(coverage))throw Error(noCoverage);
   if(hybrid)planHybridLevel({paths,pathStart:0,pathRampEnds,pathExactStops,hybridLinks,engagement,level,safeModel,p:params,bounds,
    deviation:machine.junctionDeviation,onProgress:part=>report('Verificando as junções do percurso híbrido…',share+.31*part)});
   report(layersMessage,.97);
@@ -159,8 +160,11 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
    last=fraction;progress({message,fraction});
   };
   if(i&&slot&&!best)break;
+  // A slot comparison requires an existing winner. Otherwise the last
+  // layout is the only one allowed to recover an incomplete operation.
+  const repair=!best&&(slot||i===choices.length-1);
   try{
-   const result=candidate(...choices[i],report),a=result.adaptive2d;
+   const result=candidate(...choices[i],report,repair),a=result.adaptive2d;
    if(i&&slot&&(!a.slotTurns||a.remainingBeyondTolerance||a.remainingArea>best.adaptive2d.remainingArea+1e-9))continue;
    if(automatic&&i===0&&!a.trochoidal?.cycles)choices.splice(1,1);
    // A winning region can later be joined with other regions. Cache

@@ -1114,7 +1114,7 @@ function adaptive2DLinkTiming(origin,machine,feed,safe){
  };
 }
 
-function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout},progress){
+function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair},progress){
  const {outer,islands,boundary,floorZ,limitBottom}=region;
  const lattice=origin.position,oz=lattice[2],ceilZ=z=>oz+Math.ceil((z-oz)*1000-1e-8)/1000;
  const limits=limitBottom===requestedLimits.bottom&&floorZ===null?requestedLimits:{...requestedLimits,enabled:true,bottom:limitBottom};
@@ -1152,7 +1152,8 @@ function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strateg
  if(open)progress?.({message:'Entrada pela borda do bloco em cada camada.'});
  const mode=strategy??'flow';
  const linkTiming=machine&&!open?adaptive2DLinkTiming(origin,machine,motionFeedValue(p.feed),safe):undefined;
- const plan=open?.plan??planAdaptive2D(pocket,{...planOptions,entry,strategy:mode,linkTiming,waveLayout:layout},progress);
+ const repairGuard=repair?clearsModel:null;
+ const plan=open?.plan??planAdaptive2D(pocket,{...planOptions,entry,strategy:mode,linkTiming,waveLayout:layout,repairGuard},progress);
  if(!plan.complete)throw Error('O Adaptativo 2D não limpou a cavidade dentro da tolerância. O percurso incompleto foi bloqueado.');
  const total=key=>plan.layers.reduce((sum,layer)=>sum+(layer[key]??0),0);
  const circularCuts=total('circularCuts');
@@ -1206,7 +1207,7 @@ function bestAdaptive2DRegion(model,p,region,planning,progress){
  const {bounds,seed}=region;
  const span=bounds?.min.map((min,i)=>bounds.max[i]-min);
  if(p.adaptive2dStrategy||!planning.machine||!span||Math.min(...span)<p.diameter*6)
-  return generateAdaptive2DRegion(model,p,region,planning,progress);
+  return generateAdaptive2DRegion(model,p,region,{...planning,repair:true},progress);
  const layoutOptions=[{candidate:region},{candidate:region,layout:'clockwise'}];
  if(Math.min(...span)>=p.diameter*12)layoutOptions.push({candidate:region,layout:'long-straight'});
  const middle=bounds.min.map((min,i)=>min+span[i]/2),axis=span[0]>span[1]?0:1;
@@ -1220,7 +1221,8 @@ function bestAdaptive2DRegion(model,p,region,planning,progress){
   if(recovery&&best)break;
   if(layout)progress?.({message:'Comparando percursos do Adaptativo 2D…'});
   try{
-   const path=generateAdaptive2DRegion(model,p,candidate,{...planning,layout},progress);
+   const repair=!best&&layout===layoutOptions.at(-1).layout;
+   const path=generateAdaptive2DRegion(model,p,candidate,{...planning,layout,repair},progress);
    const duration=simulationTimingSummary(path,planning.machine).duration;
    compared++;
    if(duration<seconds){best=path;seconds=duration;}

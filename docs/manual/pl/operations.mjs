@@ -216,6 +216,9 @@ export const operationChapters = [
 <h2 id="adaptativo-2d-programar">Programowanie</h2>
 <p>W operacji Obróbka zgrubna 2D wybierz strategię adaptacyjną i frez walcowo-czołowy. Użyj dna STEP, kieszeni STL lub profilu DXF. Obciążenie promieniowe ustaw w zakresie 1,1–50% średnicy. Pierwsza propozycja to 25%. Na przykład dla frezu Ø4 mm wartość 1,2 mm to 30%. Krok pionowy, naddatek i granice sprawdź osobno. W modelach CAD i siatkach naddatek chroni dno kieszeni, a narzędzie nie schodzi poniżej dolnej granicy Z. W przypadku profilu DXF o stałej głębokości naddatek osiowy nie zmienia zaprogramowanej głębokości.</p>
 <p>Limit siatki obliczeniowej zależy od geometrii i tolerancji. Nie ma stałego wymiaru, przy którym trzeba zmienić strategię. Po przekroczeniu limitu zmniejsz zaznaczony obszar lub zwiększ tolerancję, jeśli pozwala na to wymagana dokładność. Program odrzuca ścieżki, które nie pokrywają całego dostępnego obszaru.</p>
+<p>Jeśli w narożach pozostanie materiał, przed odrzuceniem ścieżki program może spróbować krótkich przejść między
+ściankami. Sprawdź w symulacji pozostałości wzdłuż ścianek. Okrągły frez nie dotrze do wierzchołka ostrego
+naroża.</p>
 <h2 id="adaptativo-2d-entrada">Wejście spiralne</h2>
 <p>Aby wybór był automatyczny, zostaw średnicę spirali pustą albo wpisz dodatnią średnicę toru środka nie większą niż 80% średnicy narzędzia. Początkowy kąt to 4°. Zakres: powyżej 0° i najwyżej 10°. Jeśli spirala się nie mieści, sprawdź średnicę narzędzia, naddatek i szerokość kieszeni. W starszych operacjach, które na to pozwalają, optymalizacja połączeń w otwartym obszarze jest początkowo wyłączona.</p>
 <h2 id="adaptativo-2d-mach3">Ruch w Mach3</h2>

@@ -3,6 +3,7 @@ import {trochoidalPasses} from './adaptive-trochoidal.js';
 import {adaptive3DMotion,validateAdaptive3DMotion} from './adaptive-3d-motion.js';
 import {sweptStock,coverageLedger,certifyTransferEngagement,sweepAlreadyClear,sameRoundedDirection} from './adaptive-2d.js';
 import {traceAdaptive2DWave} from './adaptive-2d-wave.js';
+import {repairPlanarCorners} from './adaptive-2d-corner-repair.js';
 import {adaptiveLinkSweepIsClear} from './adaptive-2d-links.js';
 import {adaptiveEnvelopeSpiral} from './adaptive-3d-spiral.js';
 import {createHybridLinks} from './adaptive-hybrid-links.js';
@@ -218,8 +219,8 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
   }
   // The retract and approach are decided from the material present BEFORE
   // this row. Only then may its sweep lower the grid used for later rapids.
-  function output(row,feed,entryHeight,rampEnd=0){
-   if(!rampEnd){
+  function output(row,feed,entryHeight,rampEnd=0,compact=true){
+   if(!rampEnd&&compact){
     // Removing an intermediate stop on an identical quantized ray changes
     // neither the swept material nor the verified order of that material.
     const straight=[];
@@ -436,9 +437,27 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
    followFront(anchors);
   }
   if(planar&&!coverage.complete()){
-   const fringe=coverage.stranded(20000);
-   const edgeOnly=fringe.length>0&&fringe.every(id=>room(...grid.point(id))<=clearance);
-   return {...summary(),edgeOnly};
+   const edgeOnly=()=>{
+    const fringe=coverage.stranded(20000);
+    return fringe.length>0&&fringe.every(id=>room(...grid.point(id))<=clearance);
+   };
+   const before={...summary(),edgeOnly:edgeOnly()};
+   const repairBounds=entries&&planar.repairBounds?.(before);
+   if(!repairBounds)return before;
+   repairPlanarCorners({bounds:repairBounds,clearance,grid,coverage,stock,radius,angle:engagementLimitDegrees,tolerance,
+    snap,safe,check,
+    emit(row){
+     for(let i=1;i<row.length;i++){
+      remember(row[i-1],row[i]);
+      stats.cuts++;
+      stats.verifiedLength+=distance(row[i-1],row[i]);
+     }
+     // Preserve the certified intervals, including collinear micro-cuts.
+     output(row.map(point=>[...point,z]),p.feed,z+.5,0,false);
+     loops++;
+    }
+   });
+   return {...summary(),edgeOnly:edgeOnly()};
   }
   return summary();
  }
