@@ -1,5 +1,33 @@
 // Authored interface translations. Internal identifiers and user data are never translated.
 export const I18N_UI = {
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
+  "en":"Enter reach, shank and holder dimensions to check helix clearance near fixtures.",
+  "es":"Indique el alcance, el mango y el portaherramientas para comprobar la hélice cerca de las sujeciones."
+ },
+ "Hélice obrigatória com centro automático":{
+  "en":"Required helix with automatic center",
+  "es":"Hélice obligatoria con centro automático"
+ },
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":{
+  "en":"The point sets the helix center. Preview the orbit and the full swept diameter. A required position stays fixed.",
+  "es":"El punto define el centro de la hélice. La vista previa muestra la órbita y el diámetro de barrido. La posición obligatoria es fija."
+ },
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":{
+  "en":"The helix does not fit at the required point. Check position, diameter, stock to leave and islands.",
+  "es":"La hélice no cabe en el punto obligatorio. Revise la posición, el diámetro, el sobrematerial y las islas."
+ },
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":{
+  "en":"Cannot verify the helix on every layer. Check flute length, reach and clearances.",
+  "es":"No se pudo verificar la hélice en todas las capas. Revise la longitud de corte, el alcance y las holguras."
+ },
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":{
+  "en":"Mark only one required center per pocket. Check for overlapping points or points outside the selection.",
+  "es":"Marque un solo centro obligatorio por cavidad. Revise los puntos superpuestos o fuera de la selección."
+ },
+ "Centro da hélice usada":{
+  "en":"Actual helix center",
+  "es":"Centro de la hélice utilizada"
+ },
  "Vértice STEP":{
   "en":"STEP vertex",
   "es":"Vértice STEP"

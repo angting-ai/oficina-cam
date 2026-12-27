@@ -1,4 +1,5 @@
 import {leadPositions,leadPositionLimit} from '../cam/leads/options.js';
+import {originPointLabel} from './unit-display.js';
 import {initDovetailAccess} from './dovetail-access.js';
 
 // The picker uses an operation's active geometry, never the entire drawing.
@@ -61,10 +62,11 @@ export function pocketLeadLoops(selections,profiles=[],displayZ){
 
 function positions(role){
  const prefix='lead-'+role+'-';
- return `<fieldset class="lead-position"><legend><span>${role==='entry'?'Posição de entrada':'Posição de saída'}</span><span id="${prefix}count" class="lead-position-count" hidden></span></legend>
+ return `<fieldset class="lead-position" id="${prefix}position"><legend><span>${role==='entry'?'Posição de entrada':'Posição de saída'}</span><span id="${prefix}count" class="lead-position-count" hidden></span></legend>
   <div class="field-grid">
    <label>Prioridade<select id="${prefix}mode">
     <option value="auto">Automática</option><option value="preferred">Preferencial</option><option value="required">Obrigatória</option>
+    ${role==='entry'?'<option value="helix" hidden disabled>Hélice obrigatória com centro automático</option>':''}
    </select></label>
    <label>Referência<select id="${prefix}kind">
     <option value="edge">Sobre a linha ou arco</option><option value="vertex">Vértice</option>
@@ -147,7 +149,9 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
    <p id="lead-spatial-tip" class="hint" hidden>Clique na cavidade ou digite XY a partir do zero de trabalho. A entrada sugere o centro da hélice e a saída, um ponto na área já usinada. Sem folga, o CAM busca uma alternativa segura.</p>
    <p id="lead-access" class="hint" hidden>Marque as extremidades do canal. Em canal cego, a saída usa a mesma abertura. A fresa só sobe após sair do canal.</p>
    <p id="lead-pocket-tip" class="hint" hidden>Pontos preferenciais na mesma cavidade são alternativas. Marque apenas um ponto obrigatório de cada tipo por cavidade. Se ele não for acessível, o cálculo será bloqueado.</p>
+   <p class="hint" id="lead-helix-tip" hidden>O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.</p>
    ${positions('entry')}${positions('exit')}
+   <p class="hint" id="lead-used" hidden><span>Centro da hélice usada</span> <span id="lead-used-coordinates" data-no-i18n></span></p>
    <p class="hint" id="lead-pocket-axis" hidden>Na borda ou no vértice, o CAM compensa o raio da fresa e o sobremetal. Centros e coordenadas XY indicam o eixo da fresa. Em Coordenadas XY, clique na cavidade ou digite a posição a partir do zero de trabalho.</p>
    <p class="hint" id="lead-tip">XY a partir do zero de trabalho. O centro indica uma preferência de posição, sem autorizar mergulho.</p>
    <p class="hint" id="lead-legend">Círculo vazio indica a posição pedida. Após o cálculo, verde indica entrada e laranja indica saída.</p>
@@ -172,13 +176,13 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
  const field=(group,name)=>get(group+'-'+name);
  let picking=null,previousOrigin='',latestOrigin=null,confirmedStock=null;
  const refs={entry:[],exit:[]},active={entry:0,exit:0},listKeys={};
- const multiple=({operation,cavityCount,finishing}=context())=>finishing||operation==='contours2d'||operation==='adaptive3d'&&cavityCount>1;
- const freeXY=({operation,finishing}=context())=>finishing||['contours2d','adaptive3d'].includes(operation);
+ const multiple=({operation,cavityCount,finishing}=context())=>finishing||operation==='adaptive2d'||operation==='contours2d'||operation==='adaptive3d'&&cavityCount>1;
+ const freeXY=({operation,finishing}=context())=>finishing||['contours2d','adaptive3d','adaptive2d'].includes(operation);
  const planes=new WeakMap();
  function available(){return context().available;}
  const canJoin=state=>!!(state.finishing&&!state.restrictedFinish&&(state.allowPreclear?get('precleared').checked:state.regionPreclear?.checked));
  function reviewMessage(){
-  return get('enabled').checked&&context().finishing&&roles.some(role=>refs[role].some(ref=>ref.id==='review'))?reviewHint:'';
+  return get('enabled').checked&&(context().finishing||context().operation==='adaptive2d')&&roles.some(role=>refs[role].some(ref=>ref.id==='review'))?reviewHint:'';
  }
  function number(input){return input.value.trim()===''?NaN:Number(input.value);}
  function read({draft=false}={}){
@@ -192,10 +196,10 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
   if(state.finishing&&get('optimize-transfers').checked)option.optimizeTransfers=true;
   if(canJoin(state)&&get('reduce-fragments').checked)option.reduceFragments=true;
   for(const key of roles){
-   const mode=adaptive||spatial&&!state.cavityCount?'auto':field(key,'mode').value;
+   const mode=adaptive&&key==='exit'||spatial&&!state.cavityCount?'auto':field(key,'mode').value;
    const [first,...others]=refs[key];
-   option[key]=mode==='auto'?{mode}:{...first,mode,kind:first?.kind??field(key,'kind').value};
-   if(mode!=='auto'&&multiple(state)&&others.length)option[key].additional=others.map(ref=>({...ref}));
+   option[key]=mode==='auto'||mode==='helix'?{mode}:{...first,mode,kind:first?.kind??field(key,'kind').value};
+   if(mode!=='auto'&&mode!=='helix'&&multiple(state)&&others.length)option[key].additional=others.map(ref=>({...ref}));
   }
   for(const key of sides){
    option[key]=state.shapes?Object.fromEntries(shapeFields.map(name=>{
@@ -214,7 +218,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
  function clear(role){
   refs[role]=[];active[role]=0;
   const {operation,finishing,endpoints}=context();
-  field(role,'mode').value='auto';field(role,'kind').value=finishing||operation==='adaptive3d'?'point':endpoints?'vertex':'edge';
+  field(role,'mode').value='auto';field(role,'kind').value=finishing||['adaptive3d','adaptive2d'].includes(operation)?'point':endpoints?'vertex':'edge';
   fillXY(role);
  }
  function syncList(role,multi,originKey){
@@ -245,7 +249,8 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
    const badge=document.createElement('b');
    badge.textContent=String(i+1);
    if(ref.id==='review'){badge.dataset.review='true';badge.textContent+=' !';}
-   select.append(badge,'X '+coordinate(x)+'   Y '+coordinate(y));
+   const xy=context().operation==='adaptive2d'&&Number.isFinite(x)&&Number.isFinite(y)?originPointLabel([x,y]):null;
+   select.append(badge,xy??('X '+coordinate(x)+'   Y '+coordinate(y)));
    select.title='Editar posição';
    remove.textContent='×';
    remove.title='Remover posição';
@@ -264,11 +269,15 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
  function sync(){
   const state=context(),{available,shapes,endpoints,operation,strategy,cavityCount,finishing}=state;
   const adaptive=operation==='adaptive2d',spatial=operation==='adaptive3d',pointOnly=spatial||finishing;
-  const positionsHidden=adaptive||spatial&&!cavityCount;
+  const positionsHidden=spatial&&!cavityCount;
+  const helix=field('entry','mode').querySelector('option[value="helix"]');
+  helix.hidden=helix.disabled=!adaptive;
+  get('helix-tip').hidden=!adaptive;
+  field('exit','position').hidden=adaptive;
   if(!available||!get('enabled').checked||positionsHidden)picking=null;
   get('spatial').hidden=!spatial;
   get('spatial-area').hidden=!spatial||!!cavityCount;
-  get('direction').hidden=pointOnly;
+  get('direction').hidden=pointOnly||adaptive;
   get('finish-parallel').hidden=operation!=='parallel';
   get('finish-z').hidden=operation!=='zContour';
   get('finish-scallop').hidden=operation!=='scallop';
@@ -311,13 +320,14 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
   const multi=multiple(state);
   // A preferred point belongs to the actual selected machining region.
   // Never carry it silently into another strategy's changed selection.
-  const currentKey=(finishing||spatial&&cavityCount)&&roles.some(role=>refs[role].length)?geometryKey():null;
+  const currentKey=(adaptive||finishing||spatial&&cavityCount)&&roles.some(role=>refs[role].length)?geometryKey():null;
   for(const role of roles){
    if(spatial&&!cavityCount||pointOnly&&refs[role].some(ref=>ref.id&&ref.id!==currentKey&&!(finishing&&ref.id==='review')))clear(role);
    const required=field(role,'mode').querySelector('option[value="required"]');
    required.hidden=required.disabled=pointOnly;
-   field(role,'kind').disabled=pointOnly;
-   if(pointOnly)field(role,'kind').value='point';
+   field(role,'kind').disabled=pointOnly||adaptive;
+   if(pointOnly||adaptive)field(role,'kind').value='point';
+   if(adaptive)for(const ref of refs[role])if(ref.id&&ref.id!==currentKey)ref.id='review';
    field(role,'pick').setAttribute('aria-pressed',String(picking===role));
    field(role,'start').hidden=multi&&picking===role;
    field(role,'finish').hidden=!field(role,'start').hidden;
@@ -333,7 +343,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
    if(endpoints&&kind.value!=='point')kind.value='vertex';
    for(const option of kind.options)option.disabled=endpoints&&!['vertex','point'].includes(option.value);
    field(role,'clear').disabled=mode==='auto'&&!refs[role].length&&role!==picking;
-   field(role,'xy').hidden=mode==='auto'&&kind.value!=='point';
+   field(role,'xy').hidden=mode==='helix'||mode==='auto'&&kind.value!=='point';
    if(key!==previousOrigin)fillXY(role);
    syncList(role,multi,key);
   }
@@ -369,6 +379,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
  function setXY(role,ref){
   const mode=field(role,'mode');
   if(mode.value==='auto')mode.value='preferred';
+  if(mode.value==='helix')mode.value='required';
   field(role,'kind').value=ref.kind;
   const next={kind:ref.kind,x:ref.x,y:ref.y,id:geometryKey()};
   refs[role][active[role]]=next;
@@ -420,7 +431,11 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
  element.addEventListener('input',event=>{
   const fieldId=event.target.id.slice(5);
   for(const role of roles){
-   if(fieldId===role+'-mode'&&event.target.value==='auto')clear(role);
+   if(fieldId===role+'-mode'&&['auto','helix'].includes(event.target.value)){
+    const mode=event.target.value;
+    clear(role);
+    field(role,'mode').value=mode;
+   }
    if(fieldId===role+'-kind'){
     if(picking===role||multiple()){sync();draw();return;}
     // Changing the snap mode does not silently rebind an existing reference.
@@ -478,8 +493,32 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
   const show=missed||raised;
   if(warning.hidden===show)warning.hidden=!show;
   if(!result||picking)dovetail.paint(ctx,project);
+  const {operation,diameter,orbitDiameter}=context();
+  const adaptive=operation==='adaptive2d';
+  const centers=markers.filter(m=>adaptive&&m.orbit>0);
+  const label=get('used-coordinates');
+  get('used').hidden=!centers.length;
+  const coordinates=centers.map(m=>originPointLabel(toWork(m.actual,result.origin).slice(0,2))).join(' · ');
+  if(label.textContent!==coordinates)label.textContent=coordinates;
   if(!active)return;
   ctx.save();
+  function orbitPreview([x,y,h],orbit,color){
+   if(!(orbit>0&&diameter>0))return;
+   mark([x+orbit,y,h],color,3,true);
+   for(const radius of [orbit,orbit+diameter/2]){
+    ctx.beginPath();
+    for(let k=0;k<=64;k++){
+     const angle=k*Math.PI/32;
+     const [u,v]=project([x+radius*Math.cos(angle),y+radius*Math.sin(angle),h]);
+     if(k===0)ctx.moveTo(u,v);
+     else ctx.lineTo(u,v);
+    }
+    ctx.lineWidth=1.5;
+    ctx.strokeStyle=color;
+    ctx.setLineDash(radius===orbit?[4,3]:[]);
+    ctx.stroke();
+   }
+  }
   function mark(point,color,radius,filled=false){
    if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return;
    const [u,v]=project([point[0],point[1],point[2]??z]);
@@ -513,6 +552,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
     const missed=markers.some(m=>m.role===role&&m.requested&&!m.matched&&
      (!multi||Math.hypot(m.requested[0]-ref.x,m.requested[1]-ref.y)<1e-6));
     const point=[ref.x,ref.y,planes.get(ref)],ink=missed||ref.id==='review'?'#ff7a88':color;
+    if(adaptive&&(!centers.length||missed))orbitPreview(point,(orbitDiameter||diameter/2)/2,ink);
     mark(point,ink,role==='entry'?10:7);
     if(multi){
      const [u,v]=project(point),entry=role==='entry';
@@ -522,7 +562,10 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
      ctx.strokeText(String(i+1),x,y);ctx.fillText(String(i+1),x,y);
     }
    }
-   for(const m of markers)if(m.role===role)mark(m.actual,color,role==='entry'?5:3,true);
+   for(const m of markers)if(m.role===role){
+    if(adaptive&&m.orbit)orbitPreview(m.actual,m.orbit,color);
+    mark(m.actual,color,role==='entry'?5:3,true);
+   }
   }
   ctx.restore();
  }

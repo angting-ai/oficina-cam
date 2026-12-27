@@ -1,5 +1,19 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Bağlama elemanları yakınında helisi denetlemek için erişim, sap ve takım tutucu ölçülerini girin.",
+ "Hélice obrigatória com centro automático":
+  "Otomatik merkezli zorunlu helis",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Nokta, helis merkezini belirler. Önizlemede yörünge ve süpürülen toplam çap gösterilir. Zorunlu konum sabittir.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Helis zorunlu noktaya sığmıyor. Konumu, çapı, işleme payını ve adaları kontrol edin.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Helis her katmanda doğrulanamadı. Kesici uzunluğunu, erişimi ve boşlukları kontrol edin.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Her cep için tek bir zorunlu merkez işaretleyin. Çakışan veya seçimin dışındaki noktaları kontrol edin.",
+ "Centro da hélice usada":
+  "Kullanılan helis merkezi",
  "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
   "Cebi seçmeden önce iç çizgileri ayrı profiller olarak kapatın.",
  "Separe as ramificações do desenho antes de selecionar o bolsão.":

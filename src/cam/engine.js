@@ -7,6 +7,7 @@ import {checkedLeadParameters,planLeadChains,certifyLeadMotion,assertLeadMotion}
 import {assertTapPost,validateTap,generateTapping,tapClearanceEnvelope,tappingBlocks} from './2d/tapping.js';
 import {createNcKernel} from '../postprocessors/nc-kernel.js';
 import {assemblyHeightParameters,generateAssemblyMachining} from '../assembly/assembly-machining.js';
+import {assignAdaptiveCenters} from './adaptive/adaptive-helix-picks.js';
 import {planPlanarRoughing} from './adaptive/adaptive-2d-roughing.js';
 import {adaptive3DMotion,validateAdaptive3DMotion,validatePlanarStrategy} from './adaptive/adaptive-3d-motion.js';
 import {optimizeAdaptive2DLinks} from './adaptive/adaptive-2d-links.js';
@@ -1105,7 +1106,7 @@ function adaptive2DLinkTiming(origin,machine,feed,safe){
  };
 }
 
-function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair},progress){
+function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair,checkFixtures},progress){
  const {outer,islands,boundary,floorZ,limitBottom}=region;
  const lattice=origin.position,oz=lattice[2],ceilZ=z=>oz+Math.ceil((z-oz)*1000-1e-8)/1000;
  const limits=limitBottom===requestedLimits.bottom&&floorZ===null?requestedLimits:{...requestedLimits,enabled:true,bottom:limitBottom};
@@ -1121,7 +1122,7 @@ function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strateg
  const [mx,my]=stockMargins(p),clearance=radius+p.allowance+.002;
  if(p.adaptive2dStrategy){
   const bounds={min:[-mx,-my],max:[model.size[0]+mx,model.size[1]+my]};
-  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,
+  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,checkFixtures,
    linkTiming:adaptive2DLinkTiming(origin,machine,motionFeedValue(p.feed),safe),progress});
  }
  const stockBounds=p.areaMode==='cad-pocket'&&region.source==='step'&&!hasFixtures&&!strategy&&!layout
@@ -1230,9 +1231,15 @@ function generateExperimentalAdaptive2D(model,p,jobContext,progress){
  const strategy=jobContext.adaptive2dStrategy,hasFixtures=!!jobContext.fixtures?.length;
  const planning={requestedLimits:limits,origin,tolerance,strategy,hasFixtures,
   machine:!p.adaptive2dStrategy&&(strategy||hasFixtures)?null:validateMachineProfile(jobContext.machine)};
+ if(hasFixtures&&p.leads&&p.leads.entry.mode!=='auto')planning.checkFixtures=candidate=>{
+  certifyLeadMotion(candidate);
+  const report=analyzeFixtureCollisions(candidate,jobContext.fixtures,{segments:simulationMotionSegments(candidate)});
+  assertFixtureClearance(report);
+  return report.complete;
+ };
  const refined=tolerance<requestedTolerance;
  if(refined)progress?.({message:'Tolerância de cálculo ajustada para preservar a carga ótima · '+Number(tolerance.toPrecision(6))+' mm.'});
- const regions=adaptive2DRegions(model,p,limits,origin,jobContext.adaptiveCAD);
+ const regions=assignAdaptiveCenters(adaptive2DRegions(model,p,limits,origin,jobContext.adaptiveCAD),p);
  const results=regions.map((region,index)=>{
   const multiple=regions.length>1;
   if(multiple)progress?.({message:'Adaptativo 2D: região '+(index+1)+'/'+regions.length+'…'});

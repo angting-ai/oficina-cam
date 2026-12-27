@@ -131,7 +131,7 @@ export function remapConfigurationRegions(previousModel,previousOriginal,previou
    if(kept.length)updated.cadPocket=kept[0];
    if(kept.length>1)updated.cadPockets=kept;
    const lostCount=floors.length-kept.length;
-   return {...region,parameters:updated,needsAreaReview:lostCount>0,lostCount,keptCount:kept.length};
+   return {...region,parameters:updated,needsAreaReview:lostCount>0||!!reviewLeads,lostCount,keptCount:kept.length};
   }
   if(parameters.areaMode!=='cad-profile'||!source?.step)return region;
   const previous=selectedCADProfiles(parameters);

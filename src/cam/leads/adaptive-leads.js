@@ -69,6 +69,9 @@ export function adaptiveDepartureClear(stock,a,b,radius){
 // Every full depth repeats the first layer in XY. The shortened bottom ramp
 // is clipped to its floor and still includes that entire planar sweep.
 // Validate the lead geometry once, after choosing the unmodified cut layout.
+export function adaptiveApproachRefused(strategy,error){
+ return error.message===leadLimits[strategy].noRoom;
+}
 export function addAdaptiveLeads(result,bounds,safeModel){
  const {p,paths,origin,adaptive2d:stats}=result;
  // The selected strategy can be pure adaptive even in automatic mode.

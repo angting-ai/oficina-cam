@@ -237,7 +237,7 @@ tıklayın.</p>
 <p>Köşelerde malzeme kalırsa program takım yolunu reddetmeden önce duvarlar arasında kısa geçişler deneyebilir.
 Simülasyonda duvar boyunca kalan malzemeyi kontrol edin. Yuvarlak freze keskin bir iç köşenin ucuna
 ulaşamaz.</p>
-<h2 id="adaptativo-2d-entrada">Helis girişi</h2>
+<h2 id="adaptativo-2d-entrada">Helis girişi</h2><p>Bağlantılar bölümünde giriş ve çıkışı özelleştirin. Girişi işaretleyin veya parça sıfırına göre XY girin. Nokta merkezi, kesikli çizgi yörüngeyi, dış daire takımın süpürdüğü alanı gösterir. Tercih edilen konumda kullanılan merkezi veya serbest kenar girişini kontrol edin. Her cep için tek bir zorunlu nokta seçin. Helis sığmazsa hesaplama durur. Nokta seçmeden helis istemek için Otomatik merkezli zorunlu helis seçeneğini kullanın. Erişim ve boşlukları kontrol edin. Bağlama elemanları varsa sap ve tutucu ölçülerini girin. Parça sıfırı değişmez.</p>
 <p>Otomatik seçim için helis çapını boş bırakın veya takım çapının en çok %80'i kadar pozitif merkez yolu çapı girin. İlk açı 4°'dir. Aralık 0° üzerinde ve en çok 10°'dir. Helis sığmazsa takım çapını, payı ve cep açıklığını inceleyin. Uygun eski işlemlerde açılmış alandaki bağlantı iyileştirmesi başlangıçta kapalıdır.</p>
 <h2 id="adaptativo-2d-mach3">Mach3 hareketi</h2>
 <p>Karma mod doğrulanmış alanlarda G64 ve kritik noktalarda G61 kullanır. G64 daha akıcıdır ancak köşelerde yükü artırabilir. Mach3 CV ayarlarını denetleyin. G61 her harekette tam duruş istediği için genellikle daha yavaştır.</p>
