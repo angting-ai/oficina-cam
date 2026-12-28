@@ -61,7 +61,8 @@ export function bindChatMenu({doc,manager,bar,picker,access,button,session}){
    if(!initialized.has(c)){
     initialized.add(c);
     if(!c.id&&!c.turn){
-     const primary=state.agents.find(a=>a.id===manager.primary&&manager.allowed(a));
+     const preferred=c.keepAgent?c.agent:manager.primary;
+     const primary=state.agents.find(a=>a.id===preferred&&manager.allowed(a));
      select(primary?.id??state.agents.find(a=>manager.allowed(a))?.id??'');
     }
    }

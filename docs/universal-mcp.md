@@ -52,8 +52,21 @@ Check the list of missing assembly components and the local simulation before de
 
 For internal chat, keep MCP off, select a trusted agent or a model and try **Test**. Desktop probes an actual
 turn without the project. The Claude Code and Codex integrations require the corresponding ACP adapter.
+After installation, refocus the chat or refresh the assistant list. Discovery checks installation only.
+The first explicit message starts the session. A blocked draft is not sent on refresh.
 Chat history is local to the running application. API presets include [Gemini](https://ai.google.dev/gemini-api/docs/openai)
 and [DeepSeek](https://api-docs.deepseek.com/). No keys or external executables travel inside project files.
+
+### Workholding in an open project
+
+Read the active project and revision. Use **update_workholding** with measured holder diameter and length
+together, or add up to six fixtures per request. Use model coordinates in mm, XY centers from the lower left
+of the oriented model and bottom Z relative to the model top. Provide dimensions and clearance for every fixture.
+Only explicit edit mode replaces matching IDs. The machine library is unchanged. Measure the shank diameter and
+tool stickout for each operation. Recalculate affected paths and run **check_machining**. Inspect the returned
+missingMeasurements and incomplete components separately. A measured holder still needs a known stickout to locate it.
+Close simulation before **save_project_as**. The desktop file dialog stays under operator control.
+Only a confirmed write reports saved=true. Never retry a cancellation automatically.
 
 ### Examples
 

@@ -76,6 +76,16 @@ const guides={
  ]
 };
 
+const setupNotes={
+ en:'After installing the ACP adapter, return to the chat or refresh the list. Select Claude Code and send a message to start the session. For fixtures use the oriented model in mm, XY at the center and Z at the bottom relative to the model top. Measure the holder, shank and tool stickout. Recalculate and check clearances. Only you choose the .ofcam file.',
+ pt:'Depois de instalar o adaptador ACP, volte ao chat ou atualize a lista. Selecione Claude Code e envie uma mensagem para iniciar a sessão. Para fixadores, use o modelo orientado em mm, XY no centro e Z na base em relação ao topo do modelo. Meça o porta-ferramenta, a haste e o comprimento livre. Recalcule e confira as folgas. Só você escolhe o arquivo .ofcam.',
+ es:'Tras instalar el adaptador ACP, vuelve al chat o actualiza la lista. Selecciona Claude Code y envía un mensaje para iniciar la sesión. Para las sujeciones usa el modelo orientado en mm, XY en el centro y Z en la base respecto a la cara superior del modelo. Mide el portaherramientas, el mango y el voladizo. Recalcula y revisa las holguras. Solo tú eliges el archivo .ofcam.',
+ de:'Nach der Installation des ACP-Adapters zum Chat zurückkehren oder die Liste aktualisieren. Claude Code wählen und zum Start eine Nachricht senden. Spannmittel in mm am ausgerichteten Modell angeben, XY in der Mitte und Z an der Unterseite relativ zur Modelloberseite. Halter, Schaft und Auskraglänge messen. Neu berechnen und Freiraum prüfen. Nur Sie wählen die .ofcam-Datei.',
+ fr:'Après installation de l’adaptateur ACP, revenez au chat ou actualisez la liste. Choisissez Claude Code et envoyez un message pour démarrer. Pour les brides, utilisez le modèle orienté en mm, XY au centre et Z à la base par rapport au dessus du modèle. Mesurez le porte-outil, la queue et le porte-à-faux. Recalculez et vérifiez les dégagements. Vous seul choisissez le fichier .ofcam.',
+ it:'Dopo aver installato l’adattatore ACP, torna alla chat o aggiorna l’elenco. Seleziona Claude Code e invia un messaggio per avviare la sessione. Per i fissaggi usa il modello orientato in mm, XY al centro e Z alla base rispetto alla sommità del modello. Misura il portautensile, il gambo e la sporgenza. Ricalcola e verifica le distanze di sicurezza. Solo tu scegli il file .ofcam.',
+ tr:'ACP bağdaştırıcısını kurduktan sonra sohbete dönün veya listeyi yenileyin. Claude Code’u seçip oturumu başlatmak için bir mesaj gönderin. Bağlama elemanlarında yönlendirilmiş modeli ve mm birimini kullanın. XY merkezde, Z ise modelin üstüne göre tabandadır. Takım tutucuyu, sapı ve çıkma boyunu ölçün. Yeniden hesaplayıp boşlukları kontrol edin. .ofcam dosyasını yalnızca siz seçersiniz.',
+ pl:'Po zainstalowaniu adaptera ACP wróć do czatu lub odśwież listę. Wybierz Claude Code i wyślij wiadomość, aby rozpocząć sesję. Dla mocowań podaj wymiary w mm względem ustawionego modelu, XY w środku i Z u podstawy względem góry modelu. Zmierz oprawkę, chwyt i wysięg narzędzia. Przelicz ścieżki i sprawdź odstępy. Tylko Ty wybierasz plik .ofcam.'
+};
 export const aiCaptions=Object.fromEntries(Object.keys(guides).map(lang=>{
  const w=aiLabels(lang);
  return [lang,[w.tab,w.permissions,w.agents].join(' · ')];
@@ -98,8 +108,9 @@ export function aiWorkspace(language,html){
   '<p>'+w.advanced+' → '+[c.manual,c.connect,c.connected,c.disconnect].join(' · ')+'</p>',
   '<p>'+helpers+' <code>--mcp-bridge</code></p>',
   '<p>Codex · Claude Code · Claude Desktop · Cursor · VS Code · Windsurf · Zed · OpenCode · Gemini CLI · GitHub Copilot CLI · Muse Code · AtomCode</p>',
+  '<p>'+setupNotes[language]+'</p>',
   '<blockquote>'+prompt+'</blockquote>',
-  '<p><code>get_capabilities</code> {} → <code>create_project</code> → <code>receive_model</code> (STEP, STL, DXF, SVG, blank) → <code>list_machining_features</code> → <code>update_setup</code> → <code>get_libraries</code> → <code>add_operation</code> (<code>contours2d</code>, <code>adaptive2d</code>, <code>drill</code>) → <code>calculate_operations</code> → <code>get_job</code> → <code>check_machining</code> → <code>show_simulation</code></p>',
+  '<p><code>get_capabilities</code> {} → <code>create_project</code> → <code>receive_model</code> (STEP, STL, DXF, SVG, blank) → <code>list_machining_features</code> → <code>update_setup</code> → <code>update_workholding</code> → <code>get_libraries</code> → <code>add_operation</code> (<code>contours2d</code>, <code>adaptive2d</code>, <code>drill</code>) → <code>calculate_operations</code> → <code>get_job</code> → <code>check_machining</code> → <code>show_simulation</code> → <code>close_simulation</code> → <code>save_project_as</code></p>',
   '<p>'+solidcraft+'</p><p><code>list_cad_bodies</code> → <code>link_cad_body</code></p>'
  ].join('\n');
  const chat='<p><strong>'+[w.agents,w.add,w.test,w.history].join(' · ')+'</strong></p><p>'+agents+'</p>'+

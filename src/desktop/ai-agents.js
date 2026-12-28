@@ -83,6 +83,7 @@ export function agentManager({ai,desktop,doc,session,assistants,helpers,configur
   draw();
   try{
    const agents=await desktop.agentList(),profiles=await desktop.modelList(),cmd=await desktop.commandLoad();
+   session.updateAgents(agents);
    available=[...agents,...profiles.map(p=>({id:p.id,state:'ready',profile:p}))];
    if(cmd)available.push({id:cmd.id,state:'ready',custom:cmd.name});
    for(const agent of available)if((agent.custom||agent.profile)&&!prefs.hidden?.includes(agent.id)&&!prefs.ids.includes(agent.id)){

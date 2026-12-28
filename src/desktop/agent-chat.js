@@ -110,6 +110,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  bar.append(picker,fresh,close);
  const notice=make('div','chat-detail');
  const command=make('code','chat-install');
+ const retry=button('chat-recheck');
  const warning=make('div','chat-detail');
  const access=make('select');
  const read=make('option');
@@ -121,7 +122,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  if(desktop.getMCPHandlers()?.undo)access.append(read,ask,edits);
  else access.append(read,ask);
  const scope=make('div','chat-detail');
- top.append(bar,notice,command,warning,access,scope);
+ top.append(bar,notice,command,retry,warning,access,scope);
  const history=make('div','chat-history');
  history.tabIndex=0;
  const live=make('div','chat-live');
@@ -314,7 +315,9 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   picker.value=editingCommand?'command':editing?'configure':agent?.id??'';
   notice.hidden=command.hidden=warning.hidden=access.hidden=bottom.hidden=history.hidden=editing;
   picker.disabled=!chat||!!chat.id||!!chat.turn||chat.failed||state.checking;
-  fresh.disabled=!chat||state.checking;
+  fresh.disabled=state.checking;
+  retry.hidden=editing||!ai||state.checking||!session.needsScan()&&!!chat;
+  retry.textContent=ai?.refreshCaption()??'';
   notice.textContent=agent&&agent.state!=='ready'?labels[agent.state]:'';
   if(agent?.state==='notFound'&&agent.id==='antigravity')notice.textContent=labels.needCLI;
   if(agent?.state==='notFound'&&agent.custom)notice.textContent=labels.missingProgram;
@@ -394,6 +397,11 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
    else if(!picker.disabled)picker.focus();
   }
  }
+ function checkInstall(){
+  if(!panel.hidden&&session.needsScan()&&!editor.active(state.active)&&!custom.active(state.active))void session.rescan();
+ }
+ doc.defaultView?.addEventListener?.('focus',checkInstall);
+ retry.onclick=()=>session.rescan();
  toggle.onclick=()=>panel.hidden?show():hide();
  close.onclick=hide;
  fresh.onclick=()=>{
@@ -436,6 +444,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   editor.close();
   unsubscribe();
   observer?.disconnect();
+  doc.defaultView?.removeEventListener?.('focus',checkInstall);
   if(frame)doc.defaultView?.cancelAnimationFrame(frame);
   clearInterval(timer);
   menu?.destroy();

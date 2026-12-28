@@ -39,6 +39,8 @@ export function createDesktopBridge(host){
   * )} ChatEvent
   */
  const chats=new Set();
+ /** @type {Promise<Agent[]>|null} */
+ let scanning=null;
  /** @param {string} agentId @returns {Promise<string>} */
  async function agentOpen(agentId){
   const chatId=await invoke('agent_open',{agentId});
@@ -214,7 +216,7 @@ export function createDesktopBridge(host){
   setSolidCraftHandlers:handlers=>{solidCraftHandlers=handlers;},getSolidCraftHandlers:()=>solidCraftHandlers,
   setSolidCraftController:controller=>{solidCraftController=controller;},getSolidCraftController:()=>solidCraftController,
   /** @returns {Promise<Agent[]>} */
-  agentList:()=>invoke('agent_list'),
+  agentList:()=>scanning??=invoke('agent_list').finally(()=>{scanning=null;}),
   agentOpen,onAgentChat,
   agentSend:(chatId,text)=>invoke('agent_send',{chatId,text}),
   /** Ends the current turn. The chat stays open. @param {string} chatId */
