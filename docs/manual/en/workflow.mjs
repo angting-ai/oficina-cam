@@ -418,11 +418,15 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-ativar">Enable and connect</h2>
 <ol>
 <li>In the desktop app, click the gear and open <strong>MCP · AI assistants</strong>.</li>
-<li>Select <strong>Enable MCP server</strong> and click <strong>Apply</strong>. Oficina CAM connects to Codex and Claude Code if it finds them. It does not configure Claude Desktop.</li>
+<li>Select <strong>Enable MCP server</strong> and click <strong>Apply</strong>.
+Oficina CAM connects to the supported assistants it finds.</li>
 <li>If you install an assistant later, click <strong>Connect</strong> next to it.</li>
 <li><strong>Configured</strong> means the assistant has saved the settings. It does not indicate an active conversation.</li>
 <li>Keep Oficina CAM open. Start a new conversation in the assistant and ask it to list your projects.</li>
 </ol>
+<p>Supported apps include Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code and AtomCode.
+Some assistants need a restart.</p>
 <p><strong>Last call</strong> shows the last command the server received.</p>
 <p>Click <strong>Disconnect</strong> to remove the settings from that assistant. This leaves the server in its current state.</p>
 <p>To use another local client, select <strong>Enable MCP server</strong> and click <strong>Apply</strong>.

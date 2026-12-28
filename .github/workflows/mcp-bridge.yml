@@ -40,13 +40,13 @@ jobs:
       - run: npm ci
       - run: npm run desktop:prepare
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
-      - name: Verify user registration with isolated Codex and Claude Code installations
+      - name: Build the release executable without installers
+        run: npm run desktop:build -- --target ${{ matrix.target }} --no-bundle -- --locked
+      - name: Check release registration in temporary profiles for the ten file clients and both CLIs
         shell: bash
         run: |
           npm install --prefix "$RUNNER_TEMP/oficina-mcp-tools" --no-save --no-fund --no-audit \
             @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
           node tests/desktop/mcp-clients-cli.mjs "${{ matrix.target }}"
-      - name: Build the release executable without installers
-        run: npm run desktop:build -- --target ${{ matrix.target }} --no-bundle -- --locked
       - name: Exercise the release executable over pipes
         run: node tests/desktop/mcp-bridge-binary.mjs "src-tauri/target/${{ matrix.target }}/release/${{ matrix.binary }}"

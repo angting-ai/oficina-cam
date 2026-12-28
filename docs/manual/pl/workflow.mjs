@@ -201,11 +201,15 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-ativar">Łączenie</h2>
 <ol>
 <li>W aplikacji na komputerze kliknij koło zębate i otwórz <strong>MCP · Asystenci AI</strong>.</li>
-<li>Zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>. Oficina CAM połączy się ze znalezionymi programami Codex i Claude Code. Nie konfiguruje aplikacji Claude Desktop.</li>
+<li>Zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>.
+Oficina CAM połączy się z wykrytymi asystentami.</li>
 <li>Jeśli później zainstalujesz asystenta, kliknij obok niego <strong>Połącz</strong>.</li>
 <li>Stan <strong>Skonfigurowany</strong> oznacza, że asystent zapisał ustawienia. Nie potwierdza, że rozmowa trwa.</li>
 <li>Pozostaw program Oficina CAM otwarty. Rozpocznij nową rozmowę z asystentem i poproś o listę projektów.</li>
 </ol>
+<p>Obsługiwane aplikacje to Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code i AtomCode.
+Niektóre aplikacje wymagają ponownego uruchomienia.</p>
 <p>Pole <strong>Ostatnie wywołanie</strong> pokazuje ostatnie polecenie odebrane przez serwer.</p>
 <p>Kliknij <strong>Rozłącz</strong>, aby usunąć wpis z ustawień asystenta. Stan serwera się nie zmieni.</p>
 <p>Aby użyć innego klienta lokalnego, zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>.

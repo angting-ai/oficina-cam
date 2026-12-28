@@ -212,7 +212,9 @@ for(const language of languages){
  assert.doesNotMatch(model,/<strong>SolidCraft<\/strong> (?:na barra superior|button in the desktop toolbar|de la barra superior)/,'no obsolete dedicated header button instructions');
  const mcp=articles(html).find(([,id])=>id==='mcp-desktop')?.[2];assert.ok(mcp,language+': dedicated MCP chapter');
  const {connect,connected,disconnect,manual}=clientMessages[language];
- for(const term of ['Codex','Claude Code','Claude Desktop',connect,connected,disconnect,manual]){
+ const assistants=['Codex','Claude Code','Claude Desktop','Cursor','VS Code','Windsurf','Zed','OpenCode',
+  'Gemini CLI','GitHub Copilot CLI','Muse Code','AtomCode'];
+ for(const term of [...assistants,connect,connected,disconnect,manual]){
   assert.ok(mcp.includes(term),language+' MCP setup '+term);
  }
  for(const text of mcpWorkflow[language])assert.ok(mcp.includes(text),language+': MCP workflow '+text);
