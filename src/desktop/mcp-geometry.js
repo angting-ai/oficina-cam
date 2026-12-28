@@ -3,6 +3,8 @@
 // every contour vertex. Each side/floor uses exactly the same split edges.
 import {normalize} from '../cam/engine.js';
 import {decodeModelBytes,convertCADMesh,encodeSTEPSource,importCADInWorker} from '../importers/model-import.js';
+import {readDXF,prepareDXFDrawing,dxfPaths,dxfStockModel} from '../importers/dxf.js';
+import {readSVG} from '../importers/svg-import.js';
 
 function requireShape(ok,reason){
  if(!ok)throw Error(reason);
@@ -119,8 +121,7 @@ export async function incomingModel(args){
  }
  requireShape(size<=8e6&&thickness&&name.toLowerCase().endsWith('.'+format),'Supply drawing thickness and matching filename (8 MB max).');
  const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
- const {readDXF,prepareDXFDrawing,dxfPaths,dxfStockModel}=await import('../importers/dxf.js');
- const parsed=format==='svg'?(await import('../importers/svg-import.js')).readSVG(text,args.scale??1):readDXF(text,unit);
+ const parsed=format==='svg'?readSVG(text,args.scale??1):readDXF(text,unit);
  requireShape(!parsed.ambiguous||args.scale!==undefined,'Specify an explicit SVG scale.');
  requireShape(!Object.keys(parsed.skipped??{}).length,'Drawing contains unsupported entities. Review it locally.');
  const drawing=prepareDXFDrawing(parsed,{unit:unit??parsed.unit,name,thickness});
