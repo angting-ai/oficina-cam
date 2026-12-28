@@ -283,6 +283,17 @@ export function closedProfileSeed(loop,islands=[]){
 
 function profileContourQuery(loop,outside,batch){return createClosedContourGeometry(loop.slice(0,-1),closedProfileSeed(loop),outside,batch);}
 
+// Use the same compensated tool centre and segment-clearance checks for a
+// single pocket wall or island. Keep the extra rounding margin inside the
+// operation tolerance. The caller also checks *all* surrounding geometry.
+export function compensatedPocketWall(model,p,points,island,tolerance){
+ const loop=profileClose(points);
+ const geometry=profileContourQuery(loop,island,{});
+ const params={...p,silhouetteSide:island?'outside':'inside',meshTolerance:Math.min(.009,tolerance*.2)};
+ const offset=p.diameter/2+p.allowance+(island ? .007 : 0);
+ return profileSafeContours(model,params,geometry,offset,null,profileRefinementStats(),{bounds:geometry.bounds,single:true})[0];
+}
+
 function profileCirclePoints(circle,quadrants=false){
  const {center,radius}=circle;
  if(!Array.isArray(center)||center.length!==2||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=.001||radius>12000)throw Error('O offset eliminou o perfil circular.');

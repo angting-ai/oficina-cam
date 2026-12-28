@@ -1,5 +1,75 @@
 // Authored source phrases are shared with the English and Spanish interface catalogs.
 export const I18N_EUROPE = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":{
+  "de":"Bei DXF/SVG gilt die Zeichnungstiefe ohne zusätzliches Bodenaufmaß. Der Boden wird nicht geschlichtet.",
+  "it":"Per DXF/SVG la sgrossatura segue la profondità del disegno senza aggiungere sovrametallo sul fondo. Il fondo non viene rifinito.",
+  "fr":"Pour DXF/SVG, l’ébauche suit la profondeur du dessin sans ajouter de surépaisseur au fond. Le fond n’est pas fini."
+ },
+ "Passe de acabamento":{
+  "de":"Schlichtgang",
+  "it":"Passata di finitura",
+  "fr":"Passe de finition"
+ },
+ "Reserva para acabamento · mm":{
+  "de":"Schlichtzugabe · mm",
+  "it":"Riserva per la finitura · mm",
+  "fr":"Réserve de finition · mm"
+ },
+ "Reserva nas paredes e ilhas":{
+  "de":"Zugabe an Wänden und Inseln",
+  "it":"Riserva su pareti e isole",
+  "fr":"Réserve sur les parois et les îlots"
+ },
+ "Sobremetal final da parede":{
+  "de":"Endaufmaß an der Wand",
+  "it":"Sovrametallo finale sulla parete",
+  "fr":"Surépaisseur finale de la paroi"
+ },
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":{
+  "de":"Beim Schruppen erreicht der Boden das endgültige Z mit dem angegebenen Aufmaß. Der Boden wird nicht geschlichtet.",
+  "it":"La sgrossatura porta il fondo alla Z finale con il sovrametallo indicato. Non è prevista una passata di finitura sul fondo.",
+  "fr":"L’ébauche amène le fond à la cote Z finale avec la surépaisseur indiquée. Aucune passe de finition sur le fond."
+ },
+ "Área residual estimada por camada":{
+  "de":"Geschätzte Restfläche pro Ebene",
+  "it":"Area residua stimata per livello",
+  "fr":"Surface résiduelle estimée par niveau"
+ },
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":{
+  "de":"Geben Sie in der angezeigten Einheit mindestens 0,001 und höchstens die radiale Zustellung als Zugabe ein.",
+  "it":"Inserire una riserva di almeno 0,001 nell’unità indicata, senza superare l’impegno radiale.",
+  "fr":"Indiquez une réserve d’au moins 0,001 dans l’unité du champ, sans dépasser l’engagement radial."
+ },
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":{
+  "de":"Zum Schlichten sind eine ebene XYZ-Tasche, ein Flachfräser und der Hybrid- oder Genauhaltmodus erforderlich. Auswahl und Verbindungen prüfen.",
+  "it":"La finitura richiede una tasca piana XYZ, una fresa piana e la modalità ibrida o esatta. Controllare la selezione e i collegamenti.",
+  "fr":"La finition exige une poche plane XYZ, une fraise à bout plat et le mode hybride ou exact. Vérifiez la sélection et les liaisons."
+ },
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":{
+  "de":"Die Zugabe blockiert den Fräser oder lässt Material außerhalb der Toleranz stehen. Zugabe und Werkzeug prüfen.",
+  "it":"La riserva impedisce il passaggio o lascia materiale fuori tolleranza. Verificare la riserva e l’utensile.",
+  "fr":"La réserve empêche le passage ou laisse de la matière hors tolérance. Vérifiez la réserve et l’outil."
+ },
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":{
+  "de":"Eingriff oder Freiraum beim Schlichten nicht nachweisbar. Zugabe und Geometrie prüfen.",
+  "it":"Impossibile verificare l’impegno o lo spazio libero durante la finitura. Controllare la riserva e la geometria.",
+  "fr":"Impossible de vérifier l’engagement ou le dégagement en finition. Vérifiez la réserve et la géométrie."
+ },
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":{
+  "de":"Tiefe, Schneidenlänge und Reichweite zum Schlichten der Wände prüfen.",
+  "it":"Controllare profondità, lunghezza di taglio e portata per la finitura delle pareti.",
+  "fr":"Vérifiez la profondeur, la longueur de coupe et la portée pour la finition des parois."
+ },
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":{
+  "de":"Die Schlichtbahn wurde geändert. Vor dem Export neu berechnen.",
+  "it":"Il percorso di finitura è cambiato. Ricalcolare prima di esportare.",
+  "fr":"La trajectoire de finition a changé. Recalculez avant d’exporter."
+ },
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":{
+  "de":"Reichweite, Schaft und Halter eingeben, um beim Schlichten den Abstand zu Spannmitteln zu prüfen.",
+  "it":"Specificare portata, gambo e portautensile per verificare la finitura vicino agli staffaggi.",
+  "fr":"Indiquez la portée, la queue et le porte-outil pour vérifier la finition près des brides."
+ },
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
   "de":"Zum Prüfen der Helix an Spannmitteln Auskragung, Schaft und Werkzeughalter angeben.",
   "it":"Indicare sporgenza, codolo e portautensile per verificare l’elica vicino ai fissaggi.",

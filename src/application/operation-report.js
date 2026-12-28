@@ -73,7 +73,8 @@ export function adaptive2dStatus(result,post){
   (rotating?' Ciclos trocoidais · '+cycles+'.'+(cycles===0?plain:''):'')+
   (a.trochoidal?.bounded?boundedCycles:'')+
   (a.hybrid?' Retrações evitadas · '+(a.avoidedRetracts??0)+'.':'')+
-  (a.layoutsCompared>1?' Alternativas comparadas · '+a.layoutsCompared+'.':'');
+  (a.layoutsCompared>1?' Alternativas comparadas · '+a.layoutsCompared+'.':'')+
+  (a.finish?' Passe de acabamento · Área residual estimada por camada · '+a.remainingArea.toFixed(4)+' mm².':'');
 }
 
 /** @param {Controller} post The controller selected for the project. */

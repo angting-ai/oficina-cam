@@ -4,8 +4,9 @@ import {convertCADMesh,encodeSTEPSource,CAD_TOLERANCE_MM} from '../../src/import
 import {stepPocketFloorsForModel,stepPocketFloorAt} from '../../src/importers/step-profiles.js';
 import {serializeProject} from '../../src/projects/project.js';
 
-export async function adaptivePocketProject(){
- const file=fs.readFileSync(new URL('../fixtures/adaptive-rounded-island.step',import.meta.url)),occt=await initializeOCCT();
+export async function adaptivePocketProject(reference=false){
+ const name=reference?'roughing14-pocket.step':'adaptive-rounded-island.step';
+ const file=fs.readFileSync(new URL('../fixtures/'+name,import.meta.url)),occt=await initializeOCCT();
  const {model,translationMM}=convertCADMesh(occt.ReadStepFile(file,{linearUnit:'millimeter',linearDeflectionType:'absolute_value',
   linearDeflection:CAD_TOLERANCE_MM,angularDeflection:.25}));
  const source={key:'test',name:'Bolsão com ilha.step',format:'step',lastModified:0,size:file.byteLength,
@@ -16,6 +17,8 @@ export async function adaptivePocketProject(){
  const parameters={...setup,...tool,direction:'x',resolution:.2,safe:6,meshMode:'adaptive',meshTolerance:.1,
   operation:'adaptive2d',adaptive2dStrategy:'engagement',adaptive2dMotion:'hybrid',adaptive2dHelixDiameter:2,adaptive2dRampAngle:4,
   areaMode:'cad-pocket',cadPocket,depth:2,allowance:.2,step:1.2,limitTopRef:'stock-top',limitBottomRef:'stock-top',limitBottomOffset:-2};
+ if(reference)Object.assign(parameters,{allowance:.5,step:1.6,depth:2.5,limitBottomOffset:-5,adaptive2dRampAngle:2,
+  feed:1000,plunge:333.333,rpm:13000,resolution:.4});
  return serializeProject({name:'Bolsão com ilha',modelName:source.name,source,originalModel:model,rotation:[0,0,0],setup,
   draft:{parameters,toolNumber:4},operations:[{id:1,name:'Adaptativo 2D',toolNumber:4,parameters}],tools:[tool]});
 }
