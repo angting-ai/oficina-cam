@@ -4023,9 +4023,10 @@ function mcpCommitSetup(change){
  }finally{projectRestoring=false;}
  markProjectChanged();renderProgram();draw();
 }
-function mcpImportModel(next,name,size,replacing,isCurrent=()=>true){
- const source={key:crypto.randomUUID(),name,lastModified:0,size};
- if(replacing&&!projectSource?.step&&sameSTLGeometry(originalModel,next)){
+function mcpImportModel(next,name,size,replacing,isCurrent=()=>true,metadata={},drawing){
+ if(drawing){commitVectorDrawing(drawing);return;}
+ const source={key:crypto.randomUUID(),name,lastModified:0,size,...metadata};
+ if(replacing&&!source.step&&!projectSource?.step&&sameSTLGeometry(originalModel,next)){
   if(typeof shareModelRevision==='function')shareModelRevision(originalModel,source,null);
   projectSource=source;linkedSTLHandle=null;updateModelLabels(name);markProjectChanged();}
  else if(replacing)replaceProjectModel(next,name,source,null,{isCurrent});

@@ -44,6 +44,11 @@ const tool=(name,description,properties={},required=[],readOnly=true,destructive
 // Legacy JSON transport has a separate ceiling. Local draft files do not travel over HTTP.
 export const MCP_STL_MAX_BYTES=25*1024*1024;
 export const MCP_STL_MAX_BASE64=4*Math.ceil(MCP_STL_MAX_BYTES/3);
+const dim=number('mm',.001,10000),coord=number('mm from lower left',0,10000);
+const blank=object({width:dim,height:dim,diameter:dim,thickness:dim,
+ pockets:array(object({x:coord,y:coord,width:dim,height:dim,depth:dim,radius:number('corner radius',0,5000)},
+  ['x','y','width','height','depth']),12),
+ holes:array(object({x:coord,y:coord,diameter:dim},['x','y','diameter']),64)},['thickness']);
 export const MCP_TOOLS=[
  tool('get_capabilities','Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts.'),
  tool('get_status','Read application readiness, active project and busy state. Start here.'),
@@ -53,6 +58,13 @@ export const MCP_TOOLS=[
  tool('get_operation_schema','Get supported parameters, units and defaults for a strategy. Existing strategy types cannot be changed.',{operation:choice(...MCP_STRATEGIES)},['operation']),
  tool('create_project','Create an independent unsaved project tab. Never replaces a project containing work.',{name:string()},['name'],false),
  tool('activate_project','Explicitly activate an existing tab; pending library edits or calculations prevent switching.',mutation,['projectId','expectedRevision'],false),
+ tool('receive_model','Import directly into an empty live tab. Prefer format blank for plates or flanges. '+
+  'Set blank width and height OR diameter, thickness, pocket centers x,y with radius and through hole centers x,y in mm from lower left. '+
+  'For step, dxf or svg send dataBase64 and file name, plus stock thickness for vectors. Never send paths. '+
+  'Use replaceExisting only to intentionally update this same model. For STL use import_stl.',
+  {...mutation,name:string(180),format:choice('blank','step','svg','dxf'),blank,dataBase64:string(MCP_STL_MAX_BASE64),
+   thickness:dim,unit:choice('mm','in'),scale:number('SVG scale',.00001,10000),replaceExisting:bool},
+  ['projectId','expectedRevision','name','format'],false,true),
  tool('import_stl','Legacy input assumes millimeters (mm). The Base64 transport accepts up to 25 MiB before encoding. '+
   'For larger STL files, import locally. No filesystem path access. '+
   'replaceExisting=true preserves operations and invalidates paths on geometry changes.',

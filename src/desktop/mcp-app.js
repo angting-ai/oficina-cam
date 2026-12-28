@@ -145,7 +145,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
  async function execute(name,args,context,ports){
   if(name==='get_capabilities')return {
    liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:MCP_STRATEGIES,
-   workflow:['create_project','import_stl','update_setup','get_libraries','get_operation_schema','add_operation',
+   workflow:['create_project','receive_model','update_setup','get_libraries','get_operation_schema','add_operation',
     'calculate_operations','get_job','show_simulation'],
    target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
    drafts:'Optional isolated v2 workflow. A draft cannot export NC or grant live access.'
@@ -177,9 +177,22 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='create_project'){idle();ensure(context);const ok=await ports.newProject(args.name,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not create the project. Check pending work.');return describeMCPProject(state(ports.activeProjectId()));}
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
+  if(name==='receive_model'){
+   const existing=!!(s.source||s.entries.length||s.model.dxf||s.assembly);
+   mcpAssert(!existing||args.replaceExisting===true&&!s.model.dxf&&!s.assembly&&!s.source?.solidcraft&&
+    !['svg','dxf'].includes(args.format),'MODEL_EXISTS','Create a new project or explicitly replace this independent mesh.');
+   const {incomingModel}=await import('./mcp-geometry.js');
+   const data=await incomingModel(args);
+   ensure(context);
+   const latest=checkTarget(args);
+   idle();
+   mcpAssert(latest.model===s.model&&latest.setupId===s.setupId,'REVISION_CONFLICT','Project changed.');
+   ports.importModel(data.model,data.name,data.size,existing,()=>current(context),data.source,data.drawing);
+   return describeMCPProject(state(s.id));
+  }
   if(name==='import_stl'){
    mcpAssert(/\.stl$/i.test(args.name)&&!/[\\/]/.test(args.name),'INVALID_ARGUMENT','Use an STL filename without a filesystem path.');
-   mcpAssert(args.replaceExisting===true||!s.source&&!s.entries.length,'MODEL_EXISTS','Use replaceExisting=true to update this project model, or create a new project.');
+   mcpAssert(!s.model.dxf&&!s.source?.solidcraft&&(args.replaceExisting===true||!s.source&&!s.entries.length),'MODEL_EXISTS','Use replaceExisting=true to update this project model, or create a new project.');
    const data=args.dataBase64;
    const padding=data.endsWith('==')?2:data.endsWith('=')?1:0;
    // A quantified group for each quartet can overflow the regexp stack on a valid large upload.

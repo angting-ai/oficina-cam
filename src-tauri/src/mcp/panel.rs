@@ -20,7 +20,7 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
         "get_status" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
         "get_job" | "capture_view" | "get_capabilities" | "list_features" | "validate_plan" |
         "get_report" | "list_posts" => Some(false),
-        "create_project" | "activate_project" | "import_stl" | "update_setup" | "add_operation" |
+        "create_project" | "activate_project" | "import_stl" | "receive_model" | "update_setup" | "add_operation" |
         "update_operation" | "remove_operation" | "reorder_operations" | "select_operations" |
         "calculate_operations" | "cancel_job" | "set_view" | "show_simulation" | "close_simulation" |
         "begin_draft" | "import_model" | "set_resources" | "set_fixtures" | "analyze_geometry" |
@@ -33,7 +33,7 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
 // have a checkpoint. Private drafts share two names with the live API.
 fn reversible(name: &str, arguments: &Value) -> bool {
     arguments.get("contractVersion").is_none() && arguments.get("draftId").is_none()
-        && matches!(name, "import_stl" | "update_setup" | "add_operation" | "update_operation" |
+        && matches!(name, "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
             "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations")
 }
 
@@ -340,7 +340,7 @@ mod tests {
             }
             for args in [json!({}), json!({"contractVersion":2,"draftId":"d"})] {
                 let automatic = args.get("draftId").is_none() && matches!(name,
-                    "import_stl" | "update_setup" | "add_operation" | "update_operation" |
+                    "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
                     "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations");
                 let result = gate.authorize(name, &args, client(), Duration::from_millis(1));
                 assert_eq!(result.is_some(), automatic, "{name}");
