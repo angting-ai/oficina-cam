@@ -144,7 +144,7 @@ const plainArguments=value=>value&&typeof value==='object'&&!Array.isArray(value
 // never reach the project adapter. Long calculations return a job, not a held
 // HTTP request. Reconfiguration also fences adapters that yield before commit.
 export function createMCPController({
- status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,onChange=()=>{},now=()=>Date.now(),turnForChat
+ status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,confirmAction,onChange=()=>{},now=()=>Date.now(),turnForChat
 }){
  let state={native:null,busy:false,mode:'loading',error:null,notice:null,lastCall:null},started=false,destroyed=false,epoch=0,unlisten=null;
  const seen=new Set(),inflight=new Set(),cancelled=new Set();let session={},lifetime=new AbortController();
@@ -188,6 +188,11 @@ export function createMCPController({
    publish({lastCall:{name:request.name,state:'pending'}});
    let result;
    try{
+    if(request.needsApproval&&(!await confirmAction?.(request,{isCurrent,expiresAt:request.expiresAt})||!isCurrent())){
+     await complete(id,errorResult('The operator declined or the approval expired.'));
+     publish({lastCall:{name:request.name,state:'failed'}});
+     return;
+    }
     result=await call(request.name,request.arguments??{},{requestId:id,allowChanges:request.allowChanges,generation:request.generation,session,owner:request.owner??session,sessionExpiresAt:request.sessionExpiresAt,signal:lifetime.signal,expiresAt:request.expiresAt,isCurrent,
      onAcknowledgement:callback=>{acknowledge=callback;},
      confirmProjectCopy:request.name==='export_project'&&confirmProjectCopy?
@@ -273,8 +278,9 @@ const copyMessages={
 
 // The native request has a short lease. Keep the UI responsive, default to
 // denial, and close the prompt when the session changes or the lease expires.
-function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt}){
- const [question,revision,denyLabel,shareLabel]=copyMessages[getLanguage()]??copyMessages.en;
+function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt},action){
+ const [copy,revision,denyLabel,copyLabel]=copyMessages[getLanguage()]??copyMessages.en;
+ const question=action?.question??copy,shareLabel=action?.approve??copyLabel;
  const dialog=doc.createElement('dialog');
  if(!dialog.showModal||!isCurrent())return false;
  const make=(tag,label)=>{const node=doc.createElement(tag);node.textContent=label;return node;};
@@ -285,7 +291,7 @@ function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt}
  dialog.style.cssText='max-width:min(420px,85vw);color:#f4f7fb;background:#202b37;border:1px solid #86c8ed;padding:20px;overflow-wrap:anywhere';
  deny.type=share.type='button';deny.autofocus=true;
  const details=make('div',''),actions=make('div','');
- details.style.cssText='display:grid;gap:4px;padding:12px;background:#18222c;border-radius:6px';
+ details.style.cssText='white-space:pre-wrap;display:grid;gap:4px;padding:12px;background:#18222c;border-radius:6px';
  details.append(make('strong',name),make('small','ID · '+projectId),make('small',revision+' '+expectedRevision));
  actions.style.cssText='display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 4px 4px';
  remaining.style.cssText='margin-right:auto;min-width:4ch;font-variant-numeric:tabular-nums';

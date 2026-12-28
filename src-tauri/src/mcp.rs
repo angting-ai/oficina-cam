@@ -13,6 +13,7 @@ pub(crate) const MAX_BODY: usize = 36 * 1024 * 1024;
 const MAX_RESULT: usize = 4 * 1024 * 1024;
 const MAX_CONNECTIONS: usize = 8;
 pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(15);
+pub(crate) const REVIEW_TIMEOUT: Duration = Duration::from_secs(90);
 const PROTOCOL: &str = "2025-11-25";
 pub(crate) const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
 pub(crate) mod panel;
@@ -48,6 +49,7 @@ pub struct ToolRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     chat_id: Option<String>,
     cancelled: bool,
+    needs_approval: bool,
     owner: Option<u64>,
     session_expires_at: Option<u64>,
     generation: u64,
@@ -278,7 +280,7 @@ impl Core {
                 if call.claimed {
                     let chat_id = match &self.policy { Policy::External => None, Policy::Panel(g) => Some(g.id.clone()) };
                     let _ = dispatch(ToolRequest {
-                        request_id:key, chat_id, generation:call.generation, cancelled:true,
+                        request_id:key, chat_id, generation:call.generation, cancelled:true, needs_approval:false,
                         owner:Some(owner), session_expires_at:None, name:String::new(),
                         arguments:Value::Null, allow_changes:false, expires_at:now(),
                     });
@@ -308,6 +310,14 @@ impl Core {
                 return denied;
             }
         };
+        let needs_approval = matches!(self.policy, Policy::External)
+            && tool["annotations"]["readOnlyHint"] != true
+            && match self.configuration.lock().unwrap().access {
+                Some(Access::Ask) => true,
+                Some(Access::Edit) => !panel::reversible(name, &arguments),
+                _ => false,
+            };
+        let timeout = if needs_approval { REVIEW_TIMEOUT } else { timeout };
         let owner = client.map(|c| c.owner);
         let requested = if name == "read_artifact" {
             let id = arguments["artifactId"].as_str().unwrap_or_default();
@@ -343,7 +353,7 @@ impl Core {
         }
         self.activity(name, "running");
         let request = ToolRequest {
-            request_id: request_id.clone(), cancelled:false,
+            request_id: request_id.clone(), cancelled:false, needs_approval,
             chat_id,
             generation,
             owner,

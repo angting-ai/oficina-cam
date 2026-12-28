@@ -52,7 +52,9 @@ const artifactErrors={
 // UI integration is a narrow adapter. Geometry/planning/export still use the
 // exact same validators and post-processor as manual programming.
 export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now(),...tabs}={}){
- const bodies=new Map();
+ const bodies=new Map(),externalHistory=[];
+ const reversible=new Set(['receive_model','import_stl','update_setup','add_operation','update_operation',
+  'remove_operation','reorder_operations','select_operations','calculate_operations']);
  const undo=createChatUndo(ports,tabs);
  let mutating=false,confirming=false,artifactGeneration=0,artifactSession,artifactPolicy;
  const jobs=ports.jobs??createCalculationJobs({uuid,now}),artifacts=new Map();
@@ -290,6 +292,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
  }
  async function call(name,args={},context={}){
   let acquired=false;
+  let checkpoint;
   const versioned=inputTools.has(name)||Object.hasOwn(args??{},'contractVersion')||Object.hasOwn(args??{},'draftId');
   try{
    const tool=mcpTools.get(name);mcpAssert(tool,'UNKNOWN_TOOL','Unknown MCP tool.');
@@ -316,7 +319,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
     return output({projects:ports.projects().map(({projectId,revision,active,pendingEdits})=>
      ({projectId,setupId:state(projectId).setupId,revision,active,pendingEdits}))});
    }
-   if(inputs?.negotiated(context)&&['export_project','read_artifact'].includes(name))
+   if(inputs?.negotiated(context)&&(['export_project','read_artifact'].includes(name)||inputs.hasDraft?.(context)&&!tool.annotations.readOnlyHint))
     return {...output({error:inputFailure({code:'POLICY_DENIED'})}),isError:true};
    if(name==='import_stl'&&typeof args?.dataBase64==='string')
     mcpAssert(args.dataBase64.length<=MCP_STL_MAX_BASE64,'MODEL_TOO_LARGE',transportError);
@@ -324,7 +327,16 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    if(args.projectId&&ports.state(args.projectId)?.assisted)throw failure('NC_ACCESS_DENIED',ncDenied);
    if(name==='export_project'||name==='read_artifact')bindArtifacts(context);
    if(!tool.annotations.readOnlyHint){mcpAssert(context.allowChanges===true,'READ_ONLY','Enable Allow project changes in desktop MCP settings.');mcpAssert(!mutating,'APP_BUSY','Another MCP change is in progress.');mutating=true;acquired=true;}
-   const value=await execute(name,args,context,target);
+   let destination=target;
+   if(!context.chatId&&undo.local&&reversible.has(name)){
+    const chatId=Symbol();
+    checkpoint=undo.local.begin(chatId,args.projectId,status=>{
+     if(status==='undo'&&!externalHistory.includes(checkpoint))externalHistory.push(checkpoint);
+     while(externalHistory.length>8)externalHistory.shift()?.dispose();
+    });
+    destination=undo.forRequest({chatId,external:true});
+   }
+   const value=await execute(name,args,context,destination);
    ensure(context);
    return value?.content?value:output(value);
   }catch(error){
@@ -339,7 +351,13 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    }
    return {...output({error:{code:error.code??'INVALID_ARGUMENT',message:String(error.message??error)}}),isError:true};
   }
-  finally{if(acquired)mutating=false;}
+  finally{checkpoint?.finish();if(acquired)mutating=false;}
  }
- return {call,undo:undo.local};
+ function restoreExternal(){
+  const last=externalHistory.at(-1);
+  const outcome=last?.restore()??'undoExpired';
+  if(['undone','undoExpired'].includes(outcome))externalHistory.pop();
+  return outcome;
+ }
+ return {call,undo:undo.local,restoreExternal};
 }

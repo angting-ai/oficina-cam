@@ -146,7 +146,7 @@ export function createChatUndo(ports,{activeProjectTab,captureProjectTabState,re
     // Stop can race the native acknowledgement or the end of the prompt.
     if(!key||key.disposed||key.stopped)conflict();
     const job=ports.calculate(id,{
-     ...control,chat:true,publish:(impact,apply)=>control.publish(impact,wrap(apply))
+     ...control,...(context.external?{}:{chat:true}),publish:(impact,apply)=>control.publish(impact,wrap(apply))
     });
     key.cancel=control.cancel;
     const clear=()=>{

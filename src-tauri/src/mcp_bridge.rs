@@ -149,7 +149,7 @@ fn post(root: &Path, session: Option<&Session>, body: &[u8]) -> BridgeResult<Rep
     if sent.is_ok() {
         sent = stream.write_all(body);
     }
-    let reply = read_reply(&mut stream, MAX_BODY, CALL_TIMEOUT + SHORT).ok_or(UNCERTAIN)?;
+    let reply = read_reply(&mut stream, MAX_BODY, mcp::REVIEW_TIMEOUT.max(CALL_TIMEOUT) + SHORT).ok_or(UNCERTAIN)?;
     // The server may refuse the headers while the body is still being sent.
     if sent.is_err() && !matches!(reply.status, 401 | 404) {
         return Err(UNCERTAIN);

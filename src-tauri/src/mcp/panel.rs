@@ -12,6 +12,7 @@ pub(crate) enum Mode {
     Read,
     Ask,
     Edits,
+    Full,
 }
 
 // The classification is independent of all catalog annotations.
@@ -31,10 +32,12 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
 
 // Only synchronous project edits and the guarded calculation publication
 // have a checkpoint. Private drafts share two names with the live API.
-fn reversible(name: &str, arguments: &Value) -> bool {
+pub(super) fn reversible(name: &str, arguments: &Value) -> bool {
     arguments.get("contractVersion").is_none() && arguments.get("draftId").is_none()
-        && matches!(name, "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
-            "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations")
+        && arguments.get("replaceExisting") != Some(&Value::Bool(true))
+        && matches!(name, "create_project" | "set_view" | "show_simulation" | "close_simulation" |
+            "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
+            "reorder_operations" | "select_operations" | "calculate_operations")
 }
 
 pub(crate) enum Notice {
@@ -85,7 +88,7 @@ impl Gate {
         if !access.active || client.expires_at <= now() || changing && access.mode == Mode::Read {
             return None;
         }
-        if !changing || access.mode == Mode::Edits && reversible(name, arguments) {
+        if !changing || access.mode == Mode::Full || access.mode == Mode::Edits && reversible(name, arguments) {
             return Some((access.mode != Mode::Read, epoch));
         }
         // Reserve enough of the authenticated session for both phases before prompting.
@@ -340,8 +343,9 @@ mod tests {
             }
             for args in [json!({}), json!({"contractVersion":2,"draftId":"d"})] {
                 let automatic = args.get("draftId").is_none() && matches!(name,
+                    "create_project" | "set_view" | "show_simulation" | "close_simulation" |
                     "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
-                    "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations");
+                    "reorder_operations" | "select_operations" | "calculate_operations");
                 let result = gate.authorize(name, &args, client(), Duration::from_millis(1));
                 assert_eq!(result.is_some(), automatic, "{name}");
                 assert_eq!(requests.try_recv().is_ok(), !automatic, "{name}");
