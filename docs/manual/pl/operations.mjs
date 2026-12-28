@@ -231,7 +231,7 @@ krawędź.</p>
 <p>Jeśli w narożach pozostanie materiał, przed odrzuceniem ścieżki program może spróbować krótkich przejść między
 ściankami. Sprawdź w symulacji pozostałości wzdłuż ścianek. Okrągły frez nie dotrze do wierzchołka ostrego
 naroża.</p>
-<h2 id="adaptativo-2d-entrada">Wejście spiralne</h2>
+<h2 id="adaptativo-2d-entrada">Wejście spiralne</h2><p>W Połączeniach włącz własne wejście i wyjście. Wskaż wejście lub wpisz XY względem zera detalu. Punkt określa środek, linia przerywana pokazuje orbitę, a większy okrąg uwzględnia frez. Przy preferowanym wejściu sprawdź użyty środek lub wejście przez otwartą krawędź. Wskaż tylko jeden wymagany punkt na kieszeń. Jeśli helisa się nie mieści, obliczenia zostaną zatrzymane. Wybierz Wymagana helisa z automatycznym środkiem, aby wymusić helisę bez wskazywania punktu. Sprawdź wysięg i luzy. Przy mocowaniach podaj wymiary chwytu i oprawki. Zero pozostaje bez zmian.</p>
 <p>Aby wybór był automatyczny, zostaw średnicę spirali pustą albo wpisz dodatnią średnicę toru środka nie większą niż 80% średnicy narzędzia. Początkowy kąt to 4°. Zakres: powyżej 0° i najwyżej 10°. Jeśli spirala się nie mieści, sprawdź średnicę narzędzia, naddatek i szerokość kieszeni. W starszych operacjach, które na to pozwalają, optymalizacja połączeń w otwartym obszarze jest początkowo wyłączona.</p>
 <h2 id="adaptativo-2d-mach3">Ruch w Mach3</h2>
 <p>Tryb hybrydowy używa G64 na zweryfikowanych odcinkach i G61 w punktach krytycznych. G64 jest płynniejszy, ale może zwiększać obciążenie w narożach. Sprawdź ustawienia CV w Mach3. G61 żąda dokładnego zatrzymania w każdym ruchu, dlatego zwykle jest wolniejszy.</p>

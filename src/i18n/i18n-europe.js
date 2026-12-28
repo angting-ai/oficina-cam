@@ -1,5 +1,40 @@
 // Authored source phrases are shared with the English and Spanish interface catalogs.
 export const I18N_EUROPE = {
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
+  "de":"Zum Prüfen der Helix an Spannmitteln Auskragung, Schaft und Werkzeughalter angeben.",
+  "it":"Indicare sporgenza, codolo e portautensile per verificare l’elica vicino ai fissaggi.",
+  "fr":"Précisez la portée, la queue et le porte-outil pour vérifier l’hélice près des brides."
+ },
+ "Hélice obrigatória com centro automático":{
+  "de":"Helix erforderlich, Mittelpunkt automatisch",
+  "it":"Elica obbligatoria con centro automatico",
+  "fr":"Hélice obligatoire avec centre automatique"
+ },
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":{
+  "de":"Der Punkt bestimmt das Helixzentrum. Die Vorschau zeigt die Kreisbahn und den gesamten Fräsdurchmesser. Ein vorgegebener Punkt bleibt fest.",
+  "it":"Il punto definisce il centro dell’elica. L’anteprima mostra l’orbita e il diametro di ingombro. La posizione obbligatoria resta fissa.",
+  "fr":"Le point définit le centre de l’hélice. L’aperçu montre l’orbite et le diamètre balayé. Une position imposée reste fixe."
+ },
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":{
+  "de":"Die Helix passt nicht an die vorgegebene Position. Position, Durchmesser, Aufmaß und Inseln prüfen.",
+  "it":"L’elica non entra nel punto obbligatorio. Controllare posizione, diametro, sovrametallo e isole.",
+  "fr":"L’hélice ne passe pas au point imposé. Vérifiez la position, le diamètre, la surépaisseur et les îlots."
+ },
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":{
+  "de":"Die Helix konnte nicht auf jeder Ebene geprüft werden. Schneidenlänge, Auskraglänge und Freiräume prüfen.",
+  "it":"Impossibile verificare l’elica su tutti i livelli. Verificare lunghezza di taglio, sporgenza e spazi liberi.",
+  "fr":"Impossible de vérifier l’hélice à chaque niveau. Vérifiez la longueur de coupe, la portée et les dégagements."
+ },
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":{
+  "de":"Pro Tasche nur einen festen Mittelpunkt wählen. Überlagerte Punkte und Punkte außerhalb der Auswahl prüfen.",
+  "it":"Indicare un solo centro obbligatorio per tasca. Verificare i punti sovrapposti o esterni alla selezione.",
+  "fr":"Indiquez un seul centre imposé par poche. Vérifiez les points superposés ou hors sélection."
+ },
+ "Centro da hélice usada":{
+  "de":"Verwendeter Helixmittelpunkt",
+  "it":"Centro dell’elica utilizzata",
+  "fr":"Centre de l’hélice utilisée"
+ },
  "Não foi possível importar o STL:":{
   "de":"Die STL-Datei konnte nicht importiert werden:",
   "it":"Impossibile importare il file STL:",

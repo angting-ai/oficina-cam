@@ -1,5 +1,19 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Aby sprawdzić helisę przy mocowaniach, podaj wysięg i wymiary chwytu oraz oprawki.",
+ "Hélice obrigatória com centro automático":
+  "Wymagana helisa z automatycznym środkiem",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Punkt wyznacza środek helisy. Podgląd pokazuje orbitę i całkowitą średnicę skrawania. Pozycja wymagana jest stała.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Helisa nie mieści się w wymaganym punkcie. Sprawdź pozycję, średnicę, naddatek i wyspy.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Nie można zweryfikować helisy na każdym poziomie. Sprawdź długość ostrza, wysięg i luzy.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Zaznacz tylko jeden wymagany środek na kieszeń. Sprawdź punkty nakładające się lub poza zaznaczeniem.",
+ "Centro da hélice usada":
+  "Użyty środek helisy",
  "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
   "Przed wybraniem kieszeni zamknij wewnętrzne ścieżki jako oddzielne profile.",
  "Separe as ramificações do desenho antes de selecionar o bolsão.":

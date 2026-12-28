@@ -214,7 +214,8 @@ function remapRegionSelections(previousModel,nextModel,parameters){
  // A matching XY opening or CAD face ID does not prove that the surface
  // under a finishing point, or the adjacent wall, stayed at the same Z.
  // Proven rotations are handled separately by rotateOperationRegions.
- const reviewFinish=previousModel!==nextModel&&isFinishingLeadOperation(copy.operation)&&markLeadReview();
+ const reviewFinish=previousModel!==nextModel&&
+  (isFinishingLeadOperation(copy.operation)||copy.operation==='adaptive2d')&&markLeadReview();
  if(previousModel!==nextModel)revokeFinishingClearance(copy);
  if(copy.operation==='contours2d'&&['stock','silhouette'].includes(mode)&&previousModel!==nextModel&&markLeadReview())
   return {parameters:copy,needsAreaReview:true,keptCount,lostCount};
@@ -234,7 +235,7 @@ function remapRegionSelections(previousModel,nextModel,parameters){
    cache.comparedDrawing=previousModel.dxf;
   }
   const ids=copy.dxfProfileIds??[],tabs=copy.profileTabPoints??[];
-  if(cache.identicalDrawing)return {parameters:copy,needsAreaReview:false,keptCount:ids.length,lostCount:0};
+  if(cache.identicalDrawing)return {parameters:copy,needsAreaReview:reviewFinish,keptCount:ids.length,lostCount:0};
   markLeadReview();
   lostCount=ids.length+tabs.length;
   copy.dxfProfileIds=[];

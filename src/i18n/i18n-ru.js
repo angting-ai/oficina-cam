@@ -1,5 +1,19 @@
 // Russian UI strings, keyed by the same authored phrases as the other catalogs.
 export const I18N_RU = {
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Чтобы проверить спираль у креплений, укажите вылет, хвостовик и державку.",
+ "Hélice obrigatória com centro automático":
+  "Обязательная спираль с автоматическим центром",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Точка задаёт центр спирали. В предпросмотре видны орбита и полный диаметр обработки. Обязательная точка не смещается.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Спираль не помещается в заданной точке. Проверьте положение, диаметр, припуск и островки.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Не удалось проверить спираль на всех уровнях. Проверьте длину режущей части, вылет и зазоры.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Укажите один обязательный центр на карман. Проверьте наложенные точки и точки за пределами выделения.",
+ "Centro da hélice usada":
+  "Фактический центр спирали",
  "Não foi possível importar o STL:":
   "Не удалось импортировать STL:",
  "Não foi possível atualizar o STL:":

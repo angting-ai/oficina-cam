@@ -1,6 +1,7 @@
 import {adaptiveSlotDomain,planAdaptiveSlotTurns} from './adaptive-slot-turns.js';
 import {planarCoverageGrid} from './adaptive-2d.js';
-import {addAdaptiveLeads} from '../leads/adaptive-leads.js';
+import {checkAdaptiveCenter,planPickedHelix,verifyAdaptiveRamps} from './adaptive-helix-picks.js';
+import {addAdaptiveLeads,adaptiveApproachRefused} from '../leads/adaptive-leads.js';
 import {fitAdaptive2DHelix,adaptive2DHelixOrbit,adaptive2DHelixSteps} from './adaptive-2d-entry.js';
 import {createEngagementRoughing} from './adaptive-3d-load.js';
 import {planHybridLevel} from './adaptive-hybrid.js';
@@ -59,8 +60,27 @@ function repeatLevels(result,layers,top,continuous){
  multiply(stats.hybrid,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],count);
 }
 
+function customAdaptiveShape(p){
+ const {in:incoming,out:outgoing,match}=p.leads;
+ return [incoming,match?incoming:outgoing].some(s=>s.length||s.radius||s.vertical);
+}
+
 export function planPlanarRoughing(options){
  const {p}=options,clearance=p.diameter/2+p.allowance+.004;
+ // A point in one pocket must not disable an automatic stock-edge entry in
+ // another. Explicit dimensions still require the original approach/exit proof.
+ if(options.region.helixPick===null){
+  if(!customAdaptiveShape(p)){
+   const automatic={...p};
+   delete automatic.leads;
+   const region={...options.region};
+   delete region.helixPick;
+   const result=planPlanarRoughing({...options,p:automatic,region});
+   result.p.leads=p.leads;
+   result.leadMarkers=[];
+   return result;
+  }
+ }
  const open=openDomain(options,clearance);
  // A rejected opening must not change the original target, entry, stock
  // or candidate selection. Rebuild everything for the closed region.
@@ -68,7 +88,19 @@ export function planPlanarRoughing(options){
   const result=planRegion(options,clearance,open);
   if(result)return result;
  }
- return planRegion(options,clearance,null);
+ if(!options.region.helixPick)return planRegion(options,clearance,null);
+ const retryable=error=>[noEntry,noCoverage].includes(error.message)||adaptiveApproachRefused(p.adaptive2dStrategy,error);
+ return planPickedHelix({...options,retryable},(region,fallback)=>{
+  // If a preference fails and there are no link shapes, let the original
+  // planner use a verified open edge, as it would in an unmarked pocket.
+  if(fallback&&!customAdaptiveShape(p)){
+   const job=planPlanarRoughing({...options,region:{...region,helixPick:null}});
+   if(job.adaptive2d.entryMode!=='stock-edge')verifyAdaptiveRamps(job,options.top);
+   if(!job.leadMarkers.length)job.leadMarkers.push({role:'entry'});
+   return job;
+  }
+  return planRegion({...options,region},clearance,null);
+ });
 }
 
 function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false},clearance,open){
@@ -90,6 +122,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  const requested={center:region.seed,radius:radius+orbit*Math.cos(Math.PI/adaptive2DHelixSteps)-.002,rampAngle};
  const entry=open?{...requested,stockBounds:bounds}:fitAdaptive2DHelix(requested,radius,p.allowance+.005,origin.position,region.bounds,
   point=>room(...point),{tolerance,layerDepth:Math.min(stepdown,top-bottom)});
+ checkAdaptiveCenter(region,entry,requested);
  if(!entry||p.adaptive2dHelixDiameter!==undefined&&entry.radius<requested.radius-1e-9)throw Error(noEntry);
  const diameter=entry.radius===requested.radius?orbit*2:2*adaptive2DHelixOrbit(entry,radius,origin.position);
  const center=entry.center.map((v,i)=>origin.position[i]+Math.round((v-origin.position[i])*1000)/1000);
@@ -187,6 +220,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  }
  if(!best&&open)return null;
  if(!best)throw failure??Error(noCoverage);
+ if(region.helixPick)verifyAdaptiveRamps(best,top);
  if(p.leads)addAdaptiveLeads(best,bounds,safeModel);
  best.adaptive2d.layoutsCompared=compared;
  progress({message:layersMessage,fraction:1});

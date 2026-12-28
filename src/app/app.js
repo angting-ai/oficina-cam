@@ -3335,12 +3335,12 @@ function leadContext(){
   tool==='ball'||operation==='zContour'&&['barrel','form'].includes(tool));
  const available=!(operation==='profile2d'&&$('profilePassMode').value==='vertical')&&(adaptive||roughing3d||finishTool||['trace','profile2d','contours2d'].includes(operation))&&!model.assemblyParts&&
   !(typeof rotary!=='undefined'&&rotary)&&!(typeof cylTrace!=='undefined'&&(cylTrace?.read()||finishing&&cylTrace?.surface?.current()));
- const strategy=adaptive?$('roughing2dStrategy').value:null;
  const allowPreclear=operation==='parallel'&&finishTool&&!['barrel','form'].includes(tool)&&!$('parallelMultiLayer')?.checked;
  const restrictedFinish=finishing&&(operation==='parallel'&&$('parallelMultiLayer')?.checked||tool==='form'&&$('form-auto-rough')?.checked);
  const regionPreclear=finishing&&!allowPreclear&&!restrictedFinish?$('zPrecleared'):null;
- return {available,endpoints,operation,strategy,cavityCount,finishing,allowPreclear,restrictedFinish,regionPreclear,
-  refiningScallop:operation==='scallop'&&$('scallopRefine').checked,
+ return {available,endpoints,operation,cavityCount,finishing,allowPreclear,restrictedFinish,regionPreclear,
+  diameter:adaptive?Number($('diameter').value):0,orbitDiameter:adaptive?Number($('adaptive2dHelixDiameter').value):0,
+  strategy:adaptive?$('roughing2dStrategy').value:null,refiningScallop:operation==='scallop'&&$('scallopRefine').checked,
   shapes:finishTool||!endpoints&&!['roundover','form'].includes(tool)};
 }
 function leadPaths(){
@@ -3354,7 +3354,7 @@ function leadPaths(){
   return [{points:[],z}];
  }
  if(operation==='adaptive3d')return $('areaMode').value==='cavity'?pocketLeadLoops(cavitySelections,[],Number($('top').value)||0):[];
- if(operation==='contours2d'){
+ if(operation==='contours2d'||operation==='adaptive2d'){
   const mode=$('areaMode').value,z=Number($('top').value)||0;
   if(mode==='cad-pocket'){
    if(!cadPocketSelection)return [];

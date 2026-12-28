@@ -56,7 +56,41 @@ const fs=require('node:fs');
   }
   assert.equal(await by('lead-enabled').isChecked(),false);
   await by('lead-enabled').check();
-  assert.equal(await by('lead-positions').isVisible(),false);
+  assert.equal(await by('lead-positions').isVisible(),true);
+  assert.equal(await by('lead-entry-mode').inputValue(),'auto');
+  assert.equal(await by('lead-exit-mode').isVisible(),false);
+  assert.equal(await by('lead-reverse').isVisible(),false);
+  await by('lead-entry-mode').selectOption('helix');
+  assert.equal(await by('lead-entry-xy').isVisible(),false);
+  await by('lead-entry-mode').selectOption('auto');
+  if(strategy==='engagement'){
+   for(const language of ['en','es','fr','de','it','tr','pl','ru','pt']){
+    await by('app-language').selectOption(language);
+    await page.waitForFunction(()=>document.getElementById('lead-helix-tip').textContent.length>15);
+    if(language!=='pt')assert.doesNotMatch(await by('lead-helix-tip').innerText(),/o centro da hélice/);
+    assert.ok(await by('lead-options').evaluate(el=>el.scrollWidth<=el.clientWidth+1),language);
+   }
+   await by('lead-entry-pick').click();
+   const view=await by('view').boundingBox();
+   await page.mouse.click(view.x+view.width*.35,view.y+view.height*.56);
+   assert.equal(await by('lead-entry-mode').inputValue(),'preferred');
+   assert.equal(await by('lead-entry-list').locator('button[data-select]').count(),1);
+   await by('lead-entry-pick').click();
+   await by('lead-entry-clear').click();
+   await by('lead-entry-x').fill('12');
+   await by('lead-entry-y').fill('10');
+   await by('lead-entry-mode').selectOption('required');
+   await snap('Adaptive-picked-helix');
+   await generate();
+   assert.match(await by('lead-used-coordinates').innerText(),/X 12 .*Y 10 mm/);
+   await by('lead-entry-x').fill('1');
+   await by('lead-entry-mode').selectOption('preferred');
+   await generate();
+   assert.doesNotMatch(await by('lead-used-coordinates').innerText(),/X 1 /);
+   assert.ok(await by('lead-warning').isVisible());
+   await snap('Adaptive-fallback-helix');
+   await by('lead-entry-mode').selectOption('auto');
+  }
   await by('lead-match').uncheck();
   const input={'in-length':1,'in-radius':2,'in-angle':90,'in-vertical':.5,
    'out-length':.75,'out-radius':1,'out-angle':60,'out-vertical':.25};
