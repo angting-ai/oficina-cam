@@ -1,5 +1,7 @@
 //! In-memory authority for one chat. No path to the external server's credentials.
 use super::*;
+mod summary;
+pub(crate) use summary::Summary;
 
 const APPROVAL_WAIT: Duration = Duration::from_secs(240);
 static NEXT_ID: AtomicU64 = AtomicU64::new(1 << 52);
@@ -28,7 +30,7 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
 }
 
 pub(crate) enum Notice {
-    Approval { id: String, tool: String, expires_at: u64 },
+    Approval { id: String, tool: String, expires_at: u64, summary: Summary },
     Activity { tool: String, state: String },
 }
 
@@ -67,7 +69,7 @@ impl Gate {
         Instant::now() < approval.until && approval.reply.send(allow).is_ok()
     }
 
-    pub(super) fn authorize(&self, name: &str, client: Option<Client>, wait: Duration) -> Option<(bool, u64)> {
+    pub(super) fn authorize(&self, name: &str, arguments: &Value, client: Option<Client>, wait: Duration) -> Option<(bool, u64)> {
         let changing = changes(name)?;
         let client = client?;
         let mut access = self.access.lock().unwrap();
@@ -88,7 +90,8 @@ impl Gate {
         let until = Instant::now() + wait;
         access.approvals.insert(id.clone(), Approval { reply, until });
         drop(access);
-        (self.notify)(Notice::Approval { id: id.clone(), tool: name.to_owned(), expires_at });
+        let summary = Summary::new(arguments);
+        (self.notify)(Notice::Approval { id: id.clone(), tool: name.to_owned(), expires_at, summary });
         let approved = receive.recv_timeout(until.saturating_duration_since(Instant::now())) == Ok(true);
         let mut access = self.access.lock().unwrap();
         access.approvals.remove(&id);
@@ -133,6 +136,26 @@ impl Panel {
         let core = Core::new(config, token, None, policy, next_id());
         let handle = listen(listener, port, core.clone(), dispatch).map_err(|_| "unavailable")?;
         Ok(Self { core, port, listener: Mutex::new(Some(handle)) })
+    }
+
+    // Same catalog, owner lifetime, authorization, leases and renderer as HTTP, without a listening socket.
+    pub(crate) fn direct(id: String, notify: Notify) -> Result<Self, &'static str> {
+        let token = fresh_token().map_err(|_| "unavailable")?;
+        let policy = Policy::Panel(Gate::new(id, notify));
+        let config = Configuration { enabled: true, port: 0, allow_changes: false };
+        let core = Core::new(config, token, None, policy, next_id());
+        core.running.store(true, Ordering::SeqCst);
+        Ok(Self { core, port: 0, listener: Mutex::new(None) })
+    }
+
+    pub(crate) fn tools(&self) -> Vec<Value> {
+        self.core.tools()
+    }
+
+    pub(crate) fn caller(&self, dispatch: Dispatch) -> impl Fn(&str, Value) -> Value + '_ {
+        let client = Client { owner: next_id(), expires_at: now() + 86_400_000 };
+        let generation = self.core.generation.load(Ordering::SeqCst);
+        move |name, args| self.core.call(generation, Some(client), &dispatch, name, args, CALL_TIMEOUT)
     }
 
     fn gate(&self) -> &Gate {
@@ -213,7 +236,9 @@ impl Policy {
         matches!(self, Self::External) || changes(name).is_some()
     }
 
-    pub(super) fn authorize(&self, core: &Core, tool: &Value, client: Option<Client>) -> Result<(bool, u64), Value> {
+    pub(super) fn authorize(&self, core: &Core, tool: &Value, arguments: &Value,
+        client: Option<Client>,
+    ) -> Result<(bool, u64), Value> {
         let name = tool["name"].as_str().unwrap_or_default();
         match self {
             Self::External => {
@@ -226,8 +251,13 @@ impl Policy {
                 }
                 Ok((edits, 0))
             }
-            Self::Panel(gate) => gate.authorize(name, client, APPROVAL_WAIT)
-                .ok_or_else(|| tool_error("Panel access denied.")),
+            Self::Panel(gate) => {
+                if !summary::valid(arguments, &tool["inputSchema"]) {
+                    return Err(tool_error("Invalid CAM arguments."));
+                }
+                gate.authorize(name, arguments, client, APPROVAL_WAIT)
+                    .ok_or_else(|| tool_error("Panel access denied."))
+            }
         }
     }
 }
@@ -262,7 +292,7 @@ mod tests {
         assert_ne!(panel.bearer(), external.core.status().token);
         assert_ne!(panel.core.generation.load(Ordering::SeqCst), other.core.generation.load(Ordering::SeqCst));
         let mut write = json!({"name":"create_project","annotations":{"readOnlyHint":false}});
-        let allowed = |core: &Core, tool: &Value| core.policy.authorize(core, tool, client()).is_ok();
+        let allowed = |core: &Core, tool: &Value| core.policy.authorize(core, tool, &json!({}), client()).is_ok();
         panel.mode(Mode::Edits);
         assert!(allowed(&panel.core, &write));
         assert!(!allowed(&external.core, &write));
@@ -291,10 +321,49 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_approval_ids_cannot_swap_or_replace_arguments() {
+        let (send, receive) = mpsc::channel();
+        let (sent, calls) = mpsc::channel();
+        let notify = Arc::new(move |notice| {
+            if let Notice::Approval { id, summary, .. } = notice {
+                send.send((id, serde_json::to_value(summary).unwrap())).unwrap();
+            }
+        });
+        let panel = Panel::direct("binding".into(), notify).unwrap();
+        panel.mode(Mode::Ask);
+        panel.turn(true);
+        let dispatch: Dispatch = Arc::new(move |request| {
+            sent.send(request.arguments).unwrap();
+            Err("fixture".into())
+        });
+        let args = |feed| json!({"projectId":"A","expectedRevision":4,"operationId":7,"parameters":{"feed":feed}});
+        thread::scope(|scope| {
+            for feed in [300, 900] {
+                let call = panel.caller(dispatch.clone());
+                let input = args(feed);
+                scope.spawn(move || call("update_operation", input));
+            }
+            let mut approvals = Vec::new();
+            for _ in 0..2 {
+                let (id, summary) = receive.recv_timeout(Duration::from_secs(2)).unwrap();
+                assert_eq!(summary["omitted"], false);
+                let fields = summary["fields"].as_array().unwrap();
+                let feed = fields.iter().find(|f| f["path"] == "parameters.feed").unwrap()["value"].as_i64().unwrap();
+                approvals.push((id, feed));
+            }
+            for (id, feed) in approvals.into_iter().rev() {
+                assert!(panel.answer(&id, feed == 300));
+                assert!(!panel.answer(&id, true));
+            }
+        });
+        assert_eq!(calls.try_iter().collect::<Vec<_>>(), [args(300)]);
+    }
+
+    #[test]
     fn approval_expiry_and_cancellation_are_final() {
         let (panel, requests) = fixture();
         panel.mode(Mode::Ask);
-        let ask = |wait| panel.gate().authorize("create_project", client(), wait);
+        let ask = |wait| panel.gate().authorize("create_project", &json!({}), client(), wait);
         assert_eq!(APPROVAL_WAIT.as_secs(), 240);
         assert!(ask(Duration::from_millis(5)).is_none());
         assert!(!panel.answer(&requests.recv().unwrap(), true));

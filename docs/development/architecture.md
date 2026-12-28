@@ -72,7 +72,7 @@ Its patch tool can still request permission and must be denied. Claude uses empt
 Antigravity, OpenCode, Vibe, Grok, Copilot, Qwen and Goose are `unverified`. Their own tools, settings and integrations
 may operate independently of the CAM gate. CI exercises a [fake agent](../../tests/desktop/fake-acp.mjs) only for ACP.
 
-Each chat gets a separate loopback port, bearer, MCP session owners, generation, renderer lifetime and
+Each ACP chat gets a separate loopback port, bearer, MCP session owners, generation, renderer lifetime and
 [policy](../../src-tauri/src/mcp/panel.rs). The server runs independently of the external MCP preference.
 Only ACP agents advertising MCP HTTP can open a chat. The existing stdio bridge requires the external credentials
 and cannot be substituted. The panel never reads or writes those files. The chat event stream carries a chat ID,
@@ -85,6 +85,19 @@ Codex omits the tool name in these requests, so its configuration approves this 
 Display titles and arguments cannot grant access. Rust independently checks every MCP call against the same explicit
 catalog used for listing. New tools, G-code and project export, artifact reads and release preparation are excluded.
 The CAM adapter still checks revisions, job ownership, geometry and local approvals. Human review remains mandatory.
+
+[Direct models](../../src-tauri/src/agent_chat/direct.rs) share the two slots, instructions, redactor, event sequence
+and panel gate. They use the same Core catalog and call path with a private owner and no HTTP listener. Streaming
+Chat Completions, Responses and Messages requests have no redirects or proxies. HTTP is limited to literal loopback
+addresses and pinned localhost. A local service can still forward content. Stop drops the request. Only complete turns
+enter the bounded in-memory history. No discovery request is made when loading saved settings.
+
+The app data file `chat-models.json` (version 1) stores public profiles atomically, including whether authentication
+is needed. Local presets request a key only after an authentication challenge. Keys are shared per URL origin
+in Windows Credential Manager, macOS Keychain or Linux Secret Service (libsecret-1 loaded on demand). Removing a
+profile leaves its key available to other profiles. Delete the key separately. The bridge returns presence only.
+Before review, Rust checks the catalog shape and projects bounded fields from the same owned arguments that are
+dispatched after approval. Hidden values are flagged. No arguments come back with the one-use approval ID.
 
 Chats start in `read`. In `ask`, each mutation needs a single approval within 240 seconds. A mode change, turn end,
 stop or close invalidates outstanding approvals. `edits` lasts only in that chat. The MCP session must have more than

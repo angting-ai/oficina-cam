@@ -307,6 +307,8 @@ pub fn run() {
             updater::desktop_update_info, updater::check_desktop_update, updater::install_desktop_update,
             updater::restart_desktop_after_update, solidcraft::solidcraft_status, solidcraft::solidcraft_export,
             mcp_clients::mcp_clients_status, mcp_clients::mcp_client_connect, mcp_clients::mcp_client_disconnect,
+            agent_chat::models::model_list, agent_chat::models::model_save, agent_chat::models::model_remove,
+            agent_chat::models::model_key, agent_chat::models::model_names,
             agent_chat::agent_list, agent_chat::agent_open, agent_chat::agent_send, agent_chat::agent_stop,
             agent_chat::agent_set_mode, agent_chat::agent_approve, agent_chat::agent_close,
             mcp::mcp_status, mcp::mcp_configure, mcp::mcp_rotate_token, mcp::mcp_claim, mcp::mcp_complete])

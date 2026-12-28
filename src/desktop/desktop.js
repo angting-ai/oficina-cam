@@ -33,12 +33,13 @@ export function createDesktopBridge(host){
  /**
   * @typedef {{chatId:string,sequence:number} & (
   *   {type:'text',text:string} | {type:'tool',tool:string,state:string} |
-  *   {type:'approval',tool:string,approvalId:string,expiresAt:number} |
+  *   {type:'approval',tool:string,approvalId:string,expiresAt:number,
+  *    summary:{fields:{path:string,value:string|number|boolean|null,list:boolean}[],omitted:boolean}} |
   *   {type:'turnEnd'} | {type:'error',code:string}
   * )} ChatEvent
   */
  const chats=new Set();
- /** @param {AgentId} agentId @returns {Promise<string>} */
+ /** @param {string} agentId @returns {Promise<string>} */
  async function agentOpen(agentId){
   const chatId=await invoke('agent_open',{agentId});
   chats.add(chatId);

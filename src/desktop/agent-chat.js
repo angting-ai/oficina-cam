@@ -1,5 +1,7 @@
 // @ts-check
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
+import {modelEditor,modelTitle} from './agent-chat-models.js';
+import {approvalValues} from './agent-chat-values.js';
 import {chatMessages} from './agent-chat-messages.js';
 import {assistants,createChatSession} from './agent-chat-session.js';
 
@@ -135,8 +137,11 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  main.append(panel);
  const session=createChatSession(desktop,changed);
  const {state}=session;
+ const editor=modelEditor({desktop,make,button,session,render});
+ top.append(editor.box);
  let labels=chatMessages.en;
  let displayed;
+ let visibleEntries;
  let reports;
  let observer;
  let timer;
@@ -169,7 +174,9 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   deny.textContent=labels.deny;
   allow.textContent=labels.allow;
   actions.append(deny,allow);
-  box.append(heading,remaining,actions);
+  const values=make('div','chat-values');
+  values.textContent=approvalValues(item,labels,language()).join('\n');
+  box.append(heading,values,remaining,actions);
   deny.onclick=()=>session.answer(item,false);
   allow.onclick=event=>{
    if(event.isTrusted&&event.detail<=1)void session.answer(item,true);
@@ -206,7 +213,8 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
    box.append(attached);
    return;
   }
-  author.textContent=assistants[agent];
+  const profile=state.agents.find(a=>a.id===agent)?.profile;
+  author.textContent=profile?modelTitle(profile):assistants[agent];
   let formatted=false;
   return streaming=>{
    if(formatted)return;
@@ -218,10 +226,11 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   };
  }
  function transcript(chat){
-  const switched=displayed!==chat;
+  const switched=displayed!==chat||visibleEntries!==chat?.entries;
   const follow=switched||history.scrollHeight-history.scrollTop-history.clientHeight<48;
   if(switched){
    displayed=chat;
+   visibleEntries=chat?.entries;
    updates.clear();
    shown=0;
    history.replaceChildren();
@@ -253,16 +262,24 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   if(panel.hidden)return;
   const chat=state.active;
   const agent=state.agents.find(a=>a.id===chat?.agent);
+  const editing=editor.active(chat);
   if(reports!==state.agents){
    reports=state.agents;
    picker.replaceChildren(...state.agents.map(a=>{
     const option=make('option');
     option.value=a.id;
-    option.textContent=assistants[a.id]+' · '+labels[a.state];
+    option.textContent=a.profile?modelTitle(a.profile):assistants[a.id]+' · '+labels[a.state];
     return option;
    }));
+   if(desktop.modelList){
+    const more=make('option');
+    more.value='configure';
+    more.textContent=labels.configure;
+    picker.append(more);
+   }
   }
-  picker.value=agent?.id??'';
+  picker.value=editing?'configure':agent?.id??'';
+  notice.hidden=command.hidden=warning.hidden=access.hidden=bottom.hidden=history.hidden=editing;
   picker.disabled=!chat||!!chat.id||!!chat.turn||chat.failed||state.checking;
   fresh.disabled=!chat||state.checking;
   notice.textContent=agent&&agent.state!=='ready'?labels[agent.state]:'';
@@ -271,6 +288,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   access.value=chat?.mode??'read';
   access.disabled=!chat||chat.failed||chat.changing||!!chat.turn&&!chat.turn.sent;
   context.textContent=chat?attachment(chat.project):'';
+  privacy.textContent=agent?.profile?(agent.profile.local?labels.local:labels.online):labels.privacy;
   privacy.hidden=!!chat?.entries.some(item=>item.kind==='user');
   transcript(chat);
   if(chat&&input.value!==chat.draft)input.value=chat.draft;
@@ -302,11 +320,12 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   ask.textContent=labels.ask;
   input.placeholder=labels.compose;
   input.setAttribute('aria-label',labels.compose);
-  privacy.textContent=labels.privacy;
+  editor.translate(labels);
   displayed=reports=undefined;
   render();
  }
  function hide(){
+  editor.close();
   panel.hidden=true;
   toggle.setAttribute('aria-expanded','false');
   toggle.focus();
@@ -336,10 +355,18 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  toggle.onclick=()=>panel.hidden?show():hide();
  close.onclick=hide;
  fresh.onclick=()=>{
+  editor.close();
   session.reset();
   input.focus();
  };
- picker.onchange=()=>session.select(picker.value);
+ picker.onchange=()=>{
+  if(picker.value==='configure'){
+   const selected=state.agents.find(a=>a.id===state.active?.agent);
+   return editor.open(selected?.profile);
+  }
+  editor.close();
+  session.select(picker.value);
+ };
  access.onchange=()=>session.mode(access.value);
  input.oninput=()=>{
   if(state.active)state.active.draft=input.value;
@@ -354,6 +381,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  const unsubscribe=subscribe(translate);
  translate();
  return {show,hide,destroy(){
+  editor.close();
   unsubscribe();
   observer?.disconnect();
   if(frame)doc.defaultView?.cancelAnimationFrame(frame);

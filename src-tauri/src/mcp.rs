@@ -260,7 +260,7 @@ impl Core {
                 return tool_error("Private MCP arguments rejected.");
             }
         }
-        let (allow_changes, epoch) = match self.policy.authorize(self, tool, client) {
+        let (allow_changes, epoch) = match self.policy.authorize(self, tool, &arguments, client) {
             Ok(grant) => grant,
             Err(denied) => {
                 self.activity(name, "denied");

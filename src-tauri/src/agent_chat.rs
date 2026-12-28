@@ -1,9 +1,12 @@
-//! Desktop-only ACP host. No assistant, credentials or discovery work at startup.
+//! Desktop chat host for ACP assistants and direct models. No assistant, credentials or discovery work at startup.
 mod agents;
 mod protocol;
+mod direct;
+pub(crate) mod models;
+mod vault;
 
 use crate::{
-    mcp::{self, panel::{Mode, Notice, Panel}, Dispatch},
+    mcp::{self, panel::{Mode, Notice, Panel, Summary}, Dispatch},
     mcp_clients::{Checked, Process},
 };
 use agents::{Agent, Report, AGENTS};
@@ -29,7 +32,7 @@ const MAX_PROMPT: usize = 64 * 1024;
 enum Update {
     Text { text: String },
     Tool { tool: String, state: String },
-    Approval { approval_id: String, tool: String, expires_at: u64 },
+    Approval { approval_id: String, tool: String, expires_at: u64, summary: Summary },
     TurnEnd,
     Error { code: &'static str },
 }
@@ -59,7 +62,7 @@ impl Events {
 
     fn notice(&self, notice: Notice) {
         self.send(match notice {
-            Notice::Approval { id, tool, expires_at } => Update::Approval { approval_id: id, tool, expires_at },
+            Notice::Approval { id, tool, expires_at, summary } => Update::Approval { approval_id: id, tool, expires_at, summary },
             Notice::Activity { tool, state } => Update::Tool { tool, state },
         });
     }
@@ -181,7 +184,7 @@ impl Chats {
         let _lane = self.opening.try_lock().map_err(|_| "busy")?;
         {
             let mut sessions = self.sessions.lock().unwrap();
-            sessions.retain(|_, chat| chat.process.lock().unwrap().is_some());
+            sessions.retain(|_, chat| !chat.stopped.load(SeqCst));
             if sessions.len() >= MAX_CHATS || self.exiting.load(SeqCst) {
                 return Err("busy");
             }
@@ -254,7 +257,6 @@ pub(crate) async fn agent_list(app: tauri::AppHandle) -> Checked<Vec<Report>> {
 #[tauri::command]
 pub(crate) async fn agent_open(app: tauri::AppHandle, agent_id: String) -> Checked<String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let agent = AGENTS.iter().find(|agent| agent.id == agent_id).ok_or("notFound")?;
         let emitter = app.clone();
         let broker = app.clone();
         let events = Arc::new(Events {
@@ -268,6 +270,11 @@ pub(crate) async fn agent_open(app: tauri::AppHandle, agent_id: String) -> Check
             }),
         });
         let chats = app.state::<Chats>();
+        if agent_id.starts_with("model-") {
+            let model = models::find(&app, &agent_id)?;
+            return chats.open_model(model, events, mcp::app_dispatch(app.clone()), Arc::new(vault::System));
+        }
+        let agent = AGENTS.iter().find(|agent| agent.id == agent_id).ok_or("notFound")?;
         chats.open(agent, events, mcp::app_dispatch(app.clone()), |cwd, panel, server| agent.launch(cwd, panel, server))
     }).await.map_err(|_| "unavailable")?
 }

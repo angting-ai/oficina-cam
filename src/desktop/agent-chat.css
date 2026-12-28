@@ -33,11 +33,12 @@
  font:13px/1.45 "Segoe UI",sans-serif;
  color-scheme:dark;
 }
-#agent-chat[hidden],#agent-chat [hidden],#agent-chat :is(.chat-detail,.chat-install,.chat-status):empty{display:none}
+#agent-chat[hidden],#agent-chat [hidden]{display:none!important}
+#agent-chat :is(.chat-detail,.chat-install,.chat-status,.chat-values):empty{display:none}
 #agent-chat :is(.chat-top,.chat-bottom){display:grid;gap:8px;padding:12px;grid-template-columns:minmax(0,1fr)}
 #agent-chat .chat-row{display:flex;gap:6px;align-items:center;min-width:0}
 #agent-chat .chat-row :is(select,textarea){flex:1 1 0;width:0}
-#agent-chat :is(button,select,textarea){
+#agent-chat :is(button,select,textarea,input){
  font:inherit;
  color:inherit;
  background:#202b37;
@@ -53,7 +54,7 @@
 #agent-chat textarea::placeholder{color:var(--muted)}
 #agent-chat button{background:#394c60;width:auto;cursor:pointer}
 #agent-chat .chat-top button{font-size:12px}
-#agent-chat .chat-top button:last-child{font-size:19px;line-height:1}
+#agent-chat .chat-top>.chat-row button:last-child{font-size:19px;line-height:1}
 #agent-chat :is(.chat-send,.chat-allow){background:#99d6f7;color:#132637;font-weight:600}
 #agent-chat button:enabled:hover{border-color:#b9e4ff;filter:brightness(1.14)}
 #agent-chat :disabled{opacity:.64;cursor:default}
@@ -92,6 +93,12 @@
  border-radius:6px;
 }
 #agent-chat .chat-approval .chat-detail{font-variant-numeric:tabular-nums;color:#ffe2a8}
+#agent-chat .chat-values{white-space:pre-wrap;user-select:text;font-variant-numeric:tabular-nums}
+#agent-chat .chat-models{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#agent-chat .chat-models label{display:grid;gap:4px;color:inherit;margin:0;grid-template-columns:minmax(0,1fr)}
+#agent-chat .chat-models :is(select,input){width:100%;box-sizing:border-box}
+#agent-chat .chat-models label button{justify-self:start}
+#agent-chat .chat-models .chat-row{flex-wrap:wrap}
 #agent-chat .chat-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:950px){
  .cad-app main:has(>#agent-chat:not([hidden])){width:100%}

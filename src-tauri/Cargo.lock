@@ -2495,6 +2495,7 @@ dependencies = [
  "rfd",
  "ring",
  "rustls",
+ "security-framework",
  "serde",
  "serde_json",
  "sha2",

@@ -19,7 +19,8 @@
 </header>
 <main>
  <div id="preview">
-  <p>Fake assistants only. Open the panel and send any message for a streamed reply.
+  <p>Fake assistants and models only. Use a dummy key. Try the last picker item to add or edit a model.
+   Open the panel and send any message for a streamed reply.
    Choose “Ask before each change” to see a 15-second approval. Try Stop or let the request expire.</p>
   <p>Send <b>error</b> for a lost connection or <b>unsafe</b> to see how markup is displayed.
    Choose New conversation to change assistants. Select Claude Code for a missing helper.</p>
@@ -57,10 +58,33 @@ function finish(chat){
  clearTimeout(chat.deadline);
  update(chat,'turnEnd');
 }
+let profiles=[
+ {id:'model-local',model:'Shop',local:true,service:{preset:'ollama',address:'http://localhost:11434/v1',format:'chat'}},
+ {id:'model-online',model:'Online',local:false,service:{preset:'openai',address:'https://api.openai.com/v1',format:'responses'}}
+];
+const saved=new Set();
+const origin=service=>service.preset==='other'?new URL(service.address).origin:service.preset;
 const desktop={
+ async modelList(){return profiles;},
+ async modelNames(){return ['Shop','Online','Sample'];},
+ async modelSave(id,service,model){
+  const preset=service.preset;
+  const local=preset==='other'?['localhost','[::1]','127.0.0.1'].includes(new URL(service.address).hostname):
+   ['ollama','studio'].includes(preset);
+  profiles=profiles.filter(p=>p.id!==id);
+  profiles.push({id:'model-'+(++serial),model,local,service});
+  return profiles;
+ },
+ async modelRemove(id){
+  profiles=profiles.filter(p=>p.id!==id);
+  return profiles;
+ },
+ async hasKey(service){return saved.has(origin(service));},
+ async saveKey(service){saved.add(origin(service));},
+ async deleteKey(service){saved.delete(origin(service));},
  getMCPHandlers:()=>({async call(name){
   const project=projects.find(p=>p.active);
-  const summary={...project,operations:[{id:4,selected:true},{id:7,selected:true}]};
+  const summary={...project,operations:[{id:4,selected:true},{id:7,name:'Finish',selected:true}]};
   return {structuredContent:name==='list_projects'?{projects}:summary};
  }}),
  async onAgentChat(fn){
@@ -85,7 +109,7 @@ const desktop={
  },
  async agentApprove(id,approvalId,allow){
   const chat=chats.get(id);
-  update(chat,'tool',{tool:'add_operation',state:allow?'done':'denied'});
+  update(chat,'tool',{tool:'update_operation',state:allow?'done':'denied'});
   setTimeout(()=>finish(chat),100);
   return true;
  },
@@ -106,7 +130,14 @@ const desktop={
    clearInterval(chat.timer);
    if(text.endsWith('error'))return update(chat,'error',{code:'agentExited'});
    if(chat.mode==='read')return finish(chat);
-   update(chat,'approval',{tool:'add_operation',approvalId:String(chat.sequence),expiresAt:Date.now()+15000});
+   const fields=[
+    {path:'operationId',value:7},{path:'parameters.diameter',value:6},
+    {path:'parameters.feed',value:540},{path:'parameters.rpm',value:12000},
+    {path:'customField',value:'<literal>'},{path:'parameters.areaFaces',value:24,list:true}
+   ];
+   update(chat,'approval',{
+    tool:'update_operation',approvalId:String(chat.sequence),expiresAt:Date.now()+15000,summary:{fields,omitted:true}
+   });
    chat.deadline=setTimeout(()=>finish(chat),15100);
   },450);
  }

@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {modelBridge} from '../../../src/desktop/agent-chat-models.js';
+import {approvalValues} from '../../../src/desktop/agent-chat-values.js';
 import {chatMessages} from '../../../src/desktop/agent-chat-messages.js';
 import {assistants,createChatSession} from '../../../src/desktop/agent-chat-session.js';
 import {formatReply,composeKey,installAgentChat} from '../../../src/desktop/agent-chat.js';
@@ -37,7 +39,7 @@ function fixture(){
   getMCPHandlers:()=>({async call(name,args){
    calls.push(name);
    const project=projects.find(p=>p.projectId===args.projectId);
-   const operations=[{id:7,selected:true,path:'/private'},{id:8,selected:false}];
+   const operations=[{id:7,name:'Finish',selected:true,path:'/private'},{id:8,selected:false}];
    return {structuredContent:name==='list_projects'?{projects}:{...project,operations}};
   }})
  };
@@ -293,6 +295,7 @@ function fakeDocument(){
     after(item){this.next=item;},
     replaceChildren(...items){this.children=items;},
     focus(){doc.activeElement=this;},
+    contains(){return false;},
     remove(){}
    };
    elements.push(node);
@@ -339,5 +342,178 @@ test('mount is inert, close restores focus and reopening preserves the live conv
  assert.equal(send.textContent,'Stop');
  assert.equal(calls.filter(c=>c==='list').length,1);
  assert.ok(!calls.some(c=>c[0]==='close'));
+ view.destroy();
+});
+
+test('model settings are lazy, secrets are write-only and the picker keeps both kinds of chats',async()=>{
+ const doc=fakeDocument();
+ const {bridge}=fixture();
+ const calls=[];
+ const local={id:'model-a',service:{preset:'ollama',address:'http://localhost:11434/v1',format:'chat'},model:'First',local:true};
+ const remote={id:'model-b',service:{preset:'openai',address:'https://api.openai.com/v1',format:'responses'},model:'Next',local:false};
+ const pending=Promise.withResolvers();
+ let stored=false;
+ const methods=modelBridge({__TAURI__:{core:{async invoke(name,args){
+  calls.push([name,args]);
+  if(name==='model_list')return [local];
+  if(name==='model_names')return args.service.preset==='ollama'?pending.promise:['Next'];
+  if(name==='model_save')return [local,remote];
+  if(name==='model_remove')return [local];
+  if(name==='model_key'){
+   if(args.action==='save')stored=true;
+   if(args.action==='delete')stored=false;
+   return stored;
+  }
+  assert.fail(name);
+ }}}});
+ assert.equal(Object.hasOwn(methods,'getKey'),false);
+ Object.assign(bridge,methods);
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ assert.deepEqual(calls,[]);
+ await view.show();
+ const byLabel=label=>doc.elements.find(node=>node['aria-label']===label);
+ const button=label=>doc.elements.find(node=>node.tag==='button'&&node.textContent===label);
+ const picker=byLabel('Assistant');
+ const privacy=doc.elements.find(node=>node.id==='chat-privacy');
+ const choose=value=>{
+  picker.value=value;
+  return picker.onchange();
+ };
+ assert.deepEqual(calls,[['model_list',{}]]);
+ assert.equal(picker.children.at(-1).value,'configure');
+ assert.ok(picker.children.some(node=>node.value==='claude'));
+ await choose(local.id);
+ assert.equal(privacy.textContent,chatMessages.en.local);
+ const outdated=choose('configure');
+ const service=byLabel('Service');
+ const key=byLabel('Service key');
+ const model=byLabel('Model');
+ const names=doc.elements.find(node=>node.tag==='datalist');
+ assert.equal(key.type,'password');
+ service.value='openai';
+ await service.onchange();
+ key.value='only-once';
+ key.oninput();
+ const save=button(chatMessages.en.listNames).onclick();
+ assert.equal(key.value,'');
+ await save;
+ pending.resolve(['Old']);
+ await outdated;
+ assert.deepEqual(names.children.map(node=>node.value),['Next']);
+ model.value='Next';
+ model.oninput();
+ await button('Save').onclick();
+ assert.equal(picker.value,remote.id);
+ assert.equal(privacy.textContent,chatMessages.en.online);
+ assert.equal(calls.filter(([,args])=>JSON.stringify(args).includes('only-once')).length,1);
+ assert.ok(calls.some(([name,args])=>name==='model_save'&&args.model==='Next'&&!args.key));
+ await choose('configure');
+ assert.equal(key.value,'');
+ assert.equal(key.placeholder,chatMessages.en.keySaved);
+ await button('Delete key').onclick();
+ assert.equal(stored,false);
+ await button('Remove model').onclick();
+ assert.ok(!picker.children.some(node=>node.value===remote.id));
+ await choose('configure');
+ service.value='other';
+ await service.onchange();
+ const address=byLabel('Address');
+ key.value='never-send';
+ address.value='https://new.example/v1';
+ address.oninput();
+ assert.equal(key.value,'');
+ key.value='discard';
+ view.hide();
+ assert.equal(key.value,'');
+ view.destroy();
+});
+
+test('approval values are inert, localized and match the operation in the current revision',async()=>{
+ const doc=fakeDocument();
+ const {bridge}=fixture();
+ let emit;
+ bridge.onAgentChat=async callback=>{
+  emit=callback;
+  return ()=>{};
+ };
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ await view.show();
+ const access=doc.elements.find(node=>node['aria-label']==='Permission');
+ access.value='ask';
+ await access.onchange();
+ const input=doc.elements.find(node=>node.tag==='textarea');
+ input.value='Change feed';
+ input.oninput();
+ let id;
+ bridge.agentOpen=async()=>id='fake';
+ await doc.elements.find(node=>node.className==='chat-send').onclick();
+ const fields=[
+  ['operationId',7],['parameters.feed',250],['parameters.diameter',6],['parameters.rpm',12000],
+  ['newField','<b>literal</b>'],['operationIds',9,true],['expectedRevision',3]
+ ].map(([path,value,list=false])=>({path,value,list}));
+ const summary={fields,omitted:true};
+ emit({type:'approval',chatId:id,sequence:1,approvalId:'x',expiresAt:Date.now()+10000,tool:'update_operation',summary});
+ const values=doc.elements.find(node=>node.className==='chat-values');
+ try{
+  assert.match(values.textContent,/Operation  #7 · Finish/);
+  assert.match(values.textContent,/Feed  250 mm\/min/);
+  assert.match(values.textContent,/Diameter  6 mm/);
+  assert.match(values.textContent,/12000 rpm/);
+  assert.match(values.textContent,/newField  <b>literal<\/b>/);
+  assert.match(values.textContent,/9 items/);
+  assert.ok(values.textContent.includes(chatMessages.en.omitted));
+  assert.equal(values.children.length,0);
+  for(const [lang,words] of Object.entries(chatMessages)){
+   const lines=approvalValues({summary},words,lang);
+   assert.ok(lines.some(line=>line.includes('250')));
+   assert.equal(lines.at(-1),'… '+words.omitted);
+  }
+ }finally{
+  view.destroy();
+ }
+});
+
+test('model list failure permits typing and vault failure clears the input without saving a profile',async()=>{
+ const doc=fakeDocument();
+ const {bridge}=fixture();
+ const saved=[];
+ Object.assign(bridge,{
+  modelList:async()=>[],
+  modelNames:async()=>{throw Error('private response');},
+  hasKey:async()=>false,
+  saveKey:async()=>{throw Error('vaultUnavailable');},
+  modelSave:async(id,service,model)=>{
+   saved.push({id,service,model});
+   return [{id:'model-local',service,model,local:true}];
+  }
+ });
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ await view.show();
+ const byLabel=label=>doc.elements.find(node=>node['aria-label']===label);
+ const button=label=>doc.elements.find(node=>node.tag==='button'&&node.textContent===label);
+ const picker=byLabel('Assistant');
+ picker.value='configure';
+ await picker.onchange();
+ const hint=doc.elements.find(node=>node.textContent===chatMessages.en.typeName);
+ assert.ok(hint);
+ const model=byLabel('Model');
+ model.value='Typed';
+ model.oninput();
+ await button('Save').onclick();
+ assert.equal(saved[0].model,'Typed');
+ picker.value='configure';
+ await picker.onchange();
+ const service=byLabel('Service');
+ service.value='anthropic';
+ await service.onchange();
+ const key=byLabel('Service key');
+ key.value='erase-now';
+ model.value='Typed';
+ key.oninput();
+ await button('Save').onclick();
+ assert.equal(hint.textContent,chatMessages.en.vaultUnavailable);
+ assert.equal(saved.length,1);
+ assert.equal(key.value,'');
+ assert.ok(!doc.elements.some(node=>node.textContent.includes('private response')));
  view.destroy();
 });

@@ -7,6 +7,7 @@ export const assistants={
 };
 
 const failures=new Set([
+ 'modelFailed','wrongKey','vaultUnavailable','invalidModel','invalidAddress',
  'invalidPrompt','closed','busy','unavailable','timeout','notFound','adapterMissing','updateRequired','launchFailed',
  'isolationFailed','incompatible','loginRequired','agentExited','protocolError','agentFailed','queueFull','outputLimit'
 ]);
@@ -32,21 +33,24 @@ function contextOf(project,summary){
 
 /**
  * @typedef {ReturnType<typeof import('./desktop.js').createDesktopBridge>} Bridge
- * @typedef {Awaited<ReturnType<Bridge['agentList']>>} Reports
+ * @typedef {import('./agent-chat-models.js').Model} Model
+ * @typedef {{id:string,state:string,isolation:string,profile?:Model}[]} Reports
  * @typedef {{projectId:string,name:string,revision:number,selection?:(string|number)[]}} Project
- * @typedef {{kind:'approval',tool:string,id:string,expiresAt:number,seconds:number,pending?:boolean,status?:string}} Approval
+ * @typedef {{kind:'approval',tool:string,id:string,expiresAt:number,seconds:number,pending?:boolean,status?:string,
+ * summary?:{fields:{path:string,value:string|number|boolean|null,list:boolean}[],omitted:boolean},names?:Map<number,string>}} Approval
  * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
  * {kind:'user',project:Project,text:string}|{kind:'reply',text:string}} Entry
- * @typedef {{project:Project,agent:keyof typeof assistants,mode:'read'|'ask',id:string,sequence:number,
+ * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask',id:string,sequence:number,
  * turn:null|{sent:boolean,cancelled:boolean},changing:boolean,failed:boolean,error:string,draft:string,
  * entries:Entry[],approvals:Map<string,Approval>}} Chat
  * @typedef {Pick<Bridge,'agentList'|'agentOpen'|'agentClose'|'agentSend'|'agentStop'|'agentSetMode'|
- * 'agentApprove'|'onAgentChat'>&{getMCPHandlers:()=>{call:Function}|null}} ChatBridge
+ * 'agentApprove'|'onAgentChat'>&Partial<ReturnType<typeof import('./agent-chat-models.js').modelBridge>>&{
+ * getMCPHandlers:()=>{call:Function}|null}} ChatBridge
  * @returns {Chat}
  */
 function conversation(project,agent){
  return {
-  project,agent,mode:'read',id:'',sequence:0,turn:null,changing:false,failed:false,error:'',draft:'',
+  project,agent,names:new Map(),mode:'read',id:'',sequence:0,turn:null,changing:false,failed:false,error:'',draft:'',
   entries:[],approvals:new Map()
  };
 }
@@ -82,6 +86,19 @@ export function createChatSession(desktop,changed,now=Date.now){
   revoke(chat);
   if(chat.turn?.cancelled)chat.entries.push({kind:'stopped'});
   chat.turn=null;
+  if(chat.agent?.startsWith('model-')){
+   let turns=0;
+   let size=0;
+   let start=chat.entries.length;
+   for(let i=chat.entries.length-1;i>=0;i--){
+    const item=chat.entries[i];
+    size+=item.text?.length??256;
+    if(item.kind!=='user')continue;
+    if(++turns>24||size>4*1024*1024)break;
+    start=i;
+   }
+   if(start&&start<chat.entries.length)chat.entries=chat.entries.slice(start);
+  }
   publish();
  }
  function release(chat){
@@ -135,10 +152,19 @@ export function createChatSession(desktop,changed,now=Date.now){
    if(list.isError||!Array.isArray(projects))throw Error();
    const project=projects.find(p=>p.active);
    let context;
+   const names=new Map();
    if(project){
     const {projectId,revision}=project;
     const result=await call('get_project',{projectId,expectedRevision:revision});
-    context=contextOf(project,result.isError?null:result.structuredContent);
+    const summary=result.isError?null:result.structuredContent;
+    context=contextOf(project,summary);
+    if(context.selection){
+     for(const op of summary.operations){
+      if(Number.isSafeInteger(op.id)&&typeof op.name==='string'&&!/[\\/\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(op.name)){
+       names.set(op.id,op.name.slice(0,80));
+      }
+     }
+    }
    }
    if(disposed||ticket!==generation)return false;
    for(const [id,chat] of tabs){
@@ -155,6 +181,7 @@ export function createChatSession(desktop,changed,now=Date.now){
    if(context){
     const chat=tabs.get(context.projectId)??conversation(context,state.agents[0]?.id);
     chat.project=context;
+    chat.names=names;
     tabs.set(context.projectId,chat);
     state.active=chat;
    }else state.active=null;
@@ -170,8 +197,23 @@ export function createChatSession(desktop,changed,now=Date.now){
   }
  }
  function setReports(agents){
-  state.agents=agents.filter(a=>Object.hasOwn(assistants,a.id))
+  state.agents=agents.filter(a=>Object.hasOwn(assistants,a.id)||a.profile)
    .sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready'));
+ }
+ /** @param {Model[]} profiles */
+ function setModels(profiles,selected=''){
+  const installed=state.agents.filter(a=>!a.profile);
+  const reports=profiles.map(profile=>({id:profile.id,profile,state:'ready',isolation:'verified'}));
+  // Keep the original identity and privacy notice for other live tabs.
+  const retired=state.agents.filter(a=>a.profile&&!reports.some(r=>r.id===a.id)&&
+   [...tabs.values()].some(c=>c.agent===a.id&&(c.id||c.turn)));
+  setReports([...installed,...reports,...retired.map(a=>({...a,state:'invalidModel'}))]);
+  for(const chat of tabs.values()){
+   if(chat.id||chat.turn)continue;
+   if(!state.agents.some(a=>a.id===chat.agent&&a.state!=='invalidModel'))chat.agent='';
+  }
+  if(selected)select(selected);
+  else publish();
  }
  async function open(){
   if(state.checking||disposed)return;
@@ -182,9 +224,10 @@ export function createChatSession(desktop,changed,now=Date.now){
   try{
    if(!unsubscribe)unsubscribe=await desktop.onAgentChat(receive);
    if(disposed)return unsubscribe?.();
-   const agents=await desktop.agentList();
+   const [agents,profiles]=await Promise.all([desktop.agentList(),desktop.modelList?.()??[]]);
    if(disposed)return;
    setReports(agents);
+   setModels(profiles);
    for(const chat of tabs.values())chat.agent??=state.agents[0]?.id;
    await refresh();
   }catch(error){
@@ -325,6 +368,10 @@ export function createChatSession(desktop,changed,now=Date.now){
    }else if(event.type==='approval'&&chat.mode==='ask'&&chat===state.active&&Number.isSafeInteger(event.expiresAt)){
     /** @type {Approval} */
     const item={kind:'approval',tool,id:event.approvalId,expiresAt:event.expiresAt,seconds:0};
+    item.summary=event.summary;
+    const project=event.summary?.fields.find(field=>field.path==='projectId')?.value;
+    const revision=event.summary?.fields.find(field=>field.path==='expectedRevision')?.value;
+    if((project==null||project===chat.project.projectId)&&(revision==null||revision===chat.project.revision))item.names=chat.names;
     chat.approvals.set(item.id,item);
     chat.entries.push(item);
     return tick();
@@ -338,5 +385,5 @@ export function createChatSession(desktop,changed,now=Date.now){
   for(const chat of tabs.values())release(chat);
   tabs.clear();
  }
- return {state,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
+ return {state,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
 }

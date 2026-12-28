@@ -50,7 +50,7 @@ async function agent(dir){
   if(method==='initialize')session=response.headers.get('mcp-session-id');
   return response.json();
  };
- const tool=name=>rpc('tools/call',{name,arguments:{}});
+ const tool=name=>rpc('tools/call',{name,arguments:name==='create_project'?{name:'Fixture'}:{}});
  async function handle({id,method,params}){
   if(method==='initialize'){
    assert.equal(params.protocolVersion,1);
