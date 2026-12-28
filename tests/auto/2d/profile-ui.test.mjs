@@ -1,3 +1,4 @@
+import {syncContourPasses} from '../../../src/ui/profile-line-ui.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {showPocketSelection} from '../../../src/ui/pocket-selection.js';
@@ -27,7 +28,7 @@ const strategies=['parallel','rough','face','contours2d','adaptive2d','adaptive3
 const model={size:[40,30,6],triangles:[[0,0,0,40,0,0,40,30,0],[0,0,0,40,30,0,0,30,0],[0,0,-6,40,30,-6,40,0,-6],[0,0,-6,0,30,-6,40,30,-6]]};
 const base={operation:'profile2d',libraryToolId:'tool-flat',profilePassMode:'multiple',profileWidth:2,profileRampAngle:3,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'manual',profileTabSpacing:32,profileTabCount:4,tool:'flat',diameter:4,flute:15,flutes:2,reach:40,feed:1750,plunge:300,rpm:15000,step:1,depth:2,top:0,allowance:0,areaMode:'silhouette'};
 const c={$,model,showPocketSelection,pointOnFixturePlane,projectSource:null,cadProfileSelections:[],cadFaceLoops:[],operation:'profile2d',profileTabPoints:[],pickingProfileTabs:false,profileSilhouetteCache:new WeakMap(),selectedFaces:new Set(),cavitySelections:[],pickingArea:false,pickingZero:false,cavityWorker:null,worker:null,projectIOBusy:false,editingId:null,editingDirty:false,draftPending:false,draftNeedsAreaReview:false,selectedOperationId:null,projectDefaultParameters:base,
- readAdaptivePasses,
+ readAdaptivePasses,syncContourPasses,
  ids:appParameterIds(),profileSilhouetteLoops,selectedCADProfiles,cadProfileParameters,selectedCavities,structuredClone,Math,Number,Array,Object,Map,Set,WeakMap,
  document:{createElement:element,querySelectorAll:()=>strategies,querySelector:selector=>strategies.find(button=>selector.includes('"'+button.dataset.op+'"')),addEventListener(type,handler){listeners.set(type,handler);}},
  faceProjection:([x,y,z])=>[x*10,y*10,z],pitch:Math.PI/2,yaw:0,roll:0,workAxisAngle:()=>0,
@@ -96,6 +97,12 @@ $('profilePassMode').value='multiple';$('profileWidth').value='3';$('profileTabP
  assert.equal($('depthlabel').style.display,'none');
  assert.equal($('profile-ramp-option').disabled,false);
  const snapshot=c.captureProjectParameters();
+ assert.equal($('profileDirection').value,'legacy');
+ assert.ok(!('profileDirection' in snapshot));
+ for(const direction of ['auto','climb','conventional']){
+  $('profileDirection').value=direction;
+  assert.equal(c.captureProjectParameters().profileDirection,direction);
+ }
  for(const k of ['profilePassMode','profileRampStep','profileRampFeed','profileFinishTurns'])assert.equal(snapshot[k],ramp[k]);
  $('areaMode').value='model-lines';c.updateProfileUI();
  assert.ok($('profile-ramp-option').disabled&&$('profile-ramp-fields').hidden);

@@ -1,3 +1,4 @@
+import {syncContourPasses} from '../../../src/ui/profile-line-ui.js';
 import {startOriginPicker} from '../../../src/ui/origin-picker.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,7 +27,7 @@ function node(){return {value:'',checked:false,disabled:false,hidden:false,textC
  parentElement:{classList:{toggle(){}}}};}
 function harness(){
  const nodes=new Map(),workers=[],messages=[];
- const context={showPocketSelection,startOriginPicker,camWorkspace:null,rotary:null,zeroPick:null,
+ const context={showPocketSelection,syncContourPasses,startOriginPicker,camWorkspace:null,rotary:null,zeroPick:null,
   simActive:false,simulationPanelOpen:false,originHoles:()=>[],originalModel:null,assembly:null,fixtureManager:null,projectSource:null,cadProfileSelections:[],
   operation:'parallel',profileTabPoints:[],pickingProfileTabs:false,
   cavitySelections:[],cavityWorker:null,pickingArea:true,pickingZero:false,selectedFaces:new Set(),

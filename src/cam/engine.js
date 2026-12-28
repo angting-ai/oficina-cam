@@ -51,6 +51,7 @@ import {createParallelGrid,parallelGridReplay} from './3d/parallel-grid.js';
 import {validatedParallelLoop} from './3d/parallel-loops.js';
 import {stockMargins,stockBottom,boundedResolution} from '../geometry/stock.js';
 import {validatedPathArcs,mach3ArcPlane,mach3ArcSamples} from './arc-motion.js';
+import {verifyContourSpindle} from './2d/profile-entry.js';
 import {helixPostEnabled} from './helix.js';
 import {chamferEdges} from './2d/chamfer-geometry.js';
 import {generateChamfer,validateChamfer,assertChamferMotion} from './2d/chamfer.js';
@@ -621,7 +622,8 @@ function* gcodeHeader(result,origin,hybridStops,options){
  if(result.pathArcs?.some(list=>list?.length)||result.pathSmoothLinks?.some(link=>link?.arcs?.length)){
   yield 'G91.1';
   const multiPlane=result.pathArcs?.some(list=>list?.some(arc=>arc.plane&&arc.plane!=='G17'));
-  yield ncMotionComment(multiPlane?'arc3':'arc2',options,p);
+  const helix=p.operation==='profile2d'&&result.pathArcs?.some(row=>row?.[0]?.kind==='helix');
+  yield ncMotionComment(helix?'helicalXY':multiPlane?'arc3':'arc2',options,p);
  }
  if(origin.axisLabel){
   const [,v]=workAxes(origin),axisY=(v[0]?'X':'Y')+(v[0]+v[1]>0?'+':'-');
@@ -919,6 +921,7 @@ export function* postOperationLines(result,options={},inProgram=false,ncBatch){
  assertNcUnits(post,options,options.indexed===true);
  const format=ncOutputFormat(options);
  if(post.custom)throw Error('OFPOST · use gcodeLines / programGcodeLines');
+ verifyContourSpindle(result);
  if(result.p.operation==='tap'||result.p.tool==='tap'||result.tapping){
   assertTapPost(post.id);
   if(options.machine!==undefined&&!machineHolderResultMatches(result,options.machine))throw Error('A máquina mudou. Recalcule o rosqueamento com macho.');
@@ -1522,7 +1525,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  if(adaptive&&p.adaptiveEngagement)context.linkTiming=adaptive2DLinkTiming(context.origin,machine??defaultMachineProfile(),motionFeedValue(p.feed),p.safe);
  const chamferContext=chamfer?{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),job:jobContext}:null;
  if(contours&&p.leads)context.pocketLeads=createPocketLeadPlan(p,model,planningParameters);
- let result=chamfer?generateChamfer(model,p,chamferContext,chamferEdges(model,p,chamferContext)):scallop?generateScallop(model,p,{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),leadProof,fixtureObstacles},progress):zContour?generateZContour(model,p,{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),leadProof},progress):p.operation==='vcarve'?generateVectorCarve(model,p):p.operation==='photo'?generatePhoto(model,p):p.operation==='trace'?generateTrace(model,p,jobContext):p.operation==='adaptive2d'?generateExperimentalAdaptive2D(model,p,jobContext,progress):millingHoles?planMilledHoles(model,p):p.operation==='tap'?generateTapping(model,p,drillingContext(model,p),machine,jobContext?.postProcessor):drilling?generateDrilling(model,p,drillingContext(model,p)):profile&&p.areaMode==='model-lines'?generateLineContour(model,p,jobContext):profile?generateProfile2D(model,p,{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p)},progress):adaptive?generateAdaptive3D(model,p,context,progress):contours?(p.contourMultiLayer||model.dxf||cadPocket&&planningParameters.areaCavities.length>1?generateLayeredContours2D(model,p,context,planningParameters):generateContours2D(model,planningParameters,cadPocket?{...context,cutZ:cadPocketTarget(p,context.limits)}:context)):surfaceTolerance?generateToleranceSurface(model,p,context,progress):faceTolerance?applyFaceResolution(model,p,generateFace(model,p)):generateUnrestricted(model,p,jobContext?.[parallelGridReplay]);
+ let result=chamfer?generateChamfer(model,p,chamferContext,chamferEdges(model,p,chamferContext)):scallop?generateScallop(model,p,{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),leadProof,fixtureObstacles},progress):zContour?generateZContour(model,p,{origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p),leadProof},progress):p.operation==='vcarve'?generateVectorCarve(model,p):p.operation==='photo'?generatePhoto(model,p):p.operation==='trace'?generateTrace(model,p,jobContext):p.operation==='adaptive2d'?generateExperimentalAdaptive2D(model,p,jobContext,progress):millingHoles?planMilledHoles(model,p):p.operation==='tap'?generateTapping(model,p,drillingContext(model,p),machine,jobContext?.postProcessor):drilling?generateDrilling(model,p,drillingContext(model,p)):profile&&p.areaMode==='model-lines'?generateLineContour(model,p,jobContext):profile?generateProfile2D(model,p,{profileSpindle:jobContext?.profileSpindle,assemblyProfile:jobContext?.assemblyProfile,origin:resolveOrigin(model.size,p),limits:resolveMachiningLimits(model.size,p)},progress):adaptive?generateAdaptive3D(model,p,context,progress):contours?(p.contourMultiLayer||model.dxf||cadPocket&&planningParameters.areaCavities.length>1?generateLayeredContours2D(model,p,context,planningParameters):generateContours2D(model,planningParameters,cadPocket?{...context,cutZ:cadPocketTarget(p,context.limits)}:context)):surfaceTolerance?generateToleranceSurface(model,p,context,progress):faceTolerance?applyFaceResolution(model,p,generateFace(model,p)):generateUnrestricted(model,p,jobContext?.[parallelGridReplay]);
  if(cadPocket){
   result.p=p;
   if(planningParameters.areaCavities.length>1)result.contours.cadPocketFloorZs=planningParameters.areaCavities.map(floor=>floor.planeZ);
@@ -1595,11 +1598,12 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
   result.fixtureReport=analyzeFixtureCollisions(envelope,fixtures,{segments:simulationMotionSegments(envelope)});
   assertFixtureClearance(result.fixtureReport);
   if(result.p.adaptive2dFinish&&!result.fixtureReport.complete)throw Error('Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.');
-  if(millingHoles||isVerticalProfile(p)&&result.pathArcs.some(arcs=>arcs.length)){
+  const contourHelix=profile&&result.pathArcs?.some(row=>row?.[0]?.kind==='helix');
+  if(millingHoles||contourHelix||isVerticalProfile(p)&&result.pathArcs.some(arcs=>arcs.length)){
    // Controller selection does not invalidate a calculated toolpath. Check
    // both executable forms now: an inward chord can approach a mandrel
    // more closely than the native arc, even within machining tolerance.
-   const linear=millingHoles?{...result,motionPost:'linear'}:{...result,pathArcs:undefined};
+   const linear=millingHoles||contourHelix?{...result,motionPost:'linear'}:{...result,pathArcs:undefined};
    const report=analyzeFixtureCollisions(linear,fixtures,{segments:simulationMotionSegments(linear)});
    assertFixtureClearance(report);
    result.fixtureReport.linearCheckedSegments=report.checkedSegments;

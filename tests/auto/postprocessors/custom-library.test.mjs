@@ -27,15 +27,15 @@ test('reference posts match the shipped files and keep edits, deletion and backu
  const db=storage();
  seedDefaultPosts(db);
  const pair=listProfiles(db);
- assert.equal(pair.length,2);
- for(const [index,name] of ['fanuc-0i-mf-plus','sinumerik-828d'].entries()){
+ assert.equal(pair.length,4);
+ for(const [index,name] of ['fanuc-0i-mf-plus','sinumerik-828d','adtech-4646','szgh-1000'].entries()){
   const expected=readFileSync(new URL('../../../examples/postprocessors/'+name+'.ofpost',import.meta.url),'utf8');
   assert.deepEqual(JSON.parse(serializeProfile(pair[index])),JSON.parse(expected));
-  assert.match(previewCustom(pair[index],'tools'),/M30/);
+  assert.match(previewCustom(pair[index],index<2?'tools':'linear'),/M30/);
   assert.equal(getPostProcessor(pair[index].id).profile.id,pair[index].id);
  }
  const edited=saveProfile({...pair[0],name:'My CNC'},pair[0].id,db);
- deleteProfile(pair[1].id,db);
+ for(const profile of pair.slice(1))deleteProfile(profile.id,db);
  seedDefaultPosts(db);
  assert.deepEqual(listProfiles(db),[edited]);
  const dest=storage();
@@ -46,6 +46,21 @@ test('reference posts match the shipped files and keep edits, deletion and backu
  seedDefaultPosts(dest);assert.deepEqual(listProfiles(dest),[]);
  assert.equal(getPostProcessor().id,'mach3');
 });
+test('new XYZ examples are regular user records, including after upgrading a library with deletions',()=>{
+ const db=storage(),native=JSON.stringify(postProcessors);
+ db.setItem(CUSTOM_POST_DEFAULTS_KEY,'1');
+ const mine=saveProfile({...genericProfile(),manufacturer:'ADTECH',model:'4646',name:'Shop'},undefined,db);
+ seedDefaultPosts(db);
+ const rows=listProfiles(db);
+ assert.deepEqual(rows.map(p=>p.name),['Shop','SZGH 1000 · XYZ (experimental)']);
+ assert.deepEqual(rows[0],mine);
+ const edited=saveProfile({...rows[1],name:'Second machine'},rows[1].id,db);
+ seedDefaultPosts(db);
+ assert.deepEqual(listProfiles(db),[mine,edited]);
+ assert.equal(JSON.stringify(postProcessors),native);
+ for(const p of rows)assert.ok(!postProcessors.some(n=>n.id===p.id));
+});
+
 test('migration preserves earlier imports and user profiles, even when interrupted or full',()=>{
  const db=storage(),example=parseProfile(readFileSync(new URL('../../../examples/postprocessors/fanuc-0i-mf-plus.ofpost',import.meta.url),'utf8'));
  const mine=saveProfile({...example,name:'My mill',version:'1.2'},undefined,db);
@@ -53,7 +68,7 @@ test('migration preserves earlier imports and user profiles, even when interrupt
  assert.throws(()=>seedDefaultPosts({...db,setItem(k,v){if(k===CUSTOM_POST_DEFAULTS_KEY)throw Error('full');db.setItem(k,v);}}),/full/);
  seedDefaultPosts(db);
  const items=listProfiles(db);
- assert.equal(items.length,3);
+ assert.equal(items.length,5);
  assert.deepEqual(items.slice(0,2),[mine,other]);
  assert.equal(items[2].manufacturer,'Siemens');
  const full=storage(),raw=JSON.stringify(Array.from({length:100},(_,i)=>({...genericProfile(),id:'custom-'+i.toString(16).padStart(32,'0')})));

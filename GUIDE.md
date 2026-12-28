@@ -111,7 +111,7 @@ For imported vectors, use **Trace** for open strokes or closed paths at a chosen
 | --- | --- |
 | **Face Milling** | Plane the stock top, extend passes beyond X/Y edges where clear and add depth passes when needed. |
 | **2D Roughing** | Clear a bounded region at a selected height or in layers. Review the reference height, islands and stock allowance. |
-| **2D Contour** | Follow a silhouette or closed profile with a choice of side, depths, ramp or vertical entry and holding tabs. You can also machine individual straight lines. |
+| **2D Contour** | Follow a closed profile with automatic, climb or conventional travel. Continuous ramps on eligible circles can use helical G2/G3. Legacy ramps retain G1. Choose the side, depths, entry and holding tabs. You can also machine individual straight lines. |
 | **2D Chamfer** | Open the arrow next to 2D Contour. Pick the free side of a prepared horizontal edge. Enter width or depth and verify the resulting tip position. |
 | **3D Roughing** | Clear stock by levels, with intermediate passes along walls. Use previous operations to target remaining stock where supported. |
 | **3D Parallel** | Sweep across a surface at a chosen G54 angle. Use one finishing stage or multiple layers with a maximum stepdown. |

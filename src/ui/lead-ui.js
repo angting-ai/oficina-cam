@@ -190,7 +190,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
   const state=context();
   if(!state.available&&!draft)return;
   const adaptive=state.operation==='adaptive2d',spatial=state.operation==='adaptive3d';
-  const option={enabled:true,reverse:!adaptive&&!spatial&&!state.finishing&&get('reverse').checked,match:get('match').checked};
+  const option={enabled:true,reverse:!state.directed&&!adaptive&&!spatial&&!state.finishing&&get('reverse').checked,match:get('match').checked};
   if(state.finishing&&state.operation!=='zContour')option.followSurface=get('follow-surface').checked;
   if(state.allowPreclear&&get('precleared').checked)option.precleared=true;
   if(state.finishing&&get('optimize-transfers').checked)option.optimizeTransfers=true;
@@ -277,7 +277,7 @@ export function initLeadUI({context,origin,toWork,fromWork,paths,geometryKey,pre
   if(!available||!get('enabled').checked||positionsHidden)picking=null;
   get('spatial').hidden=!spatial;
   get('spatial-area').hidden=!spatial||!!cavityCount;
-  get('direction').hidden=pointOnly||adaptive;
+  get('direction').hidden=pointOnly||adaptive||!!state.directed;
   get('finish-parallel').hidden=operation!=='parallel';
   get('finish-z').hidden=operation!=='zContour';
   get('finish-scallop').hidden=operation!=='scallop';

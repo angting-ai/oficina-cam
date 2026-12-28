@@ -1,5 +1,8 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "O sentido do spindle mudou. Recalcule o Contorno 2D.":"İş mili yönü değişti. 2B Kontur işlemini yeniden hesaplayın.",
+ "Confira a direção de corte do Contorno 2D.":"2B Kontur kesme yönünü kontrol edin.",
+ "Original (G1)":"Özgün (G1)",
  "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
   "DXF/SVG için kaba işleme tabana pay eklemeden çizim derinliğini izler. Tabana finiş uygulanmaz.",
  "Passe de acabamento":

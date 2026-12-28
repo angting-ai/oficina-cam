@@ -17,6 +17,20 @@ assert.deepEqual(opened.draft.parameters.profileTabPoints,[[5,0]]);
 assert.equal(opened.operations[1].parameters.profileTabs,false);
 assert.equal(opened.operations[1].parameters.profilePassMode,'single');
 assert.equal(opened.operations[0].parameters.silhouetteSide,undefined,'legacy projects retain their unspecified side for the strategy default');
+// Direction and helix eligibility survive round trips without changing old projects.
+for(const choice of ['auto','climb','conventional']){
+ const p={...parameters,profileDirection:choice,profilePassMode:'continuous',profileRampStep:.5,profileRampFeed:720};
+ const encoded=serializeProject({...state,draft:{...state.draft,parameters:p},operations:[{...state.operations[0],parameters:p}]});
+ const saved=parseProject(encoded);
+ assert.equal(saved.operations[0].parameters.profileDirection,choice);
+ assert.equal(saved.draft.parameters.profileDirection,choice);
+ assert.equal(gcode(generate(model,saved.operations[0].parameters)),gcode(generate(model,p)));
+ const data=JSON.parse(encoded);
+ assert.equal(data.version,52);
+ data.version=data.contourBaseVersion;
+ delete data.contourBaseVersion;
+ assert.throws(()=>parseProject(JSON.stringify(data)));
+}
 // Saved operations and the in-progress editor have distinct ramp snapshots.
 {
  const settings={...parameters,profilePassMode:'continuous',profileRampStep:.25,profileRampFeed:875,profileFinishTurns:2,profileRampAngle:1.5};
