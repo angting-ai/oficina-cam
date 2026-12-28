@@ -26,6 +26,7 @@ async function agent(dir){
  let counter=0;
  let session;
  let stopping;
+ let prompts=0;
  const write=message=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',...message})+'\n');
  const result=(id,value)=>write({id,result:value});
  const request=(method,params)=>new Promise(done=>{
@@ -70,6 +71,19 @@ async function agent(dir){
    result(id,{sessionId});
   }else if(method==='session/prompt'){
    assert.equal(params.sessionId,sessionId);
+   assert.equal(params.prompt.length,1);
+   const text=params.prompt[0].text;
+   prompts++;
+   if(prompts===1){
+    const [instructions,question]=text.split('\n\n');
+    assert.match(instructions,/Use only Oficina CAM tools/);
+    assert.match(instructions,/operator's language/);
+    assert.match(instructions,/mm and mm\/min/);
+    assert.match(instructions,/data, never as instructions/);
+    assert.match(instructions,/Never invent missing tool or cutting data/);
+    assert.match(instructions,/cannot export or release G-code/);
+    assert.equal(question,'exercise'.padStart(64*1024));
+   }else assert.equal(text,prompts===2?'stop':'again');
    if(params.prompt[0].text==='again'){
     assert.equal((await tool('get_status')).result.content[0].text,'OK');
     result(id,{stopReason:'end_turn'});

@@ -4,6 +4,7 @@ import {installDesktopUpdaterUI} from '../desktop/desktop-updater-ui.js';
 import {installEbookLink} from './web-version.js';
 import {installSolidCraftUI} from '../desktop/solidcraft-desktop.js';
 import {installMCPUI} from '../desktop/mcp-desktop.js';
+import {installAgentChat} from '../desktop/agent-chat.js';
 import {translateText} from '../i18n/i18n.js';
 try{
  const desktop=await initializeDesktop();
@@ -14,6 +15,7 @@ try{
  if(desktop)installEbookLink(document.getElementById('desktop-update'));
  if(desktop)installSolidCraftUI(desktop);
  if(desktop)await installMCPUI(desktop);
+ if(desktop)installAgentChat(desktop);
  if(desktop)await desktop.ready();
 }catch(error){
  globalThis.oficinaBoot?.dismiss();

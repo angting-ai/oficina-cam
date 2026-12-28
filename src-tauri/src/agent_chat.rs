@@ -366,7 +366,8 @@ mod tests {
         }).unwrap();
         let chat = chats.get(&id).unwrap();
         chat.mode(Mode::Ask);
-        chat.prompt("exercise".into()).unwrap();
+        assert_eq!(chat.prompt("x".repeat(MAX_PROMPT + 1)), Err("invalidPrompt"));
+        chat.prompt(format!("{:>width$}", "exercise", width = MAX_PROMPT)).unwrap();
         assert_eq!(chat.prompt("duplicate".into()), Err("busy"));
         let mut answer = String::new();
         let mut last = 0;

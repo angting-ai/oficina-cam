@@ -104,6 +104,15 @@ Processes that deliberately leave a Unix process group fall outside this guarant
 and CAM activity, never raw diagnostics, permission details, or account metadata. Treat model text as untrusted.
 Filtering credential-shaped strings cannot prevent deliberate disclosure by a malicious local program.
 
+The [desktop panel](../../src/desktop/agent-chat.js) discovers assistants on first opening and starts one process
+per project tab on first send. The tab strip signals changes. Local `list_projects` and `get_project` reads supply
+the tab ID, safe name, revision and checked operation IDs. This context guides the assistant and does not grant
+access or restrict the server to a tab. Switching tabs stops a pending turn. Hiding the panel keeps the chat,
+while removing the tab or choosing a new conversation closes it. History and permission choices stay in memory.
+New chats start read-only and can request individual approvals. Cards describe the tool, since native events
+omit arguments. Rust adds fixed instructions only to the first prompt, outside the operator’s byte limit.
+Serve the repository root locally and open [the preview](../../tests/desktop/agent-chat-preview.html) for a fake bridge.
+
 ## Source paths and public URLs
 
 Use native relative imports between source files. The [shared asset catalog](../../scripts/build/sources.mjs) maps each runtime filename to its source. The development server and desktop build expose stable URLs such as `/app.js` and `/worker.js`. Their on-disk locations are `src/app/app.js` and `src/workers/worker.js`. OpenCV keeps its versioned vendor path. The desktop backend embeds the private MCP tool catalog directly from `src/desktop/mcp-tools.json`.

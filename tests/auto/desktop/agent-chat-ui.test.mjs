@@ -1,0 +1,343 @@
+// @ts-check
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {chatMessages} from '../../../src/desktop/agent-chat-messages.js';
+import {assistants,createChatSession} from '../../../src/desktop/agent-chat-session.js';
+import {formatReply,composeKey,installAgentChat} from '../../../src/desktop/agent-chat.js';
+
+function fixture(){
+ const calls=[];
+ let sequence=0;
+ let emit;
+ let time=1000;
+ const projects=['Base','Flange','Rotor'].map((name,i)=>({projectId:'tab-'+i,name,revision:3,active:i===0,path:'C:\\secret'}));
+ const bridge={
+  async agentList(){
+   calls.push('list');
+   return Object.keys(assistants).map(id=>({id,state:id==='claude'?'ready':'notFound',isolation:'unverified'}));
+  },
+  async onAgentChat(callback){
+   calls.push('listen');
+   emit=callback;
+   return ()=>calls.push('unsubscribe');
+  },
+  async agentOpen(agent){
+   calls.push(['open',agent]);
+   return 'id'+calls.length;
+  },
+  async agentSetMode(...args){calls.push(['mode',...args]);},
+  async agentSend(...args){calls.push(['send',...args]);},
+  async agentStop(id){calls.push(['stop',id]);},
+  async agentApprove(...args){
+   calls.push(['approve',...args]);
+   return true;
+  },
+  async agentClose(id){calls.push(['close',id]);},
+  getMCPHandlers:()=>({async call(name,args){
+   calls.push(name);
+   const project=projects.find(p=>p.projectId===args.projectId);
+   const operations=[{id:7,selected:true,path:'/private'},{id:8,selected:false}];
+   return {structuredContent:name==='list_projects'?{projects}:{...project,operations}};
+  }})
+ };
+ const session=createChatSession(bridge,()=>{},()=>time);
+ const active=()=>session.state.active;
+ const event=(type,params={})=>emit({chatId:active().id,sequence:++sequence,type,...params});
+ const send=text=>{
+  active().draft=text;
+  return session.send();
+ };
+ const tab=i=>{
+  projects.forEach((p,index)=>{p.active=i===index;});
+  return session.refresh();
+ };
+ return {bridge,session,active,calls,projects,event,send,tab,advance:ms=>{
+  time+=ms;
+  session.tick();
+ }};
+}
+
+test('lazy discovery, ready first, mode before prompt, fresh project selection, stop only one turn',async()=>{
+ const {session,active,projects,calls,event,send}=fixture();
+ assert.deepEqual(calls,[]);
+ await session.open();
+ assert.equal(session.state.agents.length,9);
+ assert.equal(active().agent,'claude');
+ assert.equal(active().mode,'read');
+ session.select('codex');
+ assert.equal(session.canSend(),false);
+ session.select('claude');
+ await session.mode('edits');
+ assert.equal(active().mode,'read');
+ await session.mode('ask');
+ assert.deepEqual(calls,['listen','list','list_projects','get_project']);
+ projects[0].revision++;
+ await send('Check');
+ const id=active().id;
+ const prompt=JSON.stringify({projectId:'tab-0',name:'Base',revision:4,selection:[7]})+'\n\nCheck';
+ assert.deepEqual(calls.slice(4),[['open','claude'],['mode',id,'ask'],'list_projects','get_project',['send',id,prompt]]);
+ event('text',{text:'Hi'});
+ await session.stop();
+ assert.deepEqual(calls.at(-1),['stop',id]);
+ assert.equal(session.canSend(),false);
+ event('turnEnd');
+ projects[0].name='C:\\private\\part';
+ await send('Again');
+ assert.equal(active().id,id);
+ assert.equal(calls.at(-1)[0],'send');
+ assert.doesNotMatch(calls.at(-1)[2],/private|secret/);
+ event('turnEnd');
+ session.reset();
+ assert.deepEqual(calls.at(-1),['close',id]);
+ assert.equal(active().mode,'read');
+ assert.deepEqual(active().entries,[]);
+});
+
+test('allow, deny, expired and revoked cards are bound to the chat, turn and mode',async()=>{
+ const {session,active,event,send,calls,advance}=fixture();
+ await session.open();
+ await session.mode('ask');
+ await send('Test');
+ const id=active().id;
+ function card(approvalId){
+  event('approval',{approvalId,expiresAt:3000,tool:'remove_operation'});
+  return active().entries.at(-1);
+ }
+ const yes=card('yes');
+ assert.equal(yes.seconds,2);
+ await Promise.all([session.answer(yes,true),session.answer(yes,true)]);
+ assert.equal(yes.status,'allowed');
+ const no=card('no');
+ await session.answer(no,false);
+ assert.equal(no.status,'denied');
+ const stale=card('old');
+ await session.mode('read');
+ await session.answer(stale,true);
+ assert.equal(stale.status,'expired');
+ await session.mode('ask');
+ const expired=card('timeout');
+ advance(2000);
+ await session.answer(expired,true);
+ assert.equal(expired.status,'expired');
+ event('approval',{approvalId:'unknown',expiresAt:5000,tool:'run_command'});
+ assert.equal(active().approvals.size,0);
+ event('approval',{approvalId:'pending',expiresAt:5000,tool:'update_setup'});
+ event('turnEnd');
+ await session.answer(active().entries.at(-1),true);
+ assert.deepEqual(calls.filter(c=>c[0]==='approve'),[['approve',id,'yes',true],['approve',id,'no',false]]);
+});
+
+test('rejects stale events, preserves partial replies on failure and can restart',async()=>{
+ const {session,active,event,send,bridge}=fixture();
+ await session.open();
+ await send('Question');
+ const chatId=active().id;
+ event('text',{text:'One'});
+ event('text',{sequence:1,text:'duplicate'});
+ event('text',{text:' two'});
+ event('error',{code:'agentExited'});
+ assert.equal(active().entries.at(-1).text,'One two');
+ assert.equal(active().error,'agentExited');
+ assert.equal(session.canSend(),false);
+ session.reset();
+ await send('Next');
+ event('error',{chatId,code:'closed'});
+ event('text',{chatId,text:'old'});
+ assert.equal(active().entries.length,1);
+ assert.equal(active().failed,false);
+ event('turnEnd');
+ session.reset();
+ bridge.agentOpen=async()=>{throw Error('C:\\secret');};
+ await send('Retry');
+ assert.equal(active().error,'unavailable');
+ assert.equal(active().draft,'Retry');
+ bridge.agentOpen=async()=>'new';
+ await send('Retry');
+ assert.equal(active().id,'new');
+});
+
+test('tab memory, no silent eviction at two chats, close removed tabs and stop background turns',async()=>{
+ const {session,active,send,event,calls,tab,projects}=fixture();
+ await session.open();
+ await send('A');
+ const first=active();
+ await tab(1);
+ assert.deepEqual(calls.at(-1),['stop',first.id]);
+ event('turnEnd',{chatId:first.id});
+ await send('B');
+ event('turnEnd');
+ const second=active().id;
+ await tab(2);
+ assert.match(session.state.limit,/Base.*Flange/);
+ assert.equal(session.canSend(),false);
+ await tab(0);
+ assert.equal(active(),first);
+ assert.equal(active().entries[0].text,'A');
+ projects.splice(1,1);
+ await session.refresh();
+ assert.deepEqual(calls.at(-1),['close',second]);
+ await tab(1);
+ assert.equal(session.canSend(),true);
+});
+
+test('discard a late launch and never send after reset or stop during setup',async()=>{
+ for(const action of ['reset','stop']){
+  const {session,bridge,calls,send}=fixture();
+  await session.open();
+  const opening=Promise.withResolvers();
+  const started=Promise.withResolvers();
+  bridge.agentOpen=()=>{
+   started.resolve();
+   return opening.promise;
+  };
+  const pending=send('stale');
+  await started.promise;
+  await session[action]();
+  opening.resolve('late');
+  await pending;
+  assert.ok(!calls.some(call=>call[0]==='send'));
+  if(action==='reset')assert.deepEqual(calls.at(-1),['close','late']);
+ }
+});
+
+test('failed mode change cannot fall through to send and a missing helper disables retry',async()=>{
+ const {bridge,session,calls,active,send}=fixture();
+ await session.open();
+ await session.mode('ask');
+ bridge.agentSetMode=async()=>{throw Error('closed');};
+ await send('Question');
+ assert.equal(active().failed,true);
+ assert.equal(active().draft,'Question');
+ assert.equal(calls.at(-1)[0],'close');
+ session.reset();
+ bridge.agentOpen=async()=>{throw Error('adapterMissing');};
+ await send('Try again');
+ assert.equal(session.state.agents.find(report=>report.id==='claude').state,'adapterMissing');
+ assert.equal(session.canSend(),false);
+ assert.ok(!calls.some(call=>call[0]==='send'));
+});
+
+test('a project switch during launch cannot send a draft to another project',async()=>{
+ const {bridge,session,calls,send,tab,active}=fixture();
+ await session.open();
+ const original=active();
+ bridge.agentOpen=async()=>{
+  await tab(1);
+  return 'not-sent';
+ };
+ await send('Private question');
+ assert.equal(original.draft,'Private question');
+ assert.equal(active().draft,'');
+ assert.ok(!calls.some(c=>c[0]==='send'));
+});
+
+test('each host failure is translated, never displayed as raw diagnostics',async()=>{
+ const codes=new Set();
+ for(const path of ['agent_chat.rs','agent_chat/agents.rs','agent_chat/protocol.rs','mcp/panel.rs']){
+  const file=new URL('../../../src-tauri/src/'+path,import.meta.url);
+  const source=readFileSync(file,'utf8').split('#[cfg(test)]')[0];
+  for(const match of source.matchAll(/(?:Err\(|ok_or\(|map_err\(\|_\| |\{ )"([a-z]+[A-Za-z]*)"/g)){
+   if(match[1]!=='disconnected'&&!['verified','unverified'].includes(match[1]))codes.add(match[1]);
+  }
+ }
+ assert.ok(codes.has('loginRequired')&&codes.has('invalidPrompt')&&codes.has('outputLimit'));
+ const {session,event,send,active}=fixture();
+ await session.open();
+ for(const code of codes){
+  await send('Question');
+  event('error',{code});
+  assert.equal(active().error,code);
+  for(const labels of Object.values(chatMessages))assert.ok(labels[code]&&labels[code]!==code);
+  session.reset();
+ }
+});
+
+test('all native tools have plain descriptions and every language has all messages',()=>{
+ const source=readFileSync(new URL('../../../src-tauri/src/mcp/panel.rs',import.meta.url),'utf8');
+ const body=source.split('fn changes(')[1].split('\n}')[0];
+ const tools=[...body.matchAll(/"([^"]+)"/g)].map(match=>match[1]).sort();
+ assert.ok(tools.includes('commit_draft'));
+ assert.deepEqual(Object.keys(chatMessages).sort(),'pt en es de fr it pl tr ru'.split(' ').sort());
+ for(const labels of Object.values(chatMessages)){
+  assert.deepEqual(Object.keys(labels).sort(),Object.keys(chatMessages.en).sort());
+  assert.deepEqual(Object.keys(labels.tools).sort(),tools);
+  for(const text of [...Object.values(labels.tools),...Object.values(labels).filter(v=>typeof v==='string')]){
+   assert.ok(text.trim());
+   assert.doesNotMatch(text,/\b(?:MCP|ACP)\b|\w_\w/);
+  }
+ }
+});
+
+test('Enter sends once, without taking Shift+Enter or IME input',()=>{
+ let count=0;
+ const press=extra=>composeKey({key:'Enter',preventDefault(){},...extra},()=>count++);
+ press({shiftKey:true});
+ press({isComposing:true});
+ press({keyCode:229});
+ press({repeat:true});
+ assert.equal(count,0);
+ press({});
+ assert.equal(count,1);
+});
+
+function fakeDocument(){
+ const elements=[];
+ const doc={
+  createElement(tag){
+   const node={
+    tag,ownerDocument:doc,children:[],textContent:'',dataset:{},value:'',
+    set innerHTML(value){assert.fail('HTML sink');},
+    setAttribute(key,value){this[key]=value;},
+    append(...items){this.children.push(...items);},
+    after(item){this.next=item;},
+    replaceChildren(...items){this.children=items;},
+    focus(){doc.activeElement=this;},
+    remove(){}
+   };
+   elements.push(node);
+   return node;
+  },
+  querySelector:()=>doc.main,
+  getElementById:id=>id==='desktop-update'?doc.anchor:null,
+  elements
+ };
+ doc.head=doc.createElement('head');
+ doc.main=doc.createElement('main');
+ doc.anchor=doc.createElement('button');
+ return doc;
+}
+
+test('untrusted reply formatting creates only inert text and formatting nodes',()=>{
+ const doc=fakeDocument();
+ const target=doc.createElement('div');
+ const start=doc.elements.length;
+ formatReply(target,'**Hi**\n- <img src=x onerror=alert(1)>\n- [click](javascript:alert(2))\n~~~\n'+'`code`');
+ const nodes=doc.elements.slice(start);
+ assert.ok(nodes.every(n=>['strong','p','span','ul','li','code'].includes(n.tag)));
+ assert.ok(nodes.some(n=>n.tag==='strong'&&n.textContent==='Hi'));
+ assert.ok(nodes.some(n=>n.tag==='code'&&n.textContent==='code'));
+ assert.ok(nodes.some(n=>n.textContent.includes('<img')));
+});
+
+test('mount is inert, close restores focus and reopening preserves the live conversation',async()=>{
+ const doc=fakeDocument();
+ const {bridge,calls}=fixture();
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ assert.deepEqual(calls,[]);
+ await view.show();
+ const input=doc.elements.find(n=>n.tag==='textarea');
+ assert.equal(doc.activeElement,input);
+ input.value='Hello';
+ input.oninput();
+ const send=doc.elements.find(n=>n.className==='chat-send');
+ await send.onclick();
+ assert.equal(send.textContent,'Stop');
+ view.hide();
+ assert.equal(doc.activeElement,doc.anchor.next);
+ await view.show();
+ assert.equal(send.textContent,'Stop');
+ assert.equal(calls.filter(c=>c==='list').length,1);
+ assert.ok(!calls.some(c=>c[0]==='close'));
+ view.destroy();
+});

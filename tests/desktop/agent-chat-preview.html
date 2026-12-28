@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficina CAM · Chat preview</title>
+<link rel="stylesheet" href="../../src/ui/style.css">
+<link rel="stylesheet" href="../../src/ui/workspace.css">
+<style>
+ .cad-app>header{height:auto;flex-wrap:wrap;padding:6px}
+ .cad-app main{grid-template-columns:1fr}
+ #preview{padding:18px;max-width:600px;line-height:1.6}
+ #preview button,header select{width:auto;padding:6px;margin:0}
+</style>
+<body class="cad-app">
+<header>
+ <b>Oficina CAM</b>
+ <span id="desktop-update">Preview</span>
+ <select aria-label="Language" id="language"></select>
+</header>
+<main>
+ <div id="preview">
+  <p>Fake assistants only. Open the panel and send any message for a streamed reply.
+   Choose “Ask before each change” to see a 15-second approval. Try Stop or let the request expire.</p>
+  <p>Send <b>error</b> for a lost connection or <b>unsafe</b> to see how markup is displayed.
+   Choose New conversation to change assistants. Select Claude Code for a missing helper.</p>
+  <div id="project-tabs"></div>
+ </div>
+</main>
+<script type="module">
+// @ts-check
+import {installAgentChat} from '../../src/desktop/agent-chat.js';
+import {chatMessages} from '../../src/desktop/agent-chat-messages.js';
+import {assistants} from '../../src/desktop/agent-chat-session.js';
+
+const language=document.querySelector('#language');
+for(const key of Object.keys(chatMessages))language.append(new Option(key,key));
+language.value='en';
+const tabs=document.querySelector('#project-tabs');
+const projects=['Base','Flange','Rotor'].map((name,i)=>({name,revision:3,projectId:'P'+i,active:i===0}));
+for(const project of projects){
+ const button=document.createElement('button');
+ button.textContent=project.name;
+ button.onclick=()=>{
+  for(const other of projects)other.active=other===project;
+  button.setAttribute('aria-selected','true');
+ };
+ tabs.append(button);
+}
+let serial=0;
+let emit;
+const chats=new Map();
+function update(chat,type,extra={}){
+ emit({chatId:chat.id,sequence:++chat.sequence,type,...extra});
+}
+function finish(chat){
+ clearInterval(chat.timer);
+ clearTimeout(chat.deadline);
+ update(chat,'turnEnd');
+}
+const desktop={
+ getMCPHandlers:()=>({async call(name){
+  const project=projects.find(p=>p.active);
+  const summary={...project,operations:[{id:4,selected:true},{id:7,selected:true}]};
+  return {structuredContent:name==='list_projects'?{projects}:summary};
+ }}),
+ async onAgentChat(fn){
+  emit=fn;
+  return ()=>{};
+ },
+ async agentList(){
+  await new Promise(resolve=>setTimeout(resolve,350));
+  return Object.keys(assistants).map((id,i)=>({
+   id,state:['ready','adapterMissing','updateRequired','ready'][i]??'notFound',isolation:i?'unverified':'verified'
+  }));
+ },
+ async agentOpen(){
+  const id=String(++serial);
+  chats.set(id,{id,sequence:0,mode:'read'});
+  return id;
+ },
+ async agentSetMode(id,mode){
+  const chat=chats.get(id);
+  chat.mode=mode;
+  if(chat.deadline)finish(chat);
+ },
+ async agentApprove(id,approvalId,allow){
+  const chat=chats.get(id);
+  update(chat,'tool',{tool:'add_operation',state:allow?'done':'denied'});
+  setTimeout(()=>finish(chat),100);
+  return true;
+ },
+ async agentStop(id){
+  finish(chats.get(id));
+ },
+ async agentClose(id){
+  finish(chats.get(id));
+  chats.delete(id);
+ },
+ async agentSend(id,text){
+  const chat=chats.get(id);
+  update(chat,'tool',{tool:'get_project',state:'done'});
+  const chunks=['**Project review**\n','- Check the stock.\n','- Review the selected operations.\n','Use `mm` for lengths.'];
+  if(text.endsWith('unsafe'))chunks.push('\n<img src=x onerror=alert(1)> [link](https://example.org)');
+  chat.timer=setInterval(()=>{
+   if(chunks.length)return update(chat,'text',{text:chunks.shift()});
+   clearInterval(chat.timer);
+   if(text.endsWith('error'))return update(chat,'error',{code:'agentExited'});
+   if(chat.mode==='read')return finish(chat);
+   update(chat,'approval',{tool:'add_operation',approvalId:String(chat.sequence),expiresAt:Date.now()+15000});
+   chat.deadline=setTimeout(()=>finish(chat),15100);
+  },450);
+ }
+};
+installAgentChat(desktop,{
+ language:()=>language.value,
+ subscribe:fn=>{
+  language.onchange=fn;
+  return ()=>{};
+ }
+});
+</script>
+</body>
+</html>

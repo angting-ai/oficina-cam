@@ -13,6 +13,10 @@ const out=process.argv[2];if(!out)throw Error('Passe o diretório de saída');fs
 const compact=process.argv.includes('--minify')?minify:source=>source;
 // The MCP settings panel is loaded by desktop-bootstrap only.
 const desktopOnly=new Set([
+ 'agent-chat.js',
+ 'agent-chat-session.js',
+ 'agent-chat-messages.js',
+ 'agent-chat.css',
  'mcp-desktop.js',
  'mcp-clients.js',
 ]);

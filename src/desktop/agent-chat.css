@@ -1,0 +1,109 @@
+.cad-app #agent-chat-toggle{
+ flex:none;
+ margin:0;
+ border:1px solid #7291a8;
+ border-radius:4px;
+ padding:5px 8px;
+ background:#304455;
+ color:#d3edff;
+ font:12px "Segoe UI",sans-serif;
+ white-space:nowrap;
+}
+#agent-chat-toggle:is(:hover,[aria-expanded=true]){background:#405e76;border-color:#a5d5f2}
+.cad-app main:has(>#agent-chat:not([hidden])){
+ --chat-width:clamp(336px,27vw,440px);
+ width:calc(100% - var(--chat-width));
+ overflow:visible;
+}
+#agent-chat{
+ position:absolute;
+ left:100%;
+ top:0;
+ bottom:0;
+ width:var(--chat-width);
+ display:grid;
+ grid-template-rows:auto minmax(100px,1fr) auto;
+ grid-template-columns:minmax(0,1fr);
+ overflow:auto;
+ overflow-wrap:anywhere;
+ overscroll-behavior:contain;
+ background:#29333f;
+ color:#e1ebf4;
+ border-left:1px solid #526174;
+ font:13px/1.45 "Segoe UI",sans-serif;
+ color-scheme:dark;
+}
+#agent-chat[hidden],#agent-chat [hidden],#agent-chat :is(.chat-detail,.chat-install,.chat-status):empty{display:none}
+#agent-chat :is(.chat-top,.chat-bottom){display:grid;gap:8px;padding:12px;grid-template-columns:minmax(0,1fr)}
+#agent-chat .chat-row{display:flex;gap:6px;align-items:center;min-width:0}
+#agent-chat .chat-row :is(select,textarea){flex:1 1 0;width:0}
+#agent-chat :is(button,select,textarea){
+ font:inherit;
+ color:inherit;
+ background:#202b37;
+ border:1px solid #607589;
+ border-radius:5px;
+ min-height:32px;
+ min-width:0;
+ max-width:100%;
+ margin:0;
+ padding:6px 8px;
+}
+#agent-chat textarea{resize:vertical;max-height:25vh}
+#agent-chat textarea::placeholder{color:var(--muted)}
+#agent-chat button{background:#394c60;width:auto;cursor:pointer}
+#agent-chat .chat-top button{font-size:12px}
+#agent-chat .chat-top button:last-child{font-size:19px;line-height:1}
+#agent-chat :is(.chat-send,.chat-allow){background:#99d6f7;color:#132637;font-weight:600}
+#agent-chat button:enabled:hover{border-color:#b9e4ff;filter:brightness(1.14)}
+#agent-chat :disabled{opacity:.64;cursor:default}
+#agent-chat :focus-visible,#agent-chat-toggle:focus-visible{outline:2px solid #9bd3ff;outline-offset:1px}
+#agent-chat :is(.chat-detail,.chat-tool,.chat-stopped,.chat-status){
+ font-size:12px;
+ color:var(--muted);
+ white-space:pre-line;
+}
+#agent-chat .chat-status[data-error=true]{color:#ffbfaf}
+#agent-chat .chat-install{user-select:all;padding:6px;background:#1b2530}
+#agent-chat .chat-install{overflow:auto}
+#agent-chat .chat-bottom>.chat-detail{max-height:12vh;overflow:auto}
+#agent-chat .chat-history{
+ background:#202934;
+ border-block:1px solid var(--line);
+ padding:14px;
+ overflow:auto;
+ overscroll-behavior:contain;
+}
+#agent-chat .chat-history:focus-visible{outline-offset:-2px}
+#agent-chat .chat-history>div+div{margin-top:12px}
+#agent-chat .chat-user{margin-left:8%;background:#30465a;border-radius:8px;padding:10px}
+#agent-chat .chat-user .chat-detail{margin-top:8px;color:#bfcedd}
+#agent-chat .chat-author{display:block;font-size:12px;color:#a6dbfc;margin-bottom:4px}
+#agent-chat .chat-body{white-space:pre-wrap;user-select:text}
+#agent-chat :is(p,ul,ol,pre){margin:4px 0;color:inherit;font:inherit}
+#agent-chat :is(ul,ol){padding-left:20px}
+#agent-chat code{font:12px/1.5 Consolas,monospace;white-space:pre-wrap;background:#17212b}
+#agent-chat .chat-approval{
+ display:grid;
+ gap:8px;
+ background:#343f4b;
+ padding:12px;
+ border:1px solid #dfbc81;
+ border-radius:6px;
+}
+#agent-chat .chat-approval .chat-detail{font-variant-numeric:tabular-nums;color:#ffe2a8}
+#agent-chat .chat-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:950px){
+ .cad-app main:has(>#agent-chat:not([hidden])){width:100%}
+ #agent-chat{position:fixed;inset:0;width:100%;z-index:120;border:0}
+}
+@media(min-width:951px) and (max-width:1220px){
+ .cad-app main.inspector-open:has(>#agent-chat:not([hidden])){width:100%}
+ main.inspector-open #agent-chat{position:fixed;inset:0;width:100%;z-index:120}
+}
+@media(max-width:420px){
+ #agent-chat :is(.chat-top,.chat-bottom){padding:8px}
+ #agent-chat .chat-top .chat-row{flex-wrap:wrap}
+ #agent-chat .chat-top select{flex-basis:100%;width:100%}
+ #agent-chat .chat-top button:last-child{margin-left:auto}
+}

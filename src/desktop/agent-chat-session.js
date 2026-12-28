@@ -1,0 +1,342 @@
+// @ts-check
+import {chatMessages} from './agent-chat-messages.js';
+
+export const assistants={
+ codex:'Codex',claude:'Claude Code',antigravity:'Antigravity',opencode:'OpenCode',vibe:'Mistral Vibe',
+ grok:'Grok',copilot:'GitHub Copilot',qwen:'Qwen Code',goose:'Goose'
+};
+
+const failures=new Set([
+ 'invalidPrompt','closed','busy','unavailable','timeout','notFound','adapterMissing','updateRequired','launchFailed',
+ 'isolationFailed','incompatible','loginRequired','agentExited','protocolError','agentFailed','queueFull','outputLimit'
+]);
+
+function diagnostic(error){
+ const code=error instanceof Error?error.message:error;
+ return failures.has(code)?code:'unavailable';
+}
+
+// Only approved project labels and scalar identifiers enter a prompt. Never serialize a whole summary.
+const identifier=value=>typeof value==='string'&&/^[\w.-]{1,128}$/.test(value);
+function contextOf(project,summary){
+ const {projectId,name,revision}=project;
+ if(!identifier(projectId)||!Number.isSafeInteger(revision)||revision<0)throw Error();
+ const label=typeof name==='string'&&!/[\\/\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(name)?name.slice(0,255):'';
+ const context={projectId,name:label,revision};
+ if(summary?.projectId===projectId&&summary.active&&summary.revision===revision&&Array.isArray(summary.operations)){
+  const selection=summary.operations.filter(op=>op.selected===true).map(op=>op.id);
+  if(selection.every(id=>Number.isSafeInteger(id)||identifier(id)))return {...context,selection};
+ }
+ return context;
+}
+
+/**
+ * @typedef {ReturnType<typeof import('./desktop.js').createDesktopBridge>} Bridge
+ * @typedef {Awaited<ReturnType<Bridge['agentList']>>} Reports
+ * @typedef {{projectId:string,name:string,revision:number,selection?:(string|number)[]}} Project
+ * @typedef {{kind:'approval',tool:string,id:string,expiresAt:number,seconds:number,pending?:boolean,status?:string}} Approval
+ * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
+ * {kind:'user',project:Project,text:string}|{kind:'reply',text:string}} Entry
+ * @typedef {{project:Project,agent:keyof typeof assistants,mode:'read'|'ask',id:string,sequence:number,
+ * turn:null|{sent:boolean,cancelled:boolean},changing:boolean,failed:boolean,error:string,draft:string,
+ * entries:Entry[],approvals:Map<string,Approval>}} Chat
+ * @typedef {Pick<Bridge,'agentList'|'agentOpen'|'agentClose'|'agentSend'|'agentStop'|'agentSetMode'|
+ * 'agentApprove'|'onAgentChat'>&{getMCPHandlers:()=>{call:Function}|null}} ChatBridge
+ * @returns {Chat}
+ */
+function conversation(project,agent){
+ return {
+  project,agent,mode:'read',id:'',sequence:0,turn:null,changing:false,failed:false,error:'',draft:'',
+  entries:[],approvals:new Map()
+ };
+}
+
+/**
+ * @param {ChatBridge} desktop
+ * @param {(streaming?:boolean)=>void} changed
+ * @param {()=>number} now
+ */
+export function createChatSession(desktop,changed,now=Date.now){
+ /** @type {Map<string,Chat>} */
+ const tabs=new Map();
+ const closing=new Set();
+ /** @type {{agents:Reports,active:Chat|null,checking:boolean,error:string,limit:string}} */
+ const state={agents:[],active:null,checking:false,error:'',limit:''};
+ let unsubscribe;
+ let generation=0;
+ let disposed=false;
+ let opening=false;
+ function publish(){
+  state.limit='';
+  const live=[...tabs.values()].filter(chat=>chat.id||chat.turn);
+  if(live.length>=2&&state.active&&!live.includes(state.active)){
+   state.limit=live.map(chat=>chat.project.name).join(' · ');
+  }
+  if(!disposed)changed();
+ }
+ function revoke(chat){
+  for(const item of chat.approvals.values())item.status='expired';
+  chat.approvals.clear();
+ }
+ function finish(chat){
+  revoke(chat);
+  if(chat.turn?.cancelled)chat.entries.push({kind:'stopped'});
+  chat.turn=null;
+  publish();
+ }
+ function release(chat){
+  const id=chat.id;
+  chat.id='';
+  if(!id)return;
+  const task=desktop.agentClose(id).catch(error=>{
+   if(disposed)return;
+   state.error=diagnostic(error);
+   publish();
+  }).finally(()=>closing.delete(task));
+  closing.add(task);
+ }
+ function fail(chat,error){
+  chat.error=diagnostic(error);
+  chat.failed=true;
+  release(chat);
+  finish(chat);
+ }
+ function reset(){
+  const chat=state.active;
+  if(!chat)return;
+  revoke(chat);
+  release(chat);
+  const next=conversation(chat.project,chat.agent);
+  tabs.set(chat.project.projectId,next);
+  state.active=next;
+  publish();
+ }
+ async function stop(chat=state.active){
+  const turn=chat?.turn;
+  if(!chat||!turn||turn.cancelled)return;
+  turn.cancelled=true;
+  revoke(chat);
+  publish();
+  // During launch or a permission change there is no native turn to cancel yet.
+  if(!turn.sent)return;
+  try{
+   await desktop.agentStop(chat.id);
+  }catch(error){
+   if(chat.turn===turn)fail(chat,error);
+  }
+ }
+ async function refresh(){
+  const ticket=++generation;
+  try{
+   const call=desktop.getMCPHandlers()?.call;
+   if(!call)throw Error();
+   const list=await call('list_projects',{});
+   const projects=list.structuredContent?.projects;
+   if(list.isError||!Array.isArray(projects))throw Error();
+   const project=projects.find(p=>p.active);
+   let context;
+   if(project){
+    const {projectId,revision}=project;
+    const result=await call('get_project',{projectId,expectedRevision:revision});
+    context=contextOf(project,result.isError?null:result.structuredContent);
+   }
+   if(disposed||ticket!==generation)return false;
+   for(const [id,chat] of tabs){
+    const current=projects.find(p=>p.projectId===id);
+    if(!current){
+     revoke(chat);
+     release(chat);
+     tabs.delete(id);
+    }else if(!current.active){
+     chat.project=contextOf(current,null);
+     void stop(chat);
+    }
+   }
+   if(context){
+    const chat=tabs.get(context.projectId)??conversation(context,state.agents[0]?.id);
+    chat.project=context;
+    tabs.set(context.projectId,chat);
+    state.active=chat;
+   }else state.active=null;
+   publish();
+   return !!context;
+  }catch{
+   if(ticket===generation&&!disposed){
+    void stop();
+    state.active=null;
+    publish();
+   }
+   return false;
+  }
+ }
+ function setReports(agents){
+  state.agents=agents.filter(a=>Object.hasOwn(assistants,a.id))
+   .sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready'));
+ }
+ async function open(){
+  if(state.checking||disposed)return;
+  if(state.agents.length&&([...tabs.values()].some(c=>c.id||c.turn)||opening))return refresh();
+  state.checking=true;
+  state.error='';
+  publish();
+  try{
+   if(!unsubscribe)unsubscribe=await desktop.onAgentChat(receive);
+   if(disposed)return unsubscribe?.();
+   const agents=await desktop.agentList();
+   if(disposed)return;
+   setReports(agents);
+   for(const chat of tabs.values())chat.agent??=state.agents[0]?.id;
+   await refresh();
+  }catch(error){
+   state.agents=[];
+   state.error=diagnostic(error);
+  }finally{
+   state.checking=false;
+   publish();
+  }
+ }
+ function select(id){
+  const chat=state.active;
+  if(!chat||chat.turn||chat.id||chat.failed||!state.agents.some(a=>a.id===id))return;
+  chat.agent=id;
+  chat.error='';
+  publish();
+ }
+ async function mode(value){
+  const chat=state.active;
+  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask'].includes(value))return;
+  if(chat.turn&&!chat.turn.sent)return;
+  revoke(chat);
+  chat.mode=value;
+  if(!chat.id)return publish();
+  chat.changing=true;
+  publish();
+  try{
+   await desktop.agentSetMode(chat.id,value);
+  }catch(error){
+   fail(chat,error);
+  }finally{
+   chat.changing=false;
+   publish();
+  }
+ }
+ function canSend(){
+  const chat=state.active;
+  return !!chat&&!state.checking&&!state.limit&&!chat.failed&&!chat.turn&&!chat.changing&&
+   state.agents.some(a=>a.id===chat.agent&&a.state==='ready');
+ }
+ async function send(){
+  const chat=state.active;
+  if(!chat||!canSend()||!chat.draft.trim())return;
+  const text=chat.draft;
+  const turn={sent:false,cancelled:false};
+  chat.turn=turn;
+  chat.error='';
+  const current=()=>!disposed&&chat.turn===turn&&tabs.get(chat.project.projectId)===chat;
+  const active=()=>current()&&!turn.cancelled&&state.active===chat;
+  publish();
+  try{
+   if(!chat.id){
+    if(opening)throw Error('busy');
+    opening=true;
+    try{
+     await Promise.all(closing);
+     if(!active())return finish(chat);
+     chat.id=await desktop.agentOpen(chat.agent);
+     if(!current())return release(chat);
+     if(chat.mode==='ask')await desktop.agentSetMode(chat.id,'ask');
+    }finally{
+     opening=false;
+    }
+   }
+   if(!active()||!await refresh()||!active()){
+    if(current())finish(chat);
+    return;
+   }
+   const project=chat.project;
+   const prompt=JSON.stringify(project)+'\n\n'+text;
+   if(new TextEncoder().encode(prompt).length>65536)throw Error('invalidPrompt');
+   chat.entries.push({kind:'user',text,project});
+   chat.draft='';
+   turn.sent=true;
+   publish();
+   await desktop.agentSend(chat.id,prompt);
+  }catch(error){
+   if(!current())return;
+   const code=diagnostic(error);
+   if(['adapterMissing','notFound','updateRequired'].includes(code)&&!chat.id){
+    setReports(state.agents.map(a=>a.id===chat.agent?{...a,state:code,isolation:'unverified'}:a));
+    finish(chat);
+   }else if(!chat.id||turn.sent&&code==='busy'||code==='invalidPrompt'){
+    chat.draft=text;
+    chat.error=code;
+    finish(chat);
+   }else fail(chat,error);
+  }
+ }
+ function tick(){
+  let pending=false;
+  for(const chat of tabs.values()){
+   for(const [id,item] of chat.approvals){
+    pending=true;
+    item.seconds=Math.max(0,Math.ceil((item.expiresAt-now())/1000));
+    if(!item.seconds){
+     chat.approvals.delete(id);
+     item.status='expired';
+    }
+   }
+  }
+  if(pending)publish();
+ }
+ async function answer(item,allow){
+  const chat=state.active;
+  if(!chat||chat.mode!=='ask'||chat.approvals.get(item.id)!==item||item.pending)return;
+  if(item.expiresAt<=now())return tick();
+  item.pending=true;
+  publish();
+  try{
+   const accepted=await desktop.agentApprove(chat.id,item.id,allow);
+   if(chat.approvals.get(item.id)!==item)return;
+   chat.approvals.delete(item.id);
+   item.status=accepted?(allow?'allowed':'denied'):'expired';
+   publish();
+  }catch(error){
+   if(chat.approvals.get(item.id)===item)fail(chat,error);
+  }
+ }
+ function receive(event){
+  const chat=[...tabs.values()].find(c=>c.id&&c.id===event.chatId);
+  if(!chat||!Number.isSafeInteger(event.sequence)||event.sequence<=chat.sequence)return;
+  chat.sequence=event.sequence;
+  if(event.type==='error')return fail(chat,event.code);
+  if(!chat.turn?.sent)return;
+  if(event.type==='turnEnd')return finish(chat);
+  if(chat.turn.cancelled)return;
+  const last=chat.entries.at(-1);
+  if(event.type==='text'){
+   if(last?.kind==='reply')last.text+=event.text;
+   else chat.entries.push({kind:'reply',text:event.text});
+   return changed(true);
+  }else if(Object.hasOwn(chatMessages.en.tools,event.tool)){
+   const tool=event.tool;
+   if(event.type==='tool'&&['running','done','denied','error'].includes(event.state)){
+    if(last?.kind==='tool'&&last.tool===tool&&last.status==='running')last.status=event.state;
+    else chat.entries.push({kind:'tool',tool,status:event.state});
+   }else if(event.type==='approval'&&chat.mode==='ask'&&chat===state.active&&Number.isSafeInteger(event.expiresAt)){
+    /** @type {Approval} */
+    const item={kind:'approval',tool,id:event.approvalId,expiresAt:event.expiresAt,seconds:0};
+    chat.approvals.set(item.id,item);
+    chat.entries.push(item);
+    return tick();
+   }
+  }
+  publish();
+ }
+ function destroy(){
+  disposed=true;
+  unsubscribe?.();
+  for(const chat of tabs.values())release(chat);
+  tabs.clear();
+ }
+ return {state,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
+}
