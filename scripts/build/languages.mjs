@@ -13,7 +13,7 @@ export function separateLanguages(){
  const scripts={},urls={};
  for(const language of INTERFACE_LANGUAGES.filter(language=>!EMBEDDED.includes(language))){
   const rows=Object.fromEntries(Object.entries(I18N_CATALOG).map(([source,row])=>[source,row[language]]));
-  const name='language-'+language+'.js',source='oficinaLanguages.rows.'+language+'='+JSON.stringify(rows)+';\n';
+  const name='language-'+language+'.js',source='oficinaLanguages.rows['+JSON.stringify(language)+']='+JSON.stringify(rows)+';\n';
   scripts[name]=source;
   // The name stays the same, so a page opened before a release still finds it.
   urls[language]=name+'?v='+createHash('sha256').update(source).digest('hex').slice(0,12);

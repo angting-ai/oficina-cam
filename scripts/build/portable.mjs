@@ -128,7 +128,7 @@ const flatten=name=>runtimeSource(name).replace(/^(?:import|export \{)[^\n]*\n/g
 const languages=process.argv.includes('--separate-languages')?separateLanguages():null;
 if(languages)for(const [name,source] of Object.entries(languages.scripts))fs.writeFileSync(path.join(out,name),source);
 const languageCatalog=languages?'const I18N_CATALOG='+JSON.stringify(languages.catalog)+';'
- :['i18n-ui.js','i18n-extra.js','i18n-help.js','i18n-gaps.js','i18n-europe.js','i18n-ru.js','i18n-tr.js','i18n-pl.js','dovetail.js','holes-ui.js','holes-errors.js','chamfer-i18n.js','screw-seat-i18n.js',
+ :['i18n-ui.js','i18n-extra.js','i18n-help.js','i18n-gaps.js','i18n-europe.js','i18n-ru.js','i18n-tr.js','i18n-pl.js','i18n-zh-tw.js','dovetail.js','holes-ui.js','holes-errors.js','chamfer-i18n.js','screw-seat-i18n.js',
   'drilling-cycles-i18n.js','tapping-i18n.js','pocket-order.js','leads-i18n.js','masso.js','estlcam-i18n.js','i18n-catalog.js'].map(flatten).join('\n');
 const languageLoader=languages?'<script id="language-loader">'+languages.loader.replaceAll('</script','<\\/script')+'</script>':'';
 const i18nModules=languageCatalog+'\n'+scopedModule('language-files.js')+'\n'+['i18n.js','ui-preferences.js','language-ui.js'].map(flatten).join('\n');

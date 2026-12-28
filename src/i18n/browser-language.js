@@ -1,7 +1,9 @@
 // @ts-check
 // Languages of the interface, in the order used by every translation table.
-export const INTERFACE_LANGUAGES=Object.freeze(['pt','en','es','de','it','fr','ru','tr','pl']);
+export const INTERFACE_LANGUAGES=Object.freeze(['pt','en','es','de','it','fr','ru','tr','pl','zh-TW']);
 export const DEFAULT_LANGUAGE='en';
+// Traditional Chinese tags: zh-TW, zh-HK, zh-MO and any zh-Hant. Plain zh and zh-CN stay unmatched.
+const traditionalChinese=tag=>/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(String(tag??'').toLowerCase());
 
 /**
  * A saved choice always wins. Without one, follow the first language of the
@@ -15,7 +17,7 @@ export function preferredLanguage(saved,environment=globalThis){
  const navigator=environment?.window?.navigator??(environment?.document?environment.navigator:undefined);
  const requested=navigator?.languages?.length?navigator.languages:[navigator?.language];
  for(const tag of requested){
-  const language=String(tag??'').toLowerCase().split('-')[0];
+  const language=traditionalChinese(tag)?'zh-TW':String(tag??'').toLowerCase().split('-')[0];
   if(INTERFACE_LANGUAGES.includes(language))return language;
  }
  return DEFAULT_LANGUAGE;

@@ -29,7 +29,7 @@
  // Same order as browser-language.js: the saved choice, then the browser.
  function preferred(value){
   const requested=navigator.languages?.length?navigator.languages:[navigator.language];
-  return [value,...requested.map(tag=>String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
+  return [value,...requested.map(tag=>/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(String(tag??'').toLowerCase())?'zh-TW':String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
  }
  function language(value){
   const lang=preferred(value);
