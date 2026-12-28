@@ -475,6 +475,7 @@ export function assertProgramMotion(program){
  for(const {result} of program.operations){
   assertFlatDrillMotion(result);
   assertVerticalProfileMotion(result);
+  if(result?.wallFinishStamp!==undefined||result?.p?.adaptive2dFinish||result?.adaptive2d?.finish)assertDovetailMotion(result);
  }
  assertPilotSequence(program);
  assertThreeAxisExport(program);

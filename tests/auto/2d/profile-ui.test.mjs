@@ -5,6 +5,7 @@ import {pointOnFixturePlane} from '../../../src/safety/fixtures-view.js';
 import {CAM_HELP} from '../../../src/ui/help-content.js';
 import {INTERFACE_LANGUAGES,translateText} from '../../../src/i18n/i18n.js';
 import vm from 'node:vm';
+import {readAdaptivePasses} from '../../../src/ui/adaptive-finish-ui.js';
 import {syncAppFunction as appFunction,appSource as source,appParameterIds,strategyBinding,controlBinding} from '../../helpers/app-source.mjs';
 import {profileSilhouetteLoops,selectedCADProfiles,cadProfileParameters} from '../../../src/cam/2d/profile-2d.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
@@ -26,6 +27,7 @@ const strategies=['parallel','rough','face','contours2d','adaptive2d','adaptive3
 const model={size:[40,30,6],triangles:[[0,0,0,40,0,0,40,30,0],[0,0,0,40,30,0,0,30,0],[0,0,-6,40,30,-6,40,0,-6],[0,0,-6,0,30,-6,40,30,-6]]};
 const base={operation:'profile2d',libraryToolId:'tool-flat',profilePassMode:'multiple',profileWidth:2,profileRampAngle:3,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'manual',profileTabSpacing:32,profileTabCount:4,tool:'flat',diameter:4,flute:15,flutes:2,reach:40,feed:1750,plunge:300,rpm:15000,step:1,depth:2,top:0,allowance:0,areaMode:'silhouette'};
 const c={$,model,showPocketSelection,pointOnFixturePlane,projectSource:null,cadProfileSelections:[],cadFaceLoops:[],operation:'profile2d',profileTabPoints:[],pickingProfileTabs:false,profileSilhouetteCache:new WeakMap(),selectedFaces:new Set(),cavitySelections:[],pickingArea:false,pickingZero:false,cavityWorker:null,worker:null,projectIOBusy:false,editingId:null,editingDirty:false,draftPending:false,draftNeedsAreaReview:false,selectedOperationId:null,projectDefaultParameters:base,
+ readAdaptivePasses,
  ids:appParameterIds(),profileSilhouetteLoops,selectedCADProfiles,cadProfileParameters,selectedCavities,structuredClone,Math,Number,Array,Object,Map,Set,WeakMap,
  document:{createElement:element,querySelectorAll:()=>strategies,querySelector:selector=>strategies.find(button=>selector.includes('"'+button.dataset.op+'"')),addEventListener(type,handler){listeners.set(type,handler);}},
  faceProjection:([x,y,z])=>[x*10,y*10,z],pitch:Math.PI/2,yaw:0,roll:0,workAxisAngle:()=>0,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {readAdaptivePasses,syncAdaptiveFinishUI} from '../../../src/ui/adaptive-finish-ui.js';
 import {parseProject,serializeProject} from '../../../src/projects/project.js';
 import {translateText} from '../../../src/i18n/i18n.js';
 import {operationNames} from '../../../src/postprocessors/program.js';
@@ -30,7 +31,7 @@ function $(id){
  return fields.get(id);
 }
 const buttons=['adaptive2d','contours2d','parallel'].map(op=>Object.assign($(op),{dataset:{op}}));
-const editor=vm.createContext({$,operationNames,structuredClone,projectDefaultParameters:{},selectedFaces:new Set(),
+const editor=vm.createContext({$,assembly:null,rotary:null,readAdaptivePasses,syncAdaptiveFinishUI,operationNames,structuredClone,projectDefaultParameters:{},selectedFaces:new Set(),
  document:{querySelector:s=>buttons.find(b=>s.includes('"'+b.dataset.op+'"')),querySelectorAll:()=>buttons},
  operation:'contours2d',editingId:null,model:{},projectSource:null,projectIOBusy:false,cavityWorker:null,worker:null,recalculationRun:null,
  ids:['areaMode','step','diameter','depth','feed','tool','allowance','adaptive2dRampAngle','silhouetteSide'],
@@ -62,6 +63,22 @@ assert.equal(editor.result,null);assert.equal(editor.editingId,6);
 assert.equal($('operation-name').value,'Minha operação');
 const first=editor.readParameters();
 assert.equal(first.operation,'adaptive2d');assert.equal(first.adaptive2dMotion,'hybrid');
+assert.equal(first.adaptive2dFinish,undefined);
+assert.equal($('adaptive2dReserve').value,'');
+assert.equal($('adaptive2d-finish-details').hidden,true);
+$('adaptive2dFinish').checked=true;
+editor.updateMeshUI();
+assert.equal($('adaptive2dReserve').required,true);
+assert.equal(editor.readParameters().adaptive2dReserve,undefined);
+$('adaptive2dReserve').value='0.12';
+editor.updateMeshUI();
+assert.equal($('adaptive2d-reserve-preview').textContent,'0.12 mm');
+assert.equal($('adaptive2d-wall-preview').textContent,'0.17 mm');
+assert.equal(editor.readParameters().adaptive2dReserve,.12);
+$('adaptive2dFinish').checked=false;
+editor.updateMeshUI();
+assert.equal(editor.readParameters().adaptive2dReserve,undefined);
+assert.equal($('adaptive2dReserve').required,false);
 assert.equal(first.adaptive2dHelixDiameter,undefined);assert.equal(first.adaptive2dRampAngle,4);
 assert.equal(first.contourMultiLayer,undefined);assert.equal(first.step,1);
 assert.equal($('step').max,'2');assert.equal($('adaptive2dHelixDiameter').max,'3.2');

@@ -1,5 +1,61 @@
 // Authored interface translations. Internal identifiers and user data are never translated.
 export const I18N_UI = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":{
+  "en":"For DXF/SVG, roughing follows the drawing depth without adding floor stock. There is no floor finishing pass.",
+  "es":"En DXF/SVG, el desbaste sigue la profundidad del dibujo sin añadir sobrematerial al fondo. No hay acabado del fondo."
+ },
+ "Passe de acabamento":{
+  "en":"Finishing pass",
+  "es":"Pasada de acabado"
+ },
+ "Reserva para acabamento · mm":{
+  "en":"Finishing stock · mm",
+  "es":"Reserva para acabado · mm"
+ },
+ "Reserva nas paredes e ilhas":{
+  "en":"Stock reserved on walls and islands",
+  "es":"Reserva en paredes e islas"
+ },
+ "Sobremetal final da parede":{
+  "en":"Final wall stock to leave",
+  "es":"Sobrematerial final de la pared"
+ },
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":{
+  "en":"Roughing takes the floor to its final Z with the specified allowance. There is no floor finishing pass.",
+  "es":"El desbaste deja el fondo en la Z final con el sobrematerial indicado. El fondo no recibe una pasada de acabado."
+ },
+ "Área residual estimada por camada":{
+  "en":"Estimated residual area per layer",
+  "es":"Área residual estimada por capa"
+ },
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":{
+  "en":"Enter a reserve of at least 0.001 in the indicated unit, up to the radial engagement.",
+  "es":"Indique una reserva mínima de 0,001 en la unidad del campo sin superar la carga radial."
+ },
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":{
+  "en":"Finishing requires a flat XYZ pocket, a flat end mill and hybrid or exact mode. Check the selection and links.",
+  "es":"El acabado requiere una cavidad plana XYZ, una fresa plana y el modo híbrido o exacto. Revise la selección y los enlaces."
+ },
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":{
+  "en":"The reserve blocks the cutter or leaves material outside tolerance. Check the reserve and tool.",
+  "es":"La reserva impide el paso o deja material fuera de tolerancia. Revise la reserva y la herramienta."
+ },
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":{
+  "en":"Could not verify engagement or clearance during finishing. Check the reserve and geometry.",
+  "es":"No se pudo verificar la carga o la holgura en el acabado. Revise la reserva y la geometría."
+ },
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":{
+  "en":"Check depth, flute length and tool reach for wall finishing.",
+  "es":"Revise la profundidad, la longitud de corte y el alcance para el acabado de las paredes."
+ },
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":{
+  "en":"The finishing path changed. Recalculate before exporting.",
+  "es":"La trayectoria de acabado cambió. Vuelva a calcular antes de exportar."
+ },
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":{
+  "en":"Enter tool reach, shank and holder dimensions to check clearance near fixtures during finishing.",
+  "es":"Indique el alcance, el mango y el portaherramientas para verificar el acabado junto a las fijaciones."
+ },
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
   "en":"Enter reach, shank and holder dimensions to check helix clearance near fixtures.",
   "es":"Indique el alcance, el mango y el portaherramientas para comprobar la hélice cerca de las sujeciones."

@@ -10,6 +10,7 @@ import {validateThreadSelection} from '../cam/2d/thread-standards.js';
 import {projectUnitSettings} from '../ui/units.js';
 import {shareConfigurationModel,configurationCADSources} from './configuration-model.js';
 import {compressProjectText,decompressProjectText,projectTextFits,projectTextChecksum,PROJECT_COMPRESSION_CODEC} from './project-compression.js';
+import {validateWallFinish} from '../cam/adaptive/adaptive-wall-finish.js';
 import {validateAdaptive3DMotion,validatePlanarStrategy} from '../cam/adaptive/adaptive-3d-motion.js';
 import {validatePocketGroups} from '../geometry/vector-pockets.js';
 import {vcarveRegions} from '../cam/2d/vector-vcarve.js';
@@ -86,6 +87,10 @@ const projectVectorPocketVersion=49;
 // Wrap the complete prior format. Older readers must not discard a review
 // flag and recalculate a stale geometric datum as ordinary manual XY.
 const projectOriginVersion=50;
+// A reader unaware of the wall reserve would silently rough up to the wall.
+const projectWallVersion=51;
+const usesWallFinish=doc=>projectInputs(doc.draft)?.adaptive2dFinish===true||
+ Array.isArray(doc.operations)&&doc.operations.some(item=>projectInputs(item)?.adaptive2dFinish===true);
 const hasLeadVersion=version=>[projectVectorPocketVersion,projectLeadVersion,projectMultiLeadVersion,projectAdaptiveLeadVersion,projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(version);
 const projectInputs=item=>item?.parameters??item?.result?.p;
 const usesLeads=item=>projectInputs(item)?.leads?.enabled===true;
@@ -625,6 +630,11 @@ function projectParameters(input,triangleCount,budget,{setup=false,draft=false}=
   if(input.adaptiveEngagement)out.adaptiveEngagement=true;
  }
  validatePlanarStrategy(input);
+ validateWallFinish(input,draft);
+ if(input.adaptive2dFinish){
+  out.adaptive2dFinish=true;
+  if(input.adaptive2dReserve!==undefined)out.adaptive2dReserve=input.adaptive2dReserve;
+ }
  if(input.adaptive2dStrategy!==undefined){
   out.adaptive2dStrategy=input.adaptive2dStrategy;
   out.adaptive2dMotion=input.adaptive2dMotion??'hybrid';
@@ -1094,6 +1104,11 @@ function projectCheckMachining(entries){
  return used;
 }
 function projectConfigurationVersionValid(state){
+ if(state.version===projectWallVersion){
+  const base=state.wallBaseVersion;
+  if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectWallVersion)return false;
+  state={...state,version:base};
+ }
  if(state.version!==projectOriginVersion)return state.version<projectConfigurationsVersion||hasLeadVersion(state.version);
  const base=state.originBaseVersion;
  if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectConfigurationsVersion&&!hasLeadVersion(base))return false;
@@ -1480,6 +1495,10 @@ function projectFileData(input,encodeMesh=projectEncodeModel){
   protection.originBaseVersion=protection.version??fileVersion.version;
   protection.version=projectOriginVersion;
  }
+ if(usesWallFinish(state)){
+  protection.wallBaseVersion=protection.version??fileVersion.version;
+  protection.version=projectWallVersion;
+ }
  return {format:PROJECT_FORMAT,...fileVersion,...protection,...metadata,model:encoded,...(drawing?{drawing}:{})};
 }
 // Legacy readers must reject assisted files instead of silently opening
@@ -1528,6 +1547,14 @@ export function parseProject(raw,{lazyConfigurations=false,externalTransfer=fals
  return {...projectReadData(data),...units};
 }
 function projectReadData(data,drawingModel){
+ const walls=data.version===projectWallVersion;
+ if(walls!==usesWallFinish(data)||walls!==Object.hasOwn(data,'wallBaseVersion')||
+    walls&&(!Number.isInteger(data.wallBaseVersion)||data.wallBaseVersion<PROJECT_VERSION||data.wallBaseVersion>=projectWallVersion))
+  throw Error('Formato ou versão de projeto não reconhecido.');
+ if(walls){
+  data.version=data.wallBaseVersion;
+  delete data.wallBaseVersion;
+ }
  const hasOrigin=data.version===projectOriginVersion;
  if(hasOrigin!==Object.hasOwn(data.setup??{},'originGeometry')||hasOrigin!==Object.hasOwn(data,'originBaseVersion'))
   throw Error(originReviewMessage);

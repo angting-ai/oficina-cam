@@ -1,3 +1,4 @@
+import {planWallFinish} from './adaptive-wall-finish.js';
 import {adaptiveSlotDomain,planAdaptiveSlotTurns} from './adaptive-slot-turns.js';
 import {planarCoverageGrid} from './adaptive-2d.js';
 import {checkAdaptiveCenter,planPickedHelix,verifyAdaptiveRamps} from './adaptive-helix-picks.js';
@@ -18,12 +19,13 @@ const incomplete=c=>c.remainingBeyondTolerance>0&&(c.remainingArea>c.reachableAr
 
 // A rectangular opening is convex. Only extend its proven ends, bounding
 // the cutter centre even in air. The stock index still uses the real blank.
-function openDomain({model,p,region,bottom:z,hasFixtures,linkTiming},clearance){
+function openDomain({model,p,region,bottom:z,hasFixtures,linkTiming,wallAllowance},clearance){
  if(p.leads||region.islands.length||p.areaMode==='cavity'&&!Number.isFinite(region.floorZ)||
     !['faces','cad-pocket','cavity'].includes(p.areaMode))return null;
  const {outer,boundary}=region;
  const boundarySegments=boundary.boundarySegments??outer.map((a,i)=>[a,outer[(i+1)%outer.length]]);
- const slot=verifiedOpenEnds({model,p,boundary:{...boundary,boundarySegments},floor:region.floorZ,z,hasFixtures,machine:linkTiming.machine});
+ const stockParams=wallAllowance===undefined?p:{...p,allowance:wallAllowance};
+ const slot=verifiedOpenEnds({model,p:stockParams,boundary:{...boundary,boundarySegments},floor:region.floorZ,z,hasFixtures,machine:linkTiming.machine});
  if(!slot)return null;
  const distance=slotRoom(slot,slot.pad,clearance);
  return {slot,bounds:slotBounds(slot,slot.pad,clearance),boundary:{
@@ -113,6 +115,15 @@ function customAdaptiveShape(p){
 
 export function planPlanarRoughing(options){
  const {p}=options,clearance=p.diameter/2+p.allowance+.004;
+ if(p.adaptive2dFinish){
+  // A rejected preference may fall back to the existing automatic opening.
+  // Prove that corridor separately, but still plan with the original binding
+  // and require an actual stock-edge approach before using an open wall.
+  const automatic=p.leads&&!customAdaptiveShape(p)&&(options.region.helixPick===null||options.region.helixPick?.preferred);
+  const proof=automatic?{...options,p:{...p,leads:undefined}}:options;
+  return planWallFinish(options,openDomain(proof,clearance),rough=>
+   planPlanarRoughing({...options,p:rough,wallAllowance:p.allowance}),[noEntry,noCoverage]);
+ }
  // A point in one pocket must not disable an automatic stock-edge entry in
  // another. Explicit dimensions still require the original approach/exit proof.
  if(options.region.helixPick===null){

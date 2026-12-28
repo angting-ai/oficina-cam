@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {readAdaptivePasses} from '../../../src/ui/adaptive-finish-ui.js';
 import {appFunction,appParameterIds,strategyBinding} from '../../helpers/app-source.mjs';
 import {isSpecialMill} from '../../../src/tools/cutter.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
@@ -15,6 +16,7 @@ const defaults={operation:'parallel',parallelAngle:0,direction:'x',tool:'ball',d
 function harness(extraStrategies=[]){
  const nodes=new Map(),strategies=['parallel','face','rough','adaptive3d','contours2d','profile2d',...extraStrategies].map(op=>({...element(),dataset:{op}}));
  const c={operation:'parallel',editingId:null,editingDirty:false,draftPending:false,projectDefaultParameters:defaults,selectedFaces:new Set(),cavitySelections:[],profileTabPoints:[],projectIOBusy:false,worker:null,cavityWorker:null,recalculationRun:null,rotationPending:false,
+  readAdaptivePasses,roughing2dDraft:{},
   ids:appParameterIds(),structuredClone,Set,isSpecialMill,selectedCavities,validateLibraryTool,
   $(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},
   document:{querySelectorAll(){return strategies;},querySelector(selector){return strategies.find(b=>selector.includes('"'+b.dataset.op+'"'));}},

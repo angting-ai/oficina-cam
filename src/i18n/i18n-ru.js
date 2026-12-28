@@ -1,5 +1,33 @@
 // Russian UI strings, keyed by the same authored phrases as the other catalogs.
 export const I18N_RU = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "Для DXF/SVG черновая обработка идёт на глубину чертежа без добавления припуска на дно. Чистовой проход по дну не выполняется.",
+ "Passe de acabamento":
+  "Чистовой проход",
+ "Reserva para acabamento · mm":
+  "Запас на чистовую обработку · мм",
+ "Reserva nas paredes e ilhas":
+  "Запас на стенках и островках",
+ "Sobremetal final da parede":
+  "Конечный припуск на стенку",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Черновая обработка выводит дно на конечную отметку Z с заданным припуском. Чистовой проход по дну не выполняется.",
+ "Área residual estimada por camada":
+  "Расчётная площадь остатка на слой",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Введите запас не менее 0,001 в единицах поля, не превышая радиальное врезание.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Для чистовой обработки нужны плоский карман XYZ, плоская концевая фреза и гибридный или точный режим. Проверьте выбор и переходы.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Запас мешает проходу или оставляет материал за пределами допуска. Проверьте запас и инструмент.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Не удалось проверить нагрузку или зазор при чистовой обработке. Проверьте запас и геометрию.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Проверьте глубину, длину режущей части и вылет инструмента для чистовой обработки стенок.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Чистовая траектория изменилась. Пересчитайте перед экспортом.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Укажите вылет, размеры хвостовика и оправки для проверки чистовой обработки рядом с креплениями.",
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
   "Чтобы проверить спираль у креплений, укажите вылет, хвостовик и державку.",
  "Hélice obrigatória com centro automático":

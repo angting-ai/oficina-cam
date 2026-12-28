@@ -1,5 +1,33 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "Dla DXF/SVG obróbka zgrubna zachowuje głębokość rysunku bez dodawania naddatku na dnie. Dno nie jest wykańczane.",
+ "Passe de acabamento":
+  "Przejście wykańczające",
+ "Reserva para acabamento · mm":
+  "Zapas na wykończenie · mm",
+ "Reserva nas paredes e ilhas":
+  "Zapas na ścianach i wyspach",
+ "Sobremetal final da parede":
+  "Końcowy naddatek na ścianie",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Obróbka zgrubna doprowadza dno do końcowej pozycji Z z podanym naddatkiem. Dno nie jest wykańczane.",
+ "Área residual estimada por camada":
+  "Szacowane pole resztek na warstwę",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Podaj zapas co najmniej 0,001 w jednostce pola, nie większy niż zaangażowanie promieniowe.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Wykańczanie wymaga płaskiej kieszeni XYZ, frezu płaskiego i trybu hybrydowego lub dokładnego. Sprawdź wybór i połączenia.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Zapas blokuje przejście lub pozostawia materiał poza tolerancją. Sprawdź zapas i narzędzie.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Nie udało się potwierdzić obciążenia lub prześwitu podczas wykańczania. Sprawdź zapas i geometrię.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Sprawdź głębokość, długość ostrza i zasięg narzędzia do wykańczania ścian.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Ścieżka wykańczająca uległa zmianie. Przelicz przed eksportem.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Podaj zasięg, wymiary chwytu i oprawki, aby sprawdzić wykańczanie przy mocowaniach.",
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
   "Aby sprawdzić helisę przy mocowaniach, podaj wysięg i wymiary chwytu oraz oprawki.",
  "Hélice obrigatória com centro automático":

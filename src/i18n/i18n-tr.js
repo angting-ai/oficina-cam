@@ -1,5 +1,33 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "DXF/SVG için kaba işleme tabana pay eklemeden çizim derinliğini izler. Tabana finiş uygulanmaz.",
+ "Passe de acabamento":
+  "Finiş pasosu",
+ "Reserva para acabamento · mm":
+  "Finiş için ayrılan pay · mm",
+ "Reserva nas paredes e ilhas":
+  "Duvar ve adalarda ayrılan pay",
+ "Sobremetal final da parede":
+  "Duvarda kalacak son pay",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Kaba işleme, belirtilen payı koruyarak tabanı son Z seviyesine getirir. Tabana finiş pasosu uygulanmaz.",
+ "Área residual estimada por camada":
+  "Katman başına tahminî artık alan",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Alanda gösterilen birimde en az 0,001 ve en fazla radyal kavrama değeri kadar pay girin.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Finiş için düz tabanlı XYZ cebi, düz parmak freze ve hibrit veya hassas mod gerekir. Seçimi ve bağlantıları kontrol edin.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Ayrılan pay geçişi engelliyor veya tolerans dışında malzeme bırakıyor. Payı ve takımı kontrol edin.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Finiş sırasında kavrama veya boşluk doğrulanamadı. Payı ve geometriyi kontrol edin.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Duvar finişi için derinliği, kesici boyunu ve takım erişimini kontrol edin.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Finiş yolu değişti. Dışa aktarmadan önce yeniden hesaplayın.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Bağlama elemanlarının yakınında finişi kontrol etmek için erişimi, sapı ve takım tutucuyu belirtin.",
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
   "Bağlama elemanları yakınında helisi denetlemek için erişim, sap ve takım tutucu ölçülerini girin.",
  "Hélice obrigatória com centro automático":
