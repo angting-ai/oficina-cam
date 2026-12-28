@@ -61,6 +61,17 @@ function harness(){
  const app=createMCPApplication(ports,{uuid:()=>`test-${++serial}`,now:()=>clock});
  return {app,states,state,current,calls,runs,tools,presets,machines,ports,target:()=>({projectId:active,expectedRevision:current().revision}),setBusy(value){busyReason=value;},pauseCreate(){createdPause=deferred();return createdPause;},advance(ms){clock+=ms;},call:(name,args={},context=writeContext)=>app.call(name,args,context)};
 }
+{
+ const h=harness(),client={...writeContext,owner:7,sessionExpiresAt:99999,signal:new AbortController().signal};
+ const query=(name,args={})=>h.call(name,args,client).then(success);
+ assert.equal((await query('get_capabilities')).liveWrite,true);
+ assert.equal((await query('get_capabilities',{contractVersion:2,scope:'prepare'})).permissions.liveWrite,false);
+ assert.ok((await query('get_libraries',{kind:'tools'})).tools.total);
+ assert.equal((await query('get_operation_schema',{operation:'parallel'})).operation,'parallel');
+ await query('create_project',{name:'Atlas'});
+ assert.equal(h.current().name,'Atlas');
+ error(await h.call('create_project',{name:'Denied'},readContext),'READ_ONLY');
+}
 function success(result){assert.notEqual(result.isError,true,JSON.stringify(result.structuredContent));return result.structuredContent;}
 function error(result,code){assert.equal(result.isError,true,JSON.stringify(result));assert.equal(result.structuredContent.error.code,code);return result.structuredContent.error;}
 async function add(h,operation='parallel',extra={}){return success(await h.call('add_operation',{...h.target(),operation,...extra}));}

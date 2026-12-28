@@ -45,6 +45,7 @@ const tool=(name,description,properties={},required=[],readOnly=true,destructive
 export const MCP_STL_MAX_BYTES=25*1024*1024;
 export const MCP_STL_MAX_BASE64=4*Math.ceil(MCP_STL_MAX_BYTES/3);
 export const MCP_TOOLS=[
+ tool('get_capabilities','Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts.'),
  tool('get_status','Read application readiness, active project and busy state. Start here.'),
  tool('list_projects','List independent open CAM project tabs and their revision numbers.'),
  tool('get_project','Read a project summary, optionally by setupId and expectedRevision. Defaults to the selected setup in the requested tab. No mesh or private filesystem paths.',readTarget,['projectId']),

@@ -4,7 +4,7 @@ import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
 import {inputFailure} from '../application/input-failure.js';
 import {applyCuttingParameters,resolveNativeOperation} from '../application/operation-resolution.js';
-import {inputTools,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
+import {inputTools,MCP_STRATEGIES,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
 import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
 import {localOutputReference,localOutputSelection} from '../application/local-output.js';
@@ -143,6 +143,13 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   const {bytes:_,...metadata}=item;return {...metadata,expiresAt:Math.min(item.createdAt+artifactLifetime,context.sessionExpiresAt??Infinity),nextOffset:0};
  }
  async function execute(name,args,context,ports){
+  if(name==='get_capabilities')return {
+   liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:MCP_STRATEGIES,
+   workflow:['create_project','import_stl','update_setup','get_libraries','get_operation_schema','add_operation',
+    'calculate_operations','get_job','show_simulation'],
+   target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
+   drafts:'Optional isolated v2 workflow. A draft cannot export NC or grant live access.'
+  };
   if(name==='get_status')return {ready:true,activeProjectId:ports.activeProjectId(),busy:ports.busy({simulation:true})||null,softwareOnly:true};
   if(name==='list_projects')return {projects:ports.projects().map(({projectId,revision,name,active,operations,pendingEdits})=>
    ({projectId,revision,name:projectLabel(name),active,operations,pendingEdits}))};
@@ -266,7 +273,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
     return output({projects:ports.projects().map(({projectId,revision,active,pendingEdits})=>
      ({projectId,setupId:state(projectId).setupId,revision,active,pendingEdits}))});
    }
-   if(inputs?.negotiated(context)&&name!=='get_status')
+   if(inputs?.negotiated(context)&&['export_project','read_artifact'].includes(name))
     return {...output({error:inputFailure({code:'POLICY_DENIED'})}),isError:true};
    if(name==='import_stl'&&typeof args?.dataBase64==='string')
     mcpAssert(args.dataBase64.length<=MCP_STL_MAX_BASE64,'MODEL_TOO_LARGE',transportError);
