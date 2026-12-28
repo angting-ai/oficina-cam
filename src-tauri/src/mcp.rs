@@ -20,15 +20,25 @@ use panel::Policy;
 
 pub(crate) type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
 
+#[derive(Clone, Copy, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Access { Read, Ask, Edit, Full }
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Configuration {
     pub(crate) enabled: bool,
     pub(crate) port: u16,
     allow_changes: bool,
+    #[serde(default)]
+    universal: bool,
+    #[serde(default)]
+    compact: bool,
+    #[serde(default)]
+    access: Option<Access>,
 }
 impl Default for Configuration {
-    fn default() -> Self { Self { enabled: false, port: DEFAULT_PORT, allow_changes: false } }
+    fn default() -> Self { Self { enabled: false, port: DEFAULT_PORT, allow_changes: false, universal: false, compact: false, access: None } }
 }
 
 #[derive(Clone, Serialize)]
@@ -57,6 +67,10 @@ pub struct Status {
     running: bool,
     port: u16,
     allow_changes: bool,
+    universal: bool,
+    compact: bool,
+    access: Option<Access>,
+    sessions: usize,
     url: String,
     token: String,
     error: Option<String>,
@@ -161,7 +175,10 @@ impl Core {
         let config = self.configuration.lock().unwrap().clone();
         let diagnostics = self.diagnostics.lock().unwrap().clone();
         Status { enabled: config.enabled, running: self.running.load(Ordering::SeqCst), port: config.port,
-            allow_changes: config.allow_changes, url: format!("http://127.0.0.1:{}/mcp", config.port),
+            allow_changes: config.allow_changes, universal: config.universal,
+            compact: config.compact, access: config.access,
+            sessions: self.clients.lock().unwrap().values().filter(|client| client.expires_at > now()).count(),
+            url: format!("http://127.0.0.1:{}/mcp", config.port),
             token: self.token.lock().unwrap().clone(), error: diagnostics.0, last_request: diagnostics.1 }
     }
     fn stop(&self) {
@@ -439,7 +456,7 @@ impl Drop for McpState { fn drop(&mut self) { self.stop_listener(); } }
 struct ConnectionGuard(Arc<Core>);
 impl Drop for ConnectionGuard { fn drop(&mut self) { self.0.connections.fetch_sub(1, Ordering::SeqCst); } }
 
-struct Request { method: String, body: Vec<u8>, client: Option<Client> }
+struct Request { local: bool, method: String, body: Vec<u8>, client: Option<Client> }
 struct Response { status: u16, body: Vec<u8>, extra: String, events: bool }
 impl Response {
     fn message(status: u16, message: &str) -> Self { Self::json(status, json!({"error":message})) }
@@ -457,9 +474,15 @@ fn check_headers(method: &str, path: &str, headers: &HashMap<String,String>, cor
     let allowed_host = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     if !headers.get("host").is_some_and(|host| allowed_host.contains(host)) { return Err(header_error(403, "Invalid Host.")); }
     if headers.get("origin").is_some_and(|origin| !allowed_host.iter().any(|host| origin == &format!("http://{host}"))) { return Err(header_error(403, "Invalid Origin.")); }
+    let local = !headers.contains_key("authorization") && matches!(core.policy, Policy::External)
+        && core.configuration.lock().unwrap().universal;
+    if local && headers.keys().any(|k| matches!(k.as_str(), "origin" | "referer" | "cookie" | "forwarded" | "via")
+        || k.starts_with("x-forwarded-") || (k.starts_with("sec-fetch-") && !(k == "sec-fetch-mode" && headers[k] == "cors"))) {
+        return Err(header_error(403, "Only direct native clients are allowed."));
+    }
     let token = core.token.lock().unwrap();
-    if token.is_empty() || !headers.get("authorization").and_then(|value| value.strip_prefix("Bearer "))
-        .is_some_and(|value| equal_secret(token.as_bytes(), value.as_bytes())) {
+    if !local && (token.is_empty() || !headers.get("authorization").and_then(|value| value.strip_prefix("Bearer "))
+        .is_some_and(|value| equal_secret(token.as_bytes(), value.as_bytes()))) {
         let mut response = header_error(401, "Bearer authentication required."); response.extra = "WWW-Authenticate: Bearer realm=\"Oficina CAM\"\r\n".into(); return Err(response);
     }
     if headers.get("mcp-protocol-version").is_some_and(|version| !PROTOCOLS.contains(&version.as_str())) { return Err(header_error(400, "Unsupported MCP protocol version.")); }
@@ -511,7 +534,7 @@ fn identity_response(
 fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64) -> Result<Request, Response> {
     let mut bytes = Vec::with_capacity(4096); let deadline = Instant::now() + Duration::from_secs(15);
     let mut can_prove_identity = true;
-    let (head_length, method, length, client) = loop {
+    let (head_length, method, length, client, local) = loop {
         let mut parsed_headers = [httparse::EMPTY_HEADER; 64];
         let mut parsed = httparse::Request::new(&mut parsed_headers);
         match parsed.parse(&bytes) {
@@ -541,7 +564,7 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
                     };
                     Some(*client)
                 } else { None };
-                break (head_length, method, length, client);
+                break (head_length, method, length, client, !headers.contains_key("authorization"));
             }
             Ok(httparse::Status::Partial) => {
                 if bytes.len() >= MAX_HEADER { return Err(header_error(431, "HTTP headers too large.")); }
@@ -562,7 +585,7 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
         if count == 0 { return Err(header_error(400, "Incomplete request body.")); }
         bytes.extend_from_slice(&part[..count]);
     }
-    Ok(Request { method, client, body: bytes.split_off(head_length) })
+    Ok(Request { local, method, client, body: bytes.split_off(head_length) })
 }
 fn rpc_error(id: Value, code: i32, message: &str) -> Response { Response::json(200, json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})) }
 pub(crate) fn invalid_request(input: &Value) -> bool {
@@ -578,6 +601,9 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
         return rpc_error(Value::Null, -32600, "Invalid Request");
     }
     let method = input["method"].as_str().unwrap();
+    if request.local && request.client.is_none() && method != "initialize" {
+        return Response::message(400, "Initialize first and send Mcp-Session-Id.");
+    }
     if !input.as_object().unwrap().contains_key("id") { return Response::empty(202); }
     let id = input["id"].clone(); let params = &input["params"];
     let mut session_header = String::new();
@@ -671,8 +697,12 @@ pub(crate) fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
 #[tauri::command]
 pub fn mcp_status(state: State<'_, McpState>) -> Status { state.core.status() }
 #[tauri::command]
-pub fn mcp_configure(app: tauri::AppHandle, state: State<'_, McpState>, enabled: bool, port: u16, allow_changes: bool) -> Result<Status,String> {
-    state.configure(Configuration { enabled, port, allow_changes }, app_dispatch(app))
+pub fn mcp_configure(app: tauri::AppHandle, state: State<'_, McpState>, enabled: bool, port: u16, allow_changes: bool,
+    universal: Option<bool>, compact: Option<bool>, access: Option<Access>) -> Result<Status,String> {
+    let universal = universal.unwrap_or(false);
+    let access = if universal && access.is_none() { Some(Access::Read) } else { access };
+    let allow_changes = allow_changes && access != Some(Access::Read);
+    state.configure(Configuration { enabled, port, allow_changes, universal, compact: compact.unwrap_or(false), access }, app_dispatch(app))
 }
 #[tauri::command]
 pub fn mcp_rotate_token(app: tauri::AppHandle, state: State<'_, McpState>) -> Result<Status,String> { state.rotate(app_dispatch(app)) }
@@ -708,7 +738,7 @@ impl McpState {
         let status = if rotate {
             self.rotate(dispatch)
         } else {
-            self.configure(Configuration { enabled, port, allow_changes: false }, dispatch)
+            self.configure(Configuration { enabled, port, allow_changes: false, ..Default::default() }, dispatch)
         }.unwrap();
         assert_eq!(status.running, enabled);
         assert_eq!(status.port, port);
@@ -752,6 +782,31 @@ mod tests {
     fn write_tool()->String { catalog().iter().find(|tool|tool["annotations"]["readOnlyHint"]!=true).unwrap()["name"].as_str().unwrap().to_owned() }
 
     #[test]
+    fn universal_is_explicit_and_rejects_browser_origins_and_bad_tokens() {
+        let (_root,state)=fixture();
+        let port=free_port();
+        let dispatch=echo_dispatch(state.core.clone());
+        let config: Configuration = serde_json::from_value(json!({"enabled":true,"port":port,"allowChanges":false})).unwrap();
+        let init = json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}});
+        let local = |body: &Value, extra:&str| request_text(port,"bad","POST",&body.to_string(),extra)
+            .replace("Authorization: Bearer bad\r\n","");
+        state.configure(config.clone(),dispatch.clone()).unwrap();
+        assert_eq!(exchange(port,local(&init,"")).0,401);
+        state.configure(Configuration { universal:true, ..config },dispatch).unwrap();
+        assert_eq!(exchange(port,local(&init,"Origin: https://example.com\r\n")).0,403);
+        assert_eq!(exchange(port,local(&init,"Sec-Fetch-Site: same-site\r\n")).0,403);
+        assert_eq!(rpc(port,"bad",init.clone()).0,401);
+        assert_eq!(exchange(port,local(&init,"")).1["result"]["protocolVersion"],"2025-06-18");
+        let list=json!({"jsonrpc":"2.0","id":2,"method":"tools/list"});
+        assert_eq!(exchange(port,local(&list,"")).0,400);
+        let key=state.core.clients.lock().unwrap().keys().next().unwrap().clone();
+        let header=format!("Mcp-Session-Id: {key}\r\n");
+        assert!(exchange(port,local(&list,&header)).1["result"]["tools"].is_array());
+        let change=json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":write_tool()}});
+        assert_eq!(exchange(port,local(&change,&header)).1["result"]["isError"],true);
+    }
+
+    #[test]
     fn identity_is_bound_to_the_challenge_port_and_running_server() {
         let (_root, state) = fixture();
         let port = free_port();
@@ -792,7 +847,7 @@ mod tests {
     fn authenticated_sessions_are_separate_bounded_and_generation_scoped() {
         let (_root, state) = fixture();
         let port = free_port();
-        let config = Configuration { enabled: true, port, allow_changes: true };
+        let config = Configuration { enabled: true, port, allow_changes: true, ..Default::default() };
         let core = state.core.clone();
         let dispatch: Dispatch = Arc::new(move |req| {
             let owner = req.owner.expect("missing authenticated session");
@@ -834,7 +889,7 @@ mod tests {
     fn settings_and_secret_are_local_and_restart_waits_for_ui() {
         let (root,state)=fixture();let before=state.core.status();
         assert!(!before.enabled);assert!(!before.running);assert!(!before.allow_changes);assert_eq!(before.port,DEFAULT_PORT);assert!(token_valid(&before.token));
-        let port=free_port();state.configure(Configuration{enabled:true,port,allow_changes:false},echo_dispatch(state.core.clone())).unwrap();
+        let port=free_port();state.configure(Configuration {enabled:true,port,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         let token=state.core.status().token;drop(state);
         let restored=McpState::new(root.path().to_owned());let status=restored.core.status();
         assert!(status.enabled);assert!(!status.running,"listener waits for the frontend broker to register");assert_eq!(status.token,token);assert_eq!(status.port,port);
@@ -844,7 +899,7 @@ mod tests {
     #[test]
     fn wire_initialization_catalog_calls_and_read_only_permissions() {
         let (_root,state)=fixture();let port=free_port();
-        let status=state.configure(Configuration{enabled:true,port,allow_changes:false},echo_dispatch(state.core.clone())).unwrap();assert!(status.running);let token=status.token;
+        let status=state.configure(Configuration {enabled:true,port,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();assert!(status.running);let token=status.token;
         let (code,value)=rpc(port,&token,json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"wire-test","version":"1"},"capabilities":{}}}));
         assert_eq!(code,200);assert_eq!(value["result"]["protocolVersion"],PROTOCOL);assert_eq!(value["result"]["capabilities"]["tools"]["listChanged"],false);assert!(!value.to_string().contains(&token));
         assert_eq!(rpc(port,&token,json!({"jsonrpc":"2.0","method":"notifications/initialized"})).0,202);
@@ -853,7 +908,7 @@ mod tests {
         assert_eq!(read["result"]["structuredContent"]["arguments"]["projectId"],"A");assert_eq!(read["result"]["structuredContent"]["allowChanges"],false);
         let (_,denied)=rpc(port,&token,json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":write_tool(),"arguments":{}}}));assert_eq!(denied["result"]["isError"],true);
         assert_eq!(state.core.status().last_request.unwrap().state,"denied");
-        state.configure(Configuration{enabled:true,port,allow_changes:true},echo_dispatch(state.core.clone())).unwrap();
+        state.configure(Configuration {enabled:true,port,allow_changes:true, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         let (_,allowed)=rpc(port,&token,json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":write_tool(),"arguments":{}}}));assert_eq!(allowed["result"]["structuredContent"]["allowChanges"],true);
         assert_eq!(exchange(port,request_text(port,&token,"GET","","")).0,405);
     }
@@ -899,7 +954,7 @@ mod tests {
             body["result"].clone()
         };
         for allow_changes in [false, true] {
-            let status = state.configure(Configuration { enabled:true, port, allow_changes }, dispatch.clone()).unwrap();
+            let status = state.configure(Configuration { enabled:true, port, allow_changes, ..Default::default() }, dispatch.clone()).unwrap();
             let token = &status.token;
             for args in [json!({"projectId":"A"}), json!({"projectId":"A","approved":true,"role":"operator"})] {
                 let denied = call(token, "export_gcode", args);
@@ -924,7 +979,7 @@ mod tests {
     }
     #[test]
     fn http_rejects_auth_origin_host_framing_and_oversized_body_before_dispatch() {
-        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration{enabled:true,port,allow_changes:true},Arc::new(|_|panic!("rejected request reached frontend"))).unwrap();
+        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration {enabled:true,port,allow_changes:true, ..Default::default() },Arc::new(|_|panic!("rejected request reached frontend"))).unwrap();
         let body=json!({"jsonrpc":"2.0","id":1,"method":"ping"}).to_string();let valid=request_text(port,&status.token,"POST",&body,"");
         for (request,expected) in [
             (valid.replace(&status.token,"wrong"),401),
@@ -944,7 +999,7 @@ mod tests {
     }
     #[test]
     fn malformed_rpc_and_unknown_tools_do_not_dispatch() {
-        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration{enabled:true,port,allow_changes:true},Arc::new(|_|panic!("invalid RPC dispatched"))).unwrap();
+        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration {enabled:true,port,allow_changes:true, ..Default::default() },Arc::new(|_|panic!("invalid RPC dispatched"))).unwrap();
         let (_,bad)=exchange(port,request_text(port,&status.token,"POST","{", ""));assert_eq!(bad["error"]["code"],-32700);
         for input in [json!([]),json!({"jsonrpc":"1.0","id":1,"method":"ping"}),json!({"jsonrpc":"2.0","id":{},"method":"ping"})] {assert_eq!(rpc(port,&status.token,input).1["error"]["code"],-32600);}
         assert_eq!(rpc(port,&status.token,json!({"jsonrpc":"2.0","id":1,"method":"execute"})).1["error"]["code"],-32601);
@@ -953,13 +1008,13 @@ mod tests {
     }
     #[test]
     fn rotation_revokes_old_credentials_and_unavailable_port_is_reported() {
-        let (_root,state)=fixture();let port=free_port();let initial=state.configure(Configuration{enabled:true,port,allow_changes:false},echo_dispatch(state.core.clone())).unwrap();
+        let (_root,state)=fixture();let port=free_port();let initial=state.configure(Configuration {enabled:true,port,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         let rotated=state.rotate(echo_dispatch(state.core.clone())).unwrap();assert!(rotated.running);assert_ne!(rotated.token,initial.token);
         assert_eq!(rpc(port,&initial.token,json!({"jsonrpc":"2.0","id":1,"method":"ping"})).0,401);
         assert_eq!(rpc(port,&rotated.token,json!({"jsonrpc":"2.0","id":1,"method":"ping"})).0,200);
-        let occupied=TcpListener::bind((Ipv4Addr::LOCALHOST,0)).unwrap();let unavailable=state.configure(Configuration{enabled:true,port:occupied.local_addr().unwrap().port(),allow_changes:false},echo_dispatch(state.core.clone())).unwrap();
+        let occupied=TcpListener::bind((Ipv4Addr::LOCALHOST,0)).unwrap();let unavailable=state.configure(Configuration {enabled:true,port:occupied.local_addr().unwrap().port(),allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         assert!(unavailable.enabled);assert!(!unavailable.running);assert!(unavailable.error.unwrap().contains("porta MCP"));
-        assert!(state.configure(Configuration{enabled:true,port:80,allow_changes:false},echo_dispatch(state.core.clone())).is_err());
+        assert!(state.configure(Configuration {enabled:true,port:80,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).is_err());
     }
     #[test]
     fn stopped_and_expired_requests_cannot_be_claimed_or_completed() {
@@ -982,7 +1037,7 @@ mod tests {
     }
     #[test]
     fn slow_connections_are_bounded_and_stale_requests_do_not_dispatch() {
-        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration{enabled:true,port,allow_changes:false},echo_dispatch(state.core.clone())).unwrap();
+        let (_root,state)=fixture();let port=free_port();let status=state.configure(Configuration {enabled:true,port,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         let sockets:Vec<_>=(0..MAX_CONNECTIONS).map(|_|TcpStream::connect((Ipv4Addr::LOCALHOST,port)).unwrap()).collect();
         let deadline=Instant::now()+Duration::from_secs(2);
         while state.core.connections.load(Ordering::SeqCst)<MAX_CONNECTIONS && Instant::now()<deadline {thread::sleep(Duration::from_millis(10));}
@@ -991,13 +1046,13 @@ mod tests {
         let mut extra=TcpStream::connect((Ipv4Addr::LOCALHOST,port)).unwrap();extra.set_read_timeout(Some(Duration::from_secs(2))).unwrap();let mut text=String::new();extra.read_to_string(&mut text).unwrap();assert!(text.starts_with("HTTP/1.1 503"));
         drop(sockets);let old_generation=state.core.generation.load(Ordering::SeqCst);state.core.stop();
         let no_dispatch:Dispatch=Arc::new(|_|panic!("stale call dispatched"));
-        let response=handle_request(Request{method:"POST".into(),client:None,body:json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":read_tool()}}).to_string().into_bytes()},&state.core,old_generation,&no_dispatch);
+        let response=handle_request(Request{local:false, method:"POST".into(),client:None,body:json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":read_tool()}}).to_string().into_bytes()},&state.core,old_generation,&no_dispatch);
         assert_eq!(response.status,503);assert!(token_valid(&status.token));
     }
     #[test]
     fn fragmented_http_headers_and_body_wait_for_remaining_bytes() {
         let (_root,state)=fixture();let port=free_port();
-        let status=state.configure(Configuration{enabled:true,port,allow_changes:false},echo_dispatch(state.core.clone())).unwrap();
+        let status=state.configure(Configuration {enabled:true,port,allow_changes:false, ..Default::default() },echo_dispatch(state.core.clone())).unwrap();
         let body=json!({"jsonrpc":"2.0","id":"fragmented","method":"tools/call","params":{"name":read_tool(),"arguments":{"projectId":"fragmented-project"}}}).to_string();
         let request=request_text(port,&status.token,"POST",&body,"");let header_end=request.find("\r\n\r\n").unwrap()+4;
         let mut stream=TcpStream::connect((Ipv4Addr::LOCALHOST,port)).unwrap();stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();

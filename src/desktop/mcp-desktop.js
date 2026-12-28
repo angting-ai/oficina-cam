@@ -122,6 +122,10 @@ const mcpMessages={
 };
 const clientText=()=>clientMessages[getLanguage()]??clientMessages.en;
 const text=key=>(mcpMessages[getLanguage()]??mcpMessages.en)[key]??clientText()[key];
+function serverOptions(value){
+ const {enabled,port,allowChanges,universal,compact,access}=value;
+ return {enabled,port,allowChanges,...(universal!==undefined?{universal,compact,access}:{})};
+}
 function mcpStatus(value){
  if(!value||typeof value.enabled!=='boolean'||typeof value.running!=='boolean'||typeof value.allowChanges!=='boolean'||!Number.isInteger(value.port)||value.port<1024||value.port>65535||value.url!==`http://127.0.0.1:${value.port}/mcp`||typeof value.token!=='string'||value.running&&!value.enabled)throw Error(text('invalid'));
  const unavailable=value.token===''&&typeof value.error==='string'&&value.error.length>0&&!value.running;
@@ -196,7 +200,7 @@ export function createMCPController({
  async function syncNative(){
   const value=mcpStatus(await status()),last=state.native;
   if(!destroyed){
-   if(last&&['token','enabled','running','port','allowChanges'].some(key=>last[key]!==value[key]))revoke();
+   if(last&&['token','enabled','running','port','allowChanges','universal','compact','access'].some(key=>last[key]!==value[key]))revoke();
    publish({native:value});
   }
   return value;
@@ -208,7 +212,7 @@ export function createMCPController({
    const saved=await syncNative();if(destroyed)return false;
    // A saved enabled preference is resumed only after the adapter and event
    // listener exist. The native service is constructed stopped on launch.
-   if(saved.enabled&&!saved.running)publish({native:mcpStatus(await configure({enabled:true,port:saved.port,allowChanges:saved.allowChanges}))});
+   if(saved.enabled&&!saved.running)publish({native:mcpStatus(await configure(serverOptions({...saved,enabled:true})))});
    return !destroyed;
   }catch(error){publish({error:message(error)});return false;}
   finally{publish({busy:false,mode:'ready'});}
@@ -227,13 +231,13 @@ export function createMCPController({
  }
  async function apply(options){
   if(!options||typeof options.enabled!=='boolean'||typeof options.allowChanges!=='boolean'||!Number.isInteger(options.port)||options.port<1024||options.port>65535){publish({error:text('invalidPort'),notice:null});return false;}
-  return change(()=>configure({enabled:options.enabled,port:options.port,allowChanges:options.allowChanges}));
+  return change(()=>configure(serverOptions(options)));
  }
  async function ensureServer(){
   const saved=state.native;
   if(!saved||state.busy||destroyed)return 'failed';
   if(saved.running)return 'running';
-  const options={enabled:true,port:saved.port,allowChanges:saved.allowChanges};
+  const options=serverOptions({...saved,enabled:true});
   const applied=await change(()=>configure(options),false);
   return applied&&state.native?.running?'started':'failed';
  }

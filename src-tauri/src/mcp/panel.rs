@@ -140,7 +140,7 @@ impl Panel {
         let port = listener.local_addr().map_err(|_| "unavailable")?.port();
         let token = fresh_token().map_err(|_| "unavailable")?;
         let policy = Policy::Panel(Gate::new(id, notify));
-        let config = Configuration { enabled: true, port, allow_changes: false };
+        let config = Configuration { enabled: true, port, allow_changes: false, ..Default::default() };
         let core = Core::new(config, token, None, policy, next_id());
         let handle = listen(listener, port, core.clone(), dispatch).map_err(|_| "unavailable")?;
         Ok(Self { core, port, listener: Mutex::new(Some(handle)) })
@@ -150,7 +150,7 @@ impl Panel {
     pub(crate) fn direct(id: String, notify: Notify) -> Result<Self, &'static str> {
         let token = fresh_token().map_err(|_| "unavailable")?;
         let policy = Policy::Panel(Gate::new(id, notify));
-        let config = Configuration { enabled: true, port: 0, allow_changes: false };
+        let config = Configuration { enabled: true, port: 0, allow_changes: false, ..Default::default() };
         let core = Core::new(config, token, None, policy, next_id());
         core.running.store(true, Ordering::SeqCst);
         Ok(Self { core, port: 0, listener: Mutex::new(None) })
