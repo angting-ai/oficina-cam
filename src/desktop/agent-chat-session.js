@@ -3,7 +3,7 @@ import {chatMessages} from './agent-chat-messages.js';
 
 export const assistants={
  codex:'Codex',claude:'Claude Code',antigravity:'Antigravity',opencode:'OpenCode',vibe:'Mistral Vibe',
- grok:'Grok',copilot:'GitHub Copilot',qwen:'Qwen Code',goose:'Goose'
+ grok:'Grok',copilot:'GitHub Copilot',qwen:'Qwen Code',gemini:'Gemini CLI',goose:'Goose'
 };
 
 const failures=new Set([

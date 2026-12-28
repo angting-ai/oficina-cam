@@ -111,12 +111,13 @@ export function aiSettings({doc,make,desktop,panel,manual,clients,enabled,port,p
     history.prepend(item);
     if(history.children.length>30)history.lastElementChild.remove();
    }
-   manager?.translate();
+   if(manager&&panel.lang!==document.documentElement.lang)manager.translate();
+   panel.lang=document.documentElement.lang;
   },
   attach(value){manager=value;},
-  destroy(){manager?.destroy();observer.disconnect();style.remove();aiPanels.delete(desktop);}
+  destroy(){manager?.destroy();observer.disconnect();style.remove();aiPanels.delete(desktop.agentOpen);}
  };
- aiPanels.set(desktop,api);
+ aiPanels.set(desktop.agentOpen,api);
  header.append(previous);
  previous.hidden=true;
  return api;

@@ -21,3 +21,7 @@
 .ai-config ol {padding-left:17px;font-size:12px}
 #panel-ai {padding:12px}
 @container(max-width:285px){.ai-config .ai-cards{grid-template-columns:1fr}}
+.ai-chooser{background:#202b37;color:#eef4ff;border:1px solid #6b829b;border-radius:10px;max-height:80vh;max-width:min(480px,90vw);overflow:auto}
+.ai-chooser .ai-actions{margin:9px 0}
+.ai-chooser button{margin:5px 4px}
+.ai-chooser::backdrop{background:#09152399}

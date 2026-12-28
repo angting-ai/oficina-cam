@@ -28,7 +28,7 @@ export function createDesktopBridge(host){
   }
  };
  let initialized=false,initializing=null,storageTimer=null,settingsRevision=0,savedRevision=0,settingsTail=Promise.resolve(),linksPromise=null,linksTail=Promise.resolve(),recoveryTail=Promise.resolve(),closeHandler=null,updateHandler=null,closing=false,updating=false,solidCraftHandlers=null,solidCraftController=null,mcpHandlers=null;
- /** @typedef {'codex'|'claude'|'antigravity'|'opencode'|'vibe'|'grok'|'copilot'|'qwen'|'goose'} AgentId */
+ /** @typedef {'codex'|'claude'|'antigravity'|'opencode'|'vibe'|'grok'|'copilot'|'qwen'|'gemini'|'goose'} AgentId */
  /** @typedef {{id:AgentId,state:'ready'|'notFound'|'adapterMissing'|'updateRequired',isolation:'verified'|'unverified'}} Agent */
  /**
   * @typedef {{chatId:string,sequence:number} & (

@@ -1,4 +1,6 @@
 // @ts-check
+import {aiPanels} from './ai-settings.js';
+import {agentManager} from './ai-agents.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 import {commandEditor} from './agent-chat-command.js';
 import {modelEditor,modelTitle} from './agent-chat-models.js';
@@ -144,6 +146,12 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  const {state}=session;
  const editor=modelEditor({desktop,make,button,session,render});
  const custom=commandEditor({desktop,make,button,session,render});
+ const ai=aiPanels.get(desktop.agentOpen);
+ const manager=ai?agentManager({ai,desktop,doc,session,assistants,configure:async(kind,profile)=>{
+  await show();
+  if(kind==='command')return custom.open();
+  await editor.open(profile);
+ }}):null;
  const configure=make('option');
  configure.value='command';
  top.append(editor.box,custom.box);
@@ -287,10 +295,10 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   configure.disabled=session.commandBusy();
   if(reports!==state.agents){
    reports=state.agents;
-   picker.replaceChildren(...state.agents.map(a=>{
+   picker.replaceChildren(...state.agents.filter(a=>a.id===chat?.agent||!manager||manager.allowed(a)).map(a=>{
     const option=make('option');
     option.value=a.id;
-    option.textContent=a.profile?modelTitle(a.profile):(a.custom??assistants[a.id])+' · '+labels[a.state];
+    option.textContent=manager?manager.text(a):a.profile?modelTitle(a.profile):(a.custom??assistants[a.id])+' · '+labels[a.state];
     return option;
    }));
    if(desktop.commandLoad)picker.append(configure);

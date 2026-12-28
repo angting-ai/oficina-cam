@@ -64,7 +64,8 @@ test('lazy discovery, ready first, mode before prompt, fresh project selection, 
  const {session,active,projects,calls,event,send}=fixture();
  assert.deepEqual(calls,[]);
  await session.open();
- assert.equal(session.state.agents.length,9);
+ assert.equal(session.state.agents.length,10);
+ assert.ok(session.state.agents.some(a=>a.id==='gemini'));
  assert.equal(active().agent,'claude');
  assert.equal(active().mode,'read');
  session.select('codex');

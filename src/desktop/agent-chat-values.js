@@ -3,6 +3,8 @@ import {translateText} from '../i18n/i18n.js';
 
 // Source labels from the machining controls. Reuse the active interface catalog and units.
 const cutting={
+ bodyRef:'Corpo',automatic:'Atualização automática',unit:'Unidade',scale:'Escala',thickness:'Espessura · mm',
+ blank:'Bloco',pockets:'Cavidades',holes:'Furos',radius:'Raio · mm',
  tool:'Geometria',
  diameter:'Diâmetro · mm',
  flute:'Corte útil · mm',
@@ -101,7 +103,7 @@ const common=new Set([
 ]);
 
 function label(key,words,language,path){
- if(key==='depth'&&/^(fixtures|operations)\[/.test(path))return translateText('Profundidade · mm',language);
+ if(key==='depth'&&/^(fixtures|operations|blank.pockets)\[/.test(path))return translateText('Profundidade · mm',language);
  if(key==='clearance')return words.clearance+' · mm';
  if(['x','y','z'].includes(key))return key.toUpperCase()+' · mm';
  if(key==='setupId')return words.setup;
