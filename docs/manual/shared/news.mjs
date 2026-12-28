@@ -2,15 +2,15 @@
 export const newsChapters={
  tr:{
  id:"novidades",title:"Yenilikler",
- summary:"Oficina CAM 0.100.1 · G54 ve çevrimdışı kılavuzlar · MCP v2",
- html:`<p><strong>0.100.1</strong> · Birden fazla derinlikte 2B kaba işlemede stok kaynağı hatası aldıysanız işlemi yeniden hesaplayın. Takım sapı ve tutucu için çarpışma kontrolleri etkin kalır.</p>
+ summary:"Oficina CAM 0.100.2 · Masaüstü asistanları ve bağlama elemanları · MCP",
+ html:`<p><strong>0.100.2</strong> · MCP sunucusu kapalıyken de sohbet aracısını seçip deneyebilirsiniz. Claude Code bağdaştırıcısını uygulama açıkken kurarsanız algılanması için sohbete geri dönün.</p>
+<p><strong>0.100.1</strong> · Birden fazla derinlikte 2B kaba işlemede stok kaynağı hatası aldıysanız işlemi yeniden hesaplayın. Takım sapı ve tutucu için çarpışma kontrolleri etkin kalır.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 ve çevrimdışı kılavuzlar</a></h2>
 <p>Sıfır noktası seçicisinde vurgulanan dairesel kenara tıklayarak X ve Y sıfırını delik merkezine taşıyın. Değişmeyen Z değerini kontrol edin.</p>
 <p>Masaüstü uygulaması İngilizce kılavuzu içerir. Başlangıçta, güncellemeden sonra ve dil değiştiğinde yerel kopyayı denetler, gerekirse seçilen dildeki kılavuzu indirir. Çevrimdışıyken uyumlu bir kopyayı veya İngilizceyi kullanır ve bağlantı geri geldiğinde yeniden dener.</p>
 <p>Yetkili bir yapay zekâ istemcisi masaüstünde MCP v2 ile özel bir işlem taslağı hazırlayabilir. Takım yollarını CAM motoru hesaplar. Programı onaylamadan önce kurulumu ve simülasyonu denetleyin. Kurulabilir eklentilerin ayrı izinleri vardır.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Yapay zekâ</a></h2>
-<p>Masaüstünde asistanla sohbet edin ve projeyi değiştirip değiştiremeyeceğine karar verin. Sunucuyu etkinleştirdiğinizde
-desteklenen 12 uygulama arasından bulunanlara bağlanılır.</p>
+<p>İzninizle aracı bir SolidCraft gövdesini bağlayabilir, projedeki bağlama elemanlarını ve takım tutucuyu ayarlayabilir ve takım yollarını yeniden hesaplayabilir. Ölçüleri ve simülasyonu kontrol edin. .ofcam dosyasının nereye kaydedileceğini siz seçersiniz.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2B Pah Kırma</a></h2>
 <p>Aynı Z yüksekliğindeki kenarları veya zincirleri seçin. Tek bir parçadaki bir kenarın kesme tarafını değiştirmek için oka tıklayın.</p>
@@ -34,19 +34,19 @@ desteklenen 12 uygulama arasından bulunanlara bağlanılır.</p>
 <h2 id="novidades-simulacao">Yaklaşmayı planlayın ve çıkışı inceleyin</h2>
 <p><a href="#operacoes-ligacoes">Bağlantılar</a> sekmesinde giriş ve çıkışları belirleyin. Birbirinden uzak ceplerde 2B veya 3B kaba işleme sırasında her bölgeyi ayrı ayrı bitirin. Kesmeden önce aktarmaları simülasyonda kontrol edin.</p>
 <p><a href="#furacao-escolher">Delik işlemleri</a> · <a href="#pos-operacoes">Yerleşik post işlemciler (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">3+1 için G54 Z0 ve A0 kontrolü</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Masaüstü sürümünü indirin · 0.100.1 ↗</a></p>`
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Masaüstü sürümünü indirin · 0.100.2 ↗</a></p>`
 },
  pl:{
  id:"novidades",title:"Nowości",
- summary:"Oficina CAM 0.100.1 · G54 i instrukcje offline · MCP v2",
- html:`<p><strong>0.100.1</strong> · Jeśli podczas obróbki zgrubnej 2D na kilku poziomach wystąpił błąd źródeł półfabrykatu, przelicz operację. Kontrola kolizji chwytu narzędzia i oprawki pozostaje aktywna.</p>
+ summary:"Oficina CAM 0.100.2 · Asystenci w aplikacji i mocowanie · MCP",
+ html:`<p><strong>0.100.2</strong> · Wybierz i przetestuj agenta czatu nawet przy wyłączonym serwerze MCP. Po zainstalowaniu adaptera Claude Code przy otwartej aplikacji wróć do czatu, aby aplikacja go wykryła.</p>
+<p><strong>0.100.1</strong> · Jeśli podczas obróbki zgrubnej 2D na kilku poziomach wystąpił błąd źródeł półfabrykatu, przelicz operację. Kontrola kolizji chwytu narzędzia i oprawki pozostaje aktywna.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 i instrukcje offline</a></h2>
 <p>W trybie wyboru punktu zerowego kliknij podświetloną krawędź kołową, aby ustawić X i Y w środku otworu. Sprawdź Z, które zachowuje swoją wartość.</p>
 <p>Wersja komputerowa zawiera angielską instrukcję. Przy uruchomieniu, po aktualizacji i po zmianie języka sprawdza kopię lokalną i w razie potrzeby pobiera właściwą wersję. Bez sieci korzysta ze zgodnej kopii lub z wersji angielskiej. Po odzyskaniu połączenia ponawia próbę.</p>
 <p>Upoważniony klient AI może przygotować prywatny szkic operacji za pomocą MCP v2 na komputerze. Silnik CAM oblicza ścieżki narzędzia. Przed zatwierdzeniem programu sprawdź ustawienia i symulację. Instalowane wtyczki mają osobne uprawnienia.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Czat z AI</a></h2>
-<p>Na komputerze możesz rozmawiać z asystentem i decydować, czy może zmieniać projekt. Włączenie serwera łączy wykryte
-aplikacje spośród 12 obsługiwanych.</p>
+<p>Za Twoją zgodą agent może powiązać bryłę z SolidCraft, skonfigurować mocowania i oprawkę narzędzia w projekcie oraz przeliczyć ścieżki. Sprawdź wymiary i symulację. Ty wybierasz miejsce zapisu pliku .ofcam.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Fazowanie 2D</a></h2>
 <p>Wybierz krawędzie lub łańcuchy na tej samej wysokości Z. Kliknij strzałkę, aby zmienić stronę skrawania jednej krawędzi w jednej części.</p>
@@ -70,19 +70,19 @@ aplikacje spośród 12 obsługiwanych.</p>
 <h2 id="novidades-simulacao">Zaplanuj wejście i sprawdź wyjście</h2>
 <p>Na karcie <a href="#operacoes-ligacoes">Połączenia</a> ustaw wejścia i wyjścia. Przy odległych od siebie kieszeniach w obróbce zgrubnej 2D lub 3D kończ każdy obszar osobno. Przed skrawaniem sprawdź przejazdy w symulacji.</p>
 <p><a href="#furacao-escolher">Operacje na otworach</a> · <a href="#pos-operacoes">Wbudowane postprocesory (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Kontrola G54 Z0 i A0 dla 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Pobierz wersję na komputer · 0.100.1 ↗</a></p>`
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Pobierz wersję na komputer · 0.100.2 ↗</a></p>`
 },
  en:{
  id:"novidades",title:"What’s new",
- summary:"Oficina CAM 0.100.1 · G54 and offline manuals · MCP v2",
- html:`<p><strong>0.100.1</strong> · If 2D Roughing reported unavailable stock sources while cutting at multiple depths, recalculate the operation. Collision checks for the shank and tool holder remain active.</p>
+ summary:"Oficina CAM 0.100.2 · Desktop assistants and workholding · MCP",
+ html:`<p><strong>0.100.2</strong> · Choose and test a chat agent even when the MCP server is off. If you install the Claude Code adapter while the app is open, return to the chat to detect it.</p>
+<p><strong>0.100.1</strong> · If 2D Roughing reported unavailable stock sources while cutting at multiple depths, recalculate the operation. Collision checks for the shank and tool holder remain active.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 and offline manuals</a></h2>
 <p>In the origin picker, click the highlighted circular rim to set X and Y to the hole center. Check Z, which keeps its previous value.</p>
 <p>The desktop app includes the English manual. At startup, after updates and on language changes it checks the local copy and downloads the matching edition when needed. Offline, it uses a compatible copy or English and retries when the connection returns.</p>
 <p>An authorized AI client can use MCP v2 on desktop to prepare a private operation draft. The CAM engine calculates the toolpaths. Check the setup and simulation before releasing a program. Installable plugins have separate permissions.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">AI chat</a></h2>
-<p>On desktop, chat with an assistant and choose whether it can edit the project. Enabling the server connects the apps it
-finds among 12 supported applications.</p>
+<p>With your permission, an agent can link a SolidCraft body, set up fixtures and the tool holder in the project, and recalculate toolpaths. Check the measurements and simulation. You choose where to save the .ofcam file.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2D Chamfer</a></h2>
 <p>Select edges or connected chains at the same Z height. Click an arrow to flip the cutting side for one edge on one part.</p>
@@ -106,20 +106,20 @@ finds among 12 supported applications.</p>
 <h2 id="novidades-simulacao">Plan the approach and inspect the exit</h2>
 <p>Use <a href="#operacoes-ligacoes">Linking</a> to place lead-ins and lead-outs. For distant pockets, finish one region at a time in 2D or 3D Roughing. Check the transfers in the simulation before cutting.</p>
 <p><a href="#furacao-escolher">Hole operations</a> · <a href="#pos-operacoes">Native posts (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Check G54 Z0 and A0 for 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Desktop downloads · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Desktop downloads · 0.100.2 ↗</a></p>
 `
 },
  pt:{
  id:"novidades",title:"Novidades",
- summary:"Oficina CAM 0.100.1 · G54 e manuais offline · MCP v2",
- html:`<p><strong>0.100.1</strong> · Se apareceu um erro de fontes de estoque indisponíveis no Desbaste 2D com várias camadas, recalcule a operação. A proteção contra colisões da haste e do porta-ferramenta continua ativa.</p>
+ summary:"Oficina CAM 0.100.2 · IA no desktop e fixadores · MCP",
+ html:`<p><strong>0.100.2</strong> · Escolha e teste um agente no chat, mesmo com o servidor MCP desligado. Se instalar o adaptador do Claude Code com o aplicativo aberto, volte ao chat para atualizar a detecção.</p>
+<p><strong>0.100.1</strong> · Se apareceu um erro de fontes de estoque indisponíveis no Desbaste 2D com várias camadas, recalcule a operação. A proteção contra colisões da haste e do porta-ferramenta continua ativa.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 e manuais offline</a></h2>
 <p>No seletor da origem, clique na borda circular destacada para usar o centro do furo em X e Y. Confira o Z, que permanece como estava.</p>
 <p>O desktop inclui o manual em inglês. Ao iniciar, atualizar ou trocar de idioma, o aplicativo verifica a cópia local e baixa a edição correspondente quando necessário. Sem conexão, usa uma cópia compatível ou o inglês e tenta novamente quando a rede volta.</p>
 <p>Um cliente de IA autorizado via MCP v2 no desktop pode preparar um rascunho privado de operações. O motor CAM calcula os percursos. Confira a preparação e a simulação antes de liberar o programa. Os plugins instaláveis têm permissões próprias.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Conversa com IA</a></h2>
-<p>No desktop, converse com um assistente e escolha se ele pode alterar o projeto. Ativar o servidor conecta os aplicativos
-encontrados entre os 12 compatíveis.</p>
+<p>Com sua permissão, um agente pode vincular um corpo do SolidCraft, cadastrar os fixadores e o porta-ferramenta no projeto e recalcular os percursos. Confira as medidas e a simulação. Você escolhe onde salvar o arquivo .ofcam.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chanfro 2D</a></h2>
 <p>Selecione arestas ou cadeias na mesma altura Z. Clique na seta para inverter o lado de corte de uma aresta em uma peça.</p>
@@ -143,20 +143,20 @@ encontrados entre os 12 compatíveis.</p>
 <h2 id="novidades-simulacao">Planeje a entrada e confira a saída</h2>
 <p>Use a aba <a href="#operacoes-ligacoes">Ligações</a> para posicionar entradas e saídas. Para cavidades distantes, termine uma região de cada vez no Desbaste 2D ou 3D. Confira os deslocamentos na simulação antes de usinar.</p>
 <p><a href="#furacao-escolher">Operações de furos</a> · <a href="#pos-operacoes">Pós nativos (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Confira G54 Z0 e A0 em 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Downloads para desktop · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Downloads para desktop · 0.100.2 ↗</a></p>
 `
 },
  es:{
  id:"novidades",title:"Novedades",
- summary:"Oficina CAM 0.100.1 · G54 y manuales sin conexión · MCP v2",
- html:`<p><strong>0.100.1</strong> · Si el Desbaste 2D en varias capas indicó que las fuentes de material no estaban disponibles, vuelve a calcular la operación. Se mantienen las comprobaciones de colisión del mango y del portaherramientas.</p>
+ summary:"Oficina CAM 0.100.2 · Asistentes de escritorio y sujeciones · MCP",
+ html:`<p><strong>0.100.2</strong> · Elige y prueba un agente de chat incluso con el servidor MCP apagado. Si instalas el adaptador de Claude Code con la aplicación abierta, vuelve al chat para que lo detecte.</p>
+<p><strong>0.100.1</strong> · Si el Desbaste 2D en varias capas indicó que las fuentes de material no estaban disponibles, vuelve a calcular la operación. Se mantienen las comprobaciones de colisión del mango y del portaherramientas.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 y manuales sin conexión</a></h2>
 <p>En el selector de origen, pulse el borde circular resaltado para situar X e Y en el centro del agujero. Revise Z, que conserva su valor.</p>
 <p>La aplicación de escritorio incluye el manual en inglés. Al iniciar, actualizar o cambiar de idioma comprueba la copia local y descarga la edición necesaria. Sin conexión usa una copia compatible o el inglés y vuelve a intentarlo al recuperar la red.</p>
 <p>Un cliente de IA autorizado puede preparar un borrador privado de operaciones mediante MCP v2 en el escritorio. El motor CAM calcula las trayectorias. Compruebe la preparación y la simulación antes de autorizar el programa. Los complementos instalables tienen permisos propios.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Chat con IA</a></h2>
-<p>En el escritorio puede conversar con un asistente y decidir si puede modificar el proyecto. Al activar el servidor se
-conectan las aplicaciones detectadas entre las 12 compatibles.</p>
+<p>Con tu permiso, un agente puede vincular un cuerpo de SolidCraft, configurar las sujeciones y el portaherramientas del proyecto y recalcular las trayectorias. Revisa las medidas y la simulación. Tú eliges dónde guardar el archivo .ofcam.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chaflán 2D</a></h2>
 <p>Seleccione aristas o cadenas a la misma altura Z. Pulse una flecha para invertir el lado de corte de una arista en una pieza.</p>
@@ -180,20 +180,20 @@ conectan las aplicaciones detectadas entre las 12 compatibles.</p>
 <h2 id="novidades-simulacao">Planifica la entrada y comprueba la salida</h2>
 <p>Usa <a href="#operacoes-ligacoes">Enlaces</a> para ubicar entradas y salidas. En el desbaste 2D o 3D puedes terminar una cavidad antes de pasar a la siguiente. Comprueba los desplazamientos en la simulación.</p>
 <p><a href="#furacao-escolher">Operaciones de agujeros</a> · <a href="#pos-operacoes">Posprocesadores nativos (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Comprueba G54 Z0 y A0 en 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Descargas de escritorio · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Descargas de escritorio · 0.100.2 ↗</a></p>
 `
 },
  fr:{
  id:"novidades",title:"Nouveautés",
- summary:"Oficina CAM 0.100.1 · G54 et manuels hors ligne · MCP v2",
- html:`<p><strong>0.100.1</strong> · Si l’ébauche 2D à plusieurs profondeurs a signalé des sources de brut indisponibles, recalculez l’opération. La détection des collisions de la queue de l’outil et du porte-outil reste active.</p>
+ summary:"Oficina CAM 0.100.2 · Assistants sur ordinateur et bridage · MCP",
+ html:`<p><strong>0.100.2</strong> · Choisissez et testez un agent de discussion même si le serveur MCP est désactivé. Si vous installez l’adaptateur Claude Code pendant que l’application est ouverte, revenez à la discussion pour le détecter.</p>
+<p><strong>0.100.1</strong> · Si l’ébauche 2D à plusieurs profondeurs a signalé des sources de brut indisponibles, recalculez l’opération. La détection des collisions de la queue de l’outil et du porte-outil reste active.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 et manuels hors ligne</a></h2>
 <p>Dans le sélecteur d’origine, cliquez sur le bord circulaire en surbrillance pour placer X et Y au centre du trou. Vérifiez Z, qui conserve sa valeur.</p>
 <p>L’application de bureau inclut le manuel anglais. Au démarrage, après une mise à jour et lors d’un changement de langue, elle vérifie la copie locale et télécharge si besoin l’édition correspondante. Hors ligne, elle utilise une copie compatible ou la version anglaise et réessaie au retour de la connexion.</p>
 <p>Un client d’IA autorisé peut préparer un brouillon privé des opérations via MCP v2 sur ordinateur. Le moteur FAO calcule les trajectoires. Vérifiez le montage et la simulation avant de valider le programme. Les extensions installables ont des autorisations distinctes.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Discussion IA</a></h2>
-<p>Sur ordinateur, discutez avec un assistant et décidez s’il peut modifier le projet. L’activation du serveur connecte les
-applications détectées parmi les 12 prises en charge.</p>
+<p>Avec votre accord, un agent peut lier un corps SolidCraft, configurer les brides et le porte-outil du projet et recalculer les trajectoires. Vérifiez les mesures et la simulation. Vous choisissez où enregistrer le fichier .ofcam.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chanfrein 2D</a></h2>
 <p>Sélectionnez des arêtes ou des chaînes à la même hauteur Z. Cliquez sur la flèche pour inverser le côté de coupe d’une arête sur une seule pièce.</p>
@@ -217,20 +217,20 @@ applications détectées parmi les 12 prises en charge.</p>
 <h2 id="novidades-simulacao">Préparer l’entrée et vérifier la sortie</h2>
 <p>Placez les entrées et sorties dans <a href="#operacoes-ligacoes">Liaisons</a>. En ébauche 2D ou 3D, terminez une poche avant de passer à la suivante si elles sont éloignées. Vérifiez les déplacements dans la simulation.</p>
 <p><a href="#furacao-escolher">Usinage des trous</a> · <a href="#pos-operacoes">Postprocesseurs natifs (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Vérifier G54 Z0 et A0 en 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Téléchargements pour ordinateur · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Téléchargements pour ordinateur · 0.100.2 ↗</a></p>
 `
 },
  de:{
  id:"novidades",title:"Neuigkeiten",
- summary:"Oficina CAM 0.100.1 · G54 und Offline-Handbücher · MCP v2",
- html:`<p><strong>0.100.1</strong> · Wenn beim 2D-Schruppen in mehreren Tiefenstufen die Meldung über fehlende Rohteilquellen erschien, berechnen Sie die Bearbeitung neu. Die Kollisionsprüfung für Schaft und Werkzeughalter bleibt aktiv.</p>
+ summary:"Oficina CAM 0.100.2 · Desktop-Assistenten und Spannmittel · MCP",
+ html:`<p><strong>0.100.2</strong> · Wählen und testen Sie einen Chat-Agenten auch bei ausgeschaltetem MCP-Server. Wenn Sie den Claude-Code-Adapter bei laufender Anwendung installieren, kehren Sie zur Erkennung zum Chat zurück.</p>
+<p><strong>0.100.1</strong> · Wenn beim 2D-Schruppen in mehreren Tiefenstufen die Meldung über fehlende Rohteilquellen erschien, berechnen Sie die Bearbeitung neu. Die Kollisionsprüfung für Schaft und Werkzeughalter bleibt aktiv.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 und Offline-Handbücher</a></h2>
 <p>Klicken Sie bei der Nullpunktauswahl auf den hervorgehobenen Kreisrand, um X und Y auf die Bohrungsmitte zu setzen. Prüfen Sie Z. Der bisherige Wert bleibt erhalten.</p>
 <p>Die Desktop-App enthält das englische Handbuch. Beim Start, nach Updates und beim Sprachwechsel prüft sie die lokale Kopie und lädt bei Bedarf die passende Ausgabe herunter. Offline verwendet sie eine kompatible Kopie oder die englische Ausgabe. Sobald wieder eine Verbindung besteht, versucht sie es erneut.</p>
 <p>Ein autorisierter KI-Client kann auf dem Desktop über MCP v2 einen privaten Arbeitsentwurf erstellen. Die CAM-Engine berechnet die Werkzeugwege. Prüfen Sie Einrichtung und Simulation vor der Programmfreigabe. Installierbare Plugins haben eigene Berechtigungen.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">KI-Chat</a></h2>
-<p>In der Desktop-App können Sie mit einem Assistenten sprechen und Änderungen erlauben. Beim Aktivieren verbindet der Server
-die erkannten Apps aus einer Auswahl von 12 unterstützten Anwendungen.</p>
+<p>Mit Ihrer Erlaubnis kann ein Agent einen SolidCraft-Körper verknüpfen, Spannmittel und Werkzeughalter im Projekt einrichten und Werkzeugwege neu berechnen. Prüfen Sie Maße und Simulation. Den Speicherort der .ofcam-Datei bestimmen Sie.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2D-Fase</a></h2>
 <p>Wählen Sie Kanten oder Ketten auf gleicher Z-Höhe. Klicken Sie auf den Pfeil, um die Schnittseite einer einzelnen Kante am Werkstück zu wechseln.</p>
@@ -254,20 +254,20 @@ die erkannten Apps aus einer Auswahl von 12 unterstützten Anwendungen.</p>
 <h2 id="novidades-simulacao">Anfahrt planen und Abfahrt prüfen</h2>
 <p>Legen Sie unter <a href="#operacoes-ligacoes">Verbindungen</a> die Ein- und Austritte fest. Bei weit auseinanderliegenden Taschen können Sie beim 2D- und 3D-Schruppen jede Tasche einzeln fertigstellen. Prüfen Sie die Verfahrwege in der Simulation.</p>
 <p><a href="#furacao-escolher">Bohrungsbearbeitung</a> · <a href="#pos-operacoes">Native Postprozessoren (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">G54 Z0 und A0 bei 3+1 prüfen</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Desktop-Downloads · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Desktop-Downloads · 0.100.2 ↗</a></p>
 `
 },
  it:{
  id:"novidades",title:"Novità",
- summary:"Oficina CAM 0.100.1 · G54 e manuali offline · MCP v2",
- html:`<p><strong>0.100.1</strong> · Se durante la sgrossatura 2D a più profondità è comparso un errore sulle origini del grezzo non disponibili, ricalcola l’operazione. Il controllo delle collisioni del gambo e del portautensile rimane attivo.</p>
+ summary:"Oficina CAM 0.100.2 · Assistenti desktop e staffaggio · MCP",
+ html:`<p><strong>0.100.2</strong> · Scegli e prova un agente di chat anche con il server MCP disattivato. Se installi l’adattatore di Claude Code con l’applicazione aperta, torna alla chat per rilevarlo.</p>
+<p><strong>0.100.1</strong> · Se durante la sgrossatura 2D a più profondità è comparso un errore sulle origini del grezzo non disponibili, ricalcola l’operazione. Il controllo delle collisioni del gambo e del portautensile rimane attivo.</p>
 <h2 id="novidades-origem"><a href="#bloco-origem-clique">G54 e manuali offline</a></h2>
 <p>Nel selettore dell’origine, fai clic sul bordo circolare evidenziato per impostare X e Y al centro del foro. Controlla Z, che conserva il valore precedente.</p>
 <p>L’app desktop include il manuale inglese. All’avvio, dopo un aggiornamento e al cambio di lingua controlla la copia locale e scarica la versione necessaria. Senza rete usa una copia compatibile o quella inglese e riprova al ripristino della connessione.</p>
 <p>Un client di IA autorizzato può preparare una bozza privata di operazioni tramite MCP v2 sul desktop. Il motore CAM calcola i percorsi. Controlla il piazzamento e la simulazione prima di approvare il programma. I plugin installabili hanno permessi indipendenti.</p>
 <h2 id="novidades-chat"><a href="#mcp-desktop-chat">Chat IA</a></h2>
-<p>Sul desktop puoi parlare con un assistente e decidere se può modificare il progetto. Attivando il server si collegano le
-app rilevate tra le 12 supportate.</p>
+<p>Con il tuo consenso, un agente può collegare un corpo di SolidCraft, configurare i fissaggi e il portautensile nel progetto e ricalcolare i percorsi. Controlla le misure e la simulazione. Scegli tu dove salvare il file .ofcam.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Smusso 2D</a></h2>
 <p>Selezionare bordi o catene alla stessa quota Z. Fare clic sulla freccia per invertire il lato di taglio di un bordo su un singolo pezzo.</p>
@@ -291,7 +291,7 @@ app rilevate tra le 12 supportate.</p>
 <h2 id="novidades-simulacao">Pianificare l’ingresso e controllare l’uscita</h2>
 <p>Usa <a href="#operacoes-ligacoes">Collegamenti</a> per posizionare ingressi e uscite. Nella sgrossatura 2D o 3D puoi finire una tasca prima di passare alla successiva se sono distanti. Verifica gli spostamenti nella simulazione.</p>
 <p><a href="#furacao-escolher">Lavorazione dei fori</a> · <a href="#pos-operacoes">Postprocessor nativi (DDCS Expert, FluidNC)</a> · <a href="#zeramento-a">Controlla G54 Z0 e A0 in 3+1</a></p>
-<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.1" target="_blank" rel="noopener noreferrer">Download per desktop · 0.100.1 ↗</a></p>
+<p><a href="https://github.com/gitalexcampos/oficina-cam/releases/tag/v0.100.2" target="_blank" rel="noopener noreferrer">Download per desktop · 0.100.2 ↗</a></p>
 `
 }
 };
