@@ -9,6 +9,8 @@ import {assemblyCamModel,updateAssemblyParameters} from '../../../src/assembly/a
 import {assemblyCAD} from '../../../src/assembly/assembly-cad.js';
 import {stepPocketFloorAt} from '../../../src/importers/step-profiles.js';
 import {generate,gcode} from '../../../src/cam/engine.js';
+import {createProgram,programGcode} from '../../../src/postprocessors/program.js';
+import {createRestStock} from '../../../src/cam/3d/rest-stock.js';
 import {readDXF,prepareDXFDrawing,dxfStockModel,dxfPaths} from '../../../src/importers/dxf.js';
 import {motionPlan} from '../../../src/simulation/simulation.js';
 import {ncMotionRecords} from '../../helpers/nc-test-parser.mjs';
@@ -179,11 +181,51 @@ test('Outside silhouette: keep both strips separate with negative stock coordina
  }
 });
 
+for(const contourOrder of ['cavity','layer']){
+ test('Short flutes: only earlier tree operations seed the program, by '+contourOrder,()=>{
+  const model=meshPlate(8,12,52);
+  const p={...base,areaMode:'silhouette',depth:4,flute:6,shankDiameter:5,contourOrder,limitBottomOffset:2};
+  const entry=result=>({id:2,name:'2D Roughing',toolNumber:1,result});
+  const alone=generate(model,p);
+  const program=createProgram([entry(alone)]);
+  assert.equal(alone.contours.wallClearance.source,'initial-stock');
+  assert.deepEqual(alone.contours.wallClearance.sourceOperationIds,[]);
+  assert.equal(alone.restStock,undefined);
+  assert.ok(alone.contours.wallClearance.active);
+  assert.ok(motionPlan(program).segments.some(s=>s.kind==='cut'&&s.b[2]===-12));
+  assert.match(programGcode(program,{postProcessor:'mach3'}),/M30/);
+
+  const prior={id:1,name:'Camada 1',toolNumber:1,result:{
+   p,origin:alone.origin,modelSize:model.size,limits:alone.limits,paths:[[[8,12,-2],[18,12,-2]]]
+  }};
+  const after=generate(model,p,undefined,{previousOperations:[prior]});
+  const wall=after.contours.wallClearance;
+  assert.equal(wall.source,'previous-operations');
+  assert.deepEqual(wall.sourceOperationIds,[1]);
+  assert.deepEqual(wall.sourceNames,[prior.name]);
+  assert.equal(wall.sourceOperations,1);
+  assert.ok(after.restStock);
+  const expected=createRestStock(model,p,[prior],after.restStock);
+  assert.deepEqual(after.restStock.heights,expected.heights);
+  assert.ok(expected.heights.some(z=>z<0));
+  assert.ok(createProgram([prior,entry(after)]).paths.length);
+  assert.ok(createProgram([entry(after)]).paths.length);
+  assert.throws(()=>createProgram([{...prior,id:3},entry(after)]),/omite uma operação anterior necessária/);
+  assert.throws(()=>createProgram([entry({...after,restStock:undefined})]),/fontes de estoque indisponíveis/);
+  const bad={...wall,sourceOperationIds:[null]};
+  const missing={...after,contours:{...after.contours,wallClearance:bad}};
+  assert.throws(()=>createProgram([entry(missing)]),/fontes de estoque indisponíveis/);
+  assert.throws(()=>generate(model,{...p,reach:7,holderDiameter:12,holderLength:20}),/Não há área livre para a haste/);
+  assert.throws(()=>generate(model,{...p,reach:7}),/Comprimento livre insuficiente/);
+ });
+}
+
 test('Projected pockets replay their own stock for short flutes and do not descend through a finished floor',()=>{
  const model=meshPlate(8,12,52);
  const p={...base,areaMode:'silhouette',depth:4,flute:6,shankDiameter:5,contourOrder:'cavity'};
  const result=generate(model,p);
  assert.ok(result.contours.wallClearance.active);
+ assert.doesNotThrow(()=>createProgram([{id:1,name:'Roughing',toolNumber:1,result}]));
  assert.equal(result.contours.targetZ,-14);
  assert.deepEqual(result.contours.sequence.map(({index,z})=>[index,z]),[[1,-4],[1,-8],[2,-4],[2,-8],[2,-12]]);
  for(const {firstPath,paths,index,z} of result.contours.sequence){

@@ -12,7 +12,7 @@ import {stockMargins} from '../../geometry/stock.js';
 import {buildArea} from './area.js';
 import {checkRoughingSteps,visitAdaptiveFronts} from '../adaptive/adaptive-order.js';
 import {fitMach3Arcs,validatedPathArcs,mach3ArcSamples} from '../arc-motion.js';
-import {createPlanarWallClearance} from './planar-wall-clearance.js';
+import {createPlanarWallClearance,layeredWallHistory} from './planar-wall-clearance.js';
 import {createFaceSideEntry} from '../face-side-entry.js';
 function contourRounded(point,origin){const axes=origin.axes??[[1,0,0],[0,1,0],[0,0,1]],delta=point.map((v,i)=>v-origin.position[i]),work=axes.map(axis=>Number(axis.reduce((sum,v,i)=>sum+v*delta[i],0).toFixed(3)));return origin.position.map((v,i)=>v+work.reduce((sum,n,j)=>sum+n*axes[j][i],0));}
 function contourLinks(paths,p,origin,boundaryAt){
@@ -509,7 +509,8 @@ function distinctPocketContours(model,p,context,planningParameters,groups){
  const targetZ=oz+pending.reduce((lowest,job)=>Math.min(lowest,job.target),Infinity)/1000;
  const nextZ=job=>oz+Math.max(job.target,job.start-(job.done+1)*job.step)/1000;
  const paths=[],pathArcs=[],pathDirectLinks=[],passIndices=[],residualPathIndices=[],sequence=[],depths=new Map(),cavities=[];
- let first=null,current=null,completed=0,passes=0,offsetPasses=0,wall=null,coverage=null;
+ const walls=layeredWallHistory(model,planningParameters,context);
+ let first=null,current=null,completed=0,passes=0,offsetPasses=0,coverage=null;
  let directLinks=0,directDistance=0,rapidXYBefore=0;
  while(pending.length){
   const position=paths.at(-1)?.at(-1);
@@ -573,7 +574,7 @@ function distinctPocketContours(model,p,context,planningParameters,groups){
    passes=Math.max(passes,info.passes);offsetPasses=Math.max(offsetPasses,info.offsetPasses);
    directLinks+=info.optimization.directLinks;directDistance+=info.optimization.directDistance;
    rapidXYBefore+=info.optimization.rapidXYBefore;
-   if(!wall||info.wallClearance.adjusted||(!wall.active&&info.wallClearance.active))wall=info.wallClearance;
+   walls.include(pass);
    if(!coverage)coverage={...info.coverage};
    else for(const key of ['cells','checkedCells','residualPaths','remainingCells'])coverage[key]+=info.coverage[key];
    job.loops+=pass.paths.length;job.done++;completed+=weight;job.z=z;
@@ -590,8 +591,9 @@ function distinctPocketContours(model,p,context,planningParameters,groups){
  const zs=[...depths.keys()].sort((a,b)=>b-a),layers=zs.map(z=>({z,paths:depths.get(z)}));
  const optimization={orderedContours:paths.length,arcs:pathArcs.reduce((n,row)=>n+row.length,0),rapidXYBefore,
   rapidXYAfter:Math.max(0,contourTravel(paths)-directDistance),directLinks,directDistance};
- return {...first,p,area:context.area,paths,pathArcs,pathDirectLinks,contours:{...first.contours,z:zs.at(-1),zs,layers,
-  targetZ,cavities,sequence,loops:paths.length,passes,offsetPasses,passIndices,residualPathIndices,wallClearance:wall,coverage,optimization}};
+ return {...first,p,area:context.area,paths,pathArcs,pathDirectLinks,restStock:walls.stock(),
+  contours:{...first.contours,z:zs.at(-1),zs,layers,targetZ,cavities,sequence,loops:paths.length,
+   passes,offsetPasses,passIndices,residualPathIndices,wallClearance:walls.summary(),coverage,optimization}};
 }
 
 export function generateLayeredContours2D(model,p,context,planningParameters=p){
@@ -606,7 +608,8 @@ export function generateLayeredContours2D(model,p,context,planningParameters=p){
   return distinctPocketContours(model,p,context,planningParameters,null);
  const {start,target,step,count}=contourDepthPlan(model,p,limits,oz);
  const layers=[],paths=[],pathArcs=[],pathDirectLinks=[],passIndices=[],residualPathIndices=[],previousOperations=[...(context.previousOperations??[])];
- let first=null,last=null,wallAdjusted=false;
+ const walls=layeredWallHistory(model,planningParameters,context);
+ let first=null,last=null;
  for(let index=1;index<=count;index++){
   const z=oz+Math.max(target,start-index*step)/1000;
   const onContourProgress=part=>progress({message:'Desbaste 2D: camada '+index+'/'+count+'…',fraction:(index-1+part)/count});
@@ -624,12 +627,15 @@ export function generateLayeredContours2D(model,p,context,planningParameters=p){
   for(const passIndex of pass.contours.passIndices)passIndices.push(passIndex);
   for(const residualIndex of pass.contours.residualPathIndices)residualPathIndices.push(residualIndex+offset);
   layers.push({z,paths:pass.paths.length});
-  first??=pass;last=pass;wallAdjusted||=pass.contours.wallClearance.adjusted;
+  first??=pass;
+  last=pass;
+  walls.include(pass);
   if(index<count)previousOperations.push({name:'Camada '+index,result:contourHistory(pass,p,model,context)});
  }
  if(!first)throw Error('A fresa não cabe na área nas alturas programadas.');
- const wall={...last.contours.wallClearance,adjusted:wallAdjusted};
- return {...first,p,paths,pathArcs,pathDirectLinks,contours:{...last.contours,zs:layers.map(layer=>layer.z),layers,targetZ:oz+target/1000,loops:paths.length,passIndices,residualPathIndices,wallClearance:wall}};
+ return {...first,p,paths,pathArcs,pathDirectLinks,restStock:walls.stock(),
+  contours:{...last.contours,zs:layers.map(layer=>layer.z),layers,targetZ:oz+target/1000,
+   loops:paths.length,passIndices,residualPathIndices,wallClearance:walls.summary()}};
 }
 export function demoContours2D(){
  // Reuse the exact first vertex at closure; sin(2*pi) otherwise leaves a
