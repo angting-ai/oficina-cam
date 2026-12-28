@@ -18,7 +18,7 @@ pub(crate) enum Mode {
 // The classification is independent of all catalog annotations.
 pub(crate) fn changes(name: &str) -> Option<bool> {
     match name {
-        "get_status" | "list_cad_bodies" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
+        "get_status" | "list_machining_features" | "check_machining" | "list_cad_bodies" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
         "get_job" | "capture_view" | "get_capabilities" | "list_features" | "validate_plan" |
         "get_report" | "list_posts" => Some(false),
         "create_project" | "link_cad_body" | "activate_project" | "import_stl" | "receive_model" | "update_setup" | "add_operation" |

@@ -500,7 +500,9 @@
                   "adaptive3d",
                   "contours2d",
                   "profile2d",
-                  "parallel"
+                  "parallel",
+                  "adaptive2d",
+                  "drill"
                 ]
               },
               {
@@ -631,7 +633,9 @@
                   "adaptive3d",
                   "contours2d",
                   "profile2d",
-                  "parallel"
+                  "parallel",
+                  "adaptive2d",
+                  "drill"
                 ]
               }
             },
@@ -821,6 +825,76 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_machining_features",
+      "description": "Inspect XY openings, island counts, candidate centers, bounds and horizontal levels. Mesh estimates only. Coordinates are model XY in mm, top Z=0.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "z": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 0,
+            "description": "Optional section height in model Z, mm"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "check_machining",
+      "description": "Run local software checks on selected calculated paths, stock, fixture and post compatibility. No NC output or physical approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false
       }
     },
@@ -1728,7 +1802,7 @@
     },
     {
       "name": "add_operation",
-      "description": "Add a validated operation with pending toolpath. Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.",
+      "description": "Add one pending path. contours2d: use parameters.cavitySeeds [{x,y}], contourMultiLayer true, limitBottomRef custom and negative limitBottomOffset. drill: specify a library drill toolId, parameters.centers [{x,y}] and explicit tip depth (no automatic breakthrough). Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1752,7 +1826,9 @@
               "adaptive3d",
               "contours2d",
               "profile2d",
-              "parallel"
+              "parallel",
+              "adaptive2d",
+              "drill"
             ]
           },
           "name": {
@@ -1983,9 +2059,9 @@
               },
               "adaptiveLoad": {
                 "type": "number",
-                "minimum": 0.000001,
+                "minimum": 0.001,
                 "maximum": 1000000,
-                "description": "Optimal radial load, mm"
+                "description": "Radial load, mm"
               },
               "adaptiveFineStep": {
                 "type": "number",
@@ -2001,11 +2077,104 @@
               },
               "adaptiveRampAngle": {
                 "type": "number",
-                "minimum": 0.001,
+                "minimum": 0.1,
                 "maximum": 45,
-                "description": "Ramp angle, degrees"
+                "description": "Ramp angle"
               },
               "restMachining": {
+                "type": "boolean"
+              },
+              "drillCycle": {
+                "type": "string",
+                "enum": [
+                  "simple",
+                  "peck"
+                ]
+              },
+              "drillRetract": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Retract above the hole in mm"
+              },
+              "drillPeck": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Maximum peck in mm"
+              },
+              "centers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "cavitySeeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "adaptive2dHelixDiameter": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Helix diameter"
+              },
+              "adaptive2dFinish": {
+                "type": "boolean"
+              },
+              "adaptive2dReserve": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Wall reserve mm"
+              },
+              "contourMultiLayer": {
                 "type": "boolean"
               },
               "contourHeight": {
@@ -2388,9 +2557,9 @@
               },
               "adaptiveLoad": {
                 "type": "number",
-                "minimum": 0.000001,
+                "minimum": 0.001,
                 "maximum": 1000000,
-                "description": "Optimal radial load, mm"
+                "description": "Radial load, mm"
               },
               "adaptiveFineStep": {
                 "type": "number",
@@ -2406,11 +2575,104 @@
               },
               "adaptiveRampAngle": {
                 "type": "number",
-                "minimum": 0.001,
+                "minimum": 0.1,
                 "maximum": 45,
-                "description": "Ramp angle, degrees"
+                "description": "Ramp angle"
               },
               "restMachining": {
+                "type": "boolean"
+              },
+              "drillCycle": {
+                "type": "string",
+                "enum": [
+                  "simple",
+                  "peck"
+                ]
+              },
+              "drillRetract": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Retract above the hole in mm"
+              },
+              "drillPeck": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Maximum peck in mm"
+              },
+              "centers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "cavitySeeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "adaptive2dHelixDiameter": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Helix diameter"
+              },
+              "adaptive2dFinish": {
+                "type": "boolean"
+              },
+              "adaptive2dReserve": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Wall reserve mm"
+              },
+              "contourMultiLayer": {
                 "type": "boolean"
               },
               "contourHeight": {

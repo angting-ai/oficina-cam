@@ -345,6 +345,10 @@ impl Core {
                 }
             }
             if pending.len() >= MAX_CONNECTIONS { return tool_error("MCP request queue is full. Try again after the current requests finish."); }
+            if id.is_some() && client.is_some_and(|c| c.expires_at <= now() ||
+                !self.clients.lock().unwrap().values().any(|active| active.owner == c.owner)) {
+                return tool_error("MCP session expired.");
+            }
             let rpc = owner.zip(id);
             if rpc.is_some() && pending.values().any(|p| p.rpc == rpc) {
                 return tool_error("Duplicate pending request ID.");

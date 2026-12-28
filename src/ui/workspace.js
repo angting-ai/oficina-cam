@@ -209,7 +209,7 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
   // it here retains its worker cancellation handler and leaves only one button.
   const cancel=$('project-cancel');if(cancel){if(cancel.parentElement!==recalcActions)recalcActions.prepend(cancel);cancel.hidden=recalcState!=='running';}
   recalcClose.hidden=recalcState==='running';recalcDialog.dataset.state=recalcState??'';
-  if(!progress||previous==='running'&&recalcState==='done'&&recalcDialog.dataset.source==='chat'){
+  if(!progress||previous==='running'&&recalcState==='done'&&['chat','external'].includes(recalcDialog.dataset.source)){
    closeRecalculationProgress({force:true});
    return;
   }
@@ -217,7 +217,7 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
   $('recalc-dialog-count').textContent=progress.completed+' de '+progress.total+(progress.total===1?' operação processada':' operações processadas');
   if(recalcState==='running'&&previous!=='running'){
    const chat=run?.control?.chat===true;
-   recalcDialog.dataset.source=chat?'chat':'';
+   recalcDialog.dataset.source=chat?'chat':run?.external?'external':'';
    const keep=chat&&chatFocus();
    recalcReturnFocus=document.activeElement;
    if(recalcDialog.open)recalcDialog.close();

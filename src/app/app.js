@@ -4035,7 +4035,7 @@ function mcpImportModel(next,name,size,replacing,isCurrent=()=>true,metadata={},
 }
 function mcpCalculate(operationId,control){
  const projectId=activeProjectTabId,s=mcpProjectState(projectId);
- const run={control,cancelled:false,reject:null,currentId:null};
+ const run={control,external:!control.chat,cancelled:false,reject:null,currentId:null};
  const total=operationId==null?s.entries.length:1;
  const history=currentSetupHistory();
  function state(id,setupId){

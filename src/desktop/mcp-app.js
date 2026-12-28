@@ -4,10 +4,11 @@ import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
 import {inputFailure} from '../application/input-failure.js';
 import {applyCuttingParameters,resolveNativeOperation} from '../application/operation-resolution.js';
-import {inputTools,MCP_STRATEGIES,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
+import {inputTools,liveStrategies,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
 import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
-import {localOutputReference,localOutputSelection} from '../application/local-output.js';
+import {detectCavity,cavitySectionOpenings} from '../cam/3d/cavity.js';
+import {localReviewPlan,localOutputReference,localOutputSelection} from '../application/local-output.js';
 import {createProgram,operationNames,invalidateMachiningDependencies} from '../postprocessors/program.js';
 import {validateOperationParameters} from '../projects/project.js';
 import {checkStockSequence,assistedStockHistory} from '../projects/configuration-work.js';
@@ -77,6 +78,9 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    restMachining:false,smoothPath:false,smoothingTolerance:.01,profileTabs:false,profilePassMode:'multiple',profileWidth:0,profileRampAngle:2,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'distance',profileTabSpacing:32,profileTabCount:4,profileTabPoints:[]};
   // Resolve continuous ramp defaults only after tool, preset and plunge overrides.
   delete p.profileRampStep;delete p.profileRampFeed;delete p.profileFinishTurns;
+  if(strategy==='drill')Object.assign(p,{drillAngle:t.drillAngle,drillCycle:'simple',drillPeck:2,drillRetract:1,allowance:0});
+  if(strategy==='adaptive2d')Object.assign(p,{adaptive2dStrategy:'auto',adaptive2dMotion:'hybrid',adaptive2dHelixDiameter:t.diameter*.5,
+   adaptiveLoad:t.diameter*.25,adaptiveRampAngle:2,allowance:0});
   p.step=Math.min(p.step,t.diameter*.8);return {parameters:p,toolNumber:t.toolNumber};
  }
  function operationCandidate(s,args,previous,context){
@@ -87,6 +91,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(args.toolId){
    const t=libraries.tools.find(item=>item.id===args.toolId);mcpAssert(t,'TOOL_NOT_FOUND','Unknown toolId. Call get_libraries.');
    for(const key of toolFields)p[key]=t[key]??(['reach','shankDiameter'].includes(key)?null:key==='flutes'?2:5);
+   if(strategy==='drill')p.drillAngle=t.drillAngle;
    if(strategy==='face')for(const key of ['cornerRadius','leadAngle','bodyDiameter','bodyLength']){
     if(t[key]!==undefined)p[key]=t[key];else delete p[key];
    }
@@ -100,6 +105,28 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   }else{
    validateMCPInput(patch,mcpOperationSchema(strategy),'parameters');
    p=applyCuttingParameters(p,patch);
+  }
+  if(p.cavitySeeds){
+   mcpAssert(!s.model.dxf&&!patch.areaFaces&&(!patch.areaMode||patch.areaMode==='cavity'),
+    'GEOMETRY_REQUIRED','Use model XY seeds without area overrides.');
+   p.areaMode='cavity';
+   p.areaFaces=[];
+   p.areaCavities=p.cavitySeeds.map(point=>{
+    const cavity=detectCavity(s.model,point);
+    mcpAssert(!cavity.clippedToModelBounds,'GEOMETRY_REQUIRED','Confirm open boundaries in the editor.');
+    return cavity;
+   });
+   delete p.cavitySeeds;
+  }
+  if(strategy==='drill'){
+   const drill=libraries.tools.find(t=>t.id===p.libraryToolId&&t.tool==='drill');
+   mcpAssert(drill&&p.tool==='drill'&&drill.diameter===p.diameter&&drill.flute===p.flute&&drill.drillAngle===p.drillAngle,
+    'TOOL_NOT_FOUND','Select a matching library drill by toolId.');
+   mcpAssert(previous||patch.limitBottomRef==='custom'&&patch.limitBottomOffset<0,'INVALID_ARGUMENT',
+    'Specify a negative custom final tip Z relative to the model top. No automatic breakthrough.');
+   if(p.centers)p.drillHoles=p.centers.map(({x,y})=>({kind:'manual',xy:[x,y]}));
+   delete p.centers;
+   mcpAssert(p.drillHoles?.length,'GEOMETRY_REQUIRED','Provide centers [{x,y}].');
   }
   if(strategy==='profile2d'){
    // Editing a ramp must not replace the selected contour with the entire silhouette.
@@ -147,7 +174,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
  }
  async function execute(name,args,context,ports){
   if(name==='get_capabilities')return {
-   liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:MCP_STRATEGIES,
+   liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:liveStrategies,
    workflow:['create_project','receive_model','update_setup','get_libraries','get_operation_schema','add_operation',
     'calculate_operations','get_job','show_simulation'],
    target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
@@ -180,6 +207,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    // Returned defaults are a valid parameters input, not an internal project
    // snapshot. Setup, tool linkage and other strategies have separate scopes.
    const supportedDefaults=Object.fromEntries(Object.keys(parameters.properties).filter(key=>base.parameters[key]!==undefined).map(key=>[key,base.parameters[key]]));
+   if(args.operation==='drill')delete supportedDefaults.tool;
    return {operation:args.operation,label:operationNames[args.operation],parameters,defaults:structuredClone(supportedDefaults),defaultToolId:base.parameters.libraryToolId||null,defaultToolNumber:base.toolNumber,notes:['Units are mm, mm/min, rpm, mm/tooth and Vc m/min.','Setup belongs to the project; use update_setup.','Existing operation strategy is immutable.']};
   }
   if(name==='get_job')return jobs.get(args.jobId,context);
@@ -196,6 +224,24 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='create_project'){idle();ensure(context);const ok=await ports.newProject(args.name,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not create the project. Check pending work.');return describeMCPProject(state(ports.activeProjectId()));}
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
+  if(name==='check_machining'){
+   const {request}=localReviewPlan(()=>ports.state(s.id));
+   return {projectId:s.id,revision:s.revision,checked:true,softwareOnly:true,fixtures:s.fixtures?.length??0,
+    operations:request?.operationIds??s.entries.filter(e=>e.selected).map(e=>e.id),
+    limits:'Only calculated paths and configured stock, fixtures, machine and tool geometry. Review simulation locally before any NC release.'};
+  }
+  if(name==='list_machining_features'){
+   const openings=s.model.dxf?[]:cavitySectionOpenings(s.model,args.z);
+   const levels=new Set();
+   for(const t of s.model.triangles)if(t[2]===t[5]&&t[2]===t[8]&&levels.size<128)levels.add(t[2]);
+   return {projectId:s.id,revision:s.revision,size:s.model.size,levels:[...levels].sort((a,b)=>b-a),total:openings.length,
+    openings:openings.slice(0,128).map(({bounds,loops})=>{
+     const [x,y]=bounds.min.map((v,i)=>(bounds.max[i]+v)/2),span=bounds.max.map((v,i)=>v-bounds.min[i]);
+     const r=span[0]/2,round=loops.length===1&&loops[0].length>=16&&Math.abs(span[0]-span[1])<.01&&
+      loops[0].every(([u,v])=>Math.abs(Math.hypot(x-u,y-v)-r)<Math.min(.05,r*.01));
+     return {bounds,boxCenter:{x,y},islands:loops.length-1,...(round?{estimatedDiameter:2*r}:{})};
+    })};
+  }
   if(name==='link_cad_body'){
    const ref=bodies.get(args.bodyRef),controller=ports.solidCraft?.();
    mcpAssert(ref&&ref.owner===context.owner&&ref.session===context.session&&now()<ref.until&&controller,

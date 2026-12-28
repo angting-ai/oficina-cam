@@ -5,7 +5,7 @@ import {MCP_TOOLS,MCP_STRATEGIES,mcpOperationSchema,validateMCPInput} from '../.
 import {genericProfile,customRevision} from '../../../src/postprocessors/custom-profiles.js';
 import {normalize,parseSTL,rotateModel,generate} from '../../../src/cam/engine.js';
 import {parseProject,serializeProject} from '../../../src/projects/project.js';
-import {defaultLibraryTools} from '../../../src/tools/tool-library.js';
+import {defaultDrillingTools,defaultLibraryTools} from '../../../src/tools/tool-library.js';
 import {defaultPresetForTool,presetProposal} from '../../../src/tools/preset-library.js';
 import {defaultMachineProfile} from '../../../src/machines/machine-profile.js';
 import {createProgram,programGcode} from '../../../src/postprocessors/program.js';
@@ -71,6 +71,31 @@ function harness(){
  await query('create_project',{name:'Atlas'});
  assert.equal(h.current().name,'Atlas');
  error(await h.call('create_project',{name:'Denied'},readContext),'READ_ONLY');
+}
+{
+ const h=harness();
+ h.tools.push(...defaultDrillingTools());
+ const blank={width:80,height:50,thickness:10,pockets:[{x:40,y:25,width:40,height:22,depth:4,radius:4}],
+  holes:[10,70].flatMap(x=>[10,40].map(y=>({x,y,diameter:6})))};
+ const query=(name,args={})=>h.call(name,{...h.target(),...args}).then(success);
+ await query('receive_model',{format:'blank',name:'Atlas',blank});
+ const features=await query('list_machining_features');
+ assert.equal(features.openings.length,5);
+ assert.equal(features.openings.filter(x=>x.estimatedDiameter).length,4);
+ const settings={limitBottomRef:'custom',limitBottomOffset:-4,cavitySeeds:[{x:40,y:25}],step:1,depth:2,allowance:0};
+ await query('add_operation',{operation:'contours2d',toolId:'default-flat-4-15',parameters:{...settings,contourMultiLayer:true}});
+ await query('add_operation',{operation:'drill',toolId:'default-hss-drill-6-57',
+  parameters:{centers:blank.holes.map(({x,y})=>({x,y})),limitBottomRef:'custom',limitBottomOffset:-10,
+   drillCycle:'peck',drillPeck:4,feed:180,plunge:180,rpm:3800}});
+ const [rough,drill]=h.current().entries;
+ assert.equal(rough.parameters.areaCavities.length,1);
+ assert.equal(drill.parameters.drillHoles.length,4);
+ for(const e of [rough,drill]){
+  const result=generate(h.current().model,e.parameters);
+  assert.ok(result.paths.length);
+ }
+ await query('add_operation',{operation:'adaptive2d',toolId:'default-flat-4-15',parameters:{...settings,adaptiveLoad:1}});
+ assert.equal(h.current().entries.at(-1).parameters.operation,'adaptive2d');
 }
 function success(result){assert.notEqual(result.isError,true,JSON.stringify(result.structuredContent));return result.structuredContent;}
 function error(result,code){assert.equal(result.isError,true,JSON.stringify(result));assert.equal(result.structuredContent.error.code,code);return result.structuredContent.error;}

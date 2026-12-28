@@ -3,7 +3,8 @@ import {translateText} from '../i18n/i18n.js';
 
 // Source labels from the machining controls. Reuse the active interface catalog and units.
 const cutting={
- bodyRef:'Corpo',automatic:'Atualização automática',scale:'Escala',thickness:'Espessura · mm',
+ centers:'Centros',cavitySeeds:'Cavidades',drillCycle:'Ciclo',drillRetract:'Retração · mm',drillPeck:'Passo vertical · mm',
+ contourMultiLayer:'Múltiplas passadas',bodyRef:'Corpo',automatic:'Atualização automática',scale:'Escala',thickness:'Espessura · mm',
  blank:'Bloco',pockets:'Cavidades',holes:'Furos',radius:'Raio · mm',
  tool:'Geometria',
  diameter:'Diâmetro · mm',

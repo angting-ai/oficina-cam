@@ -395,6 +395,9 @@ assert.equal(reliefEdits,1);assert.equal(refreshes.length,2);
   assert.equal(close.hidden,false);
   assert.equal(focuses.at(-1),'card');
   close.onclick();
+  c.syncRecalculationProgress(running,{run:{external:true,control:{}}});
+  c.syncRecalculationProgress({...running,state:'done',completed:1});
+  assert.equal(dialog.open,false,'a completed MCP job must not obstruct the simulation');
   for(const control of [undefined,{}]){
    c.syncRecalculationProgress(running,{run:{control}});
    c.syncRecalculationProgress({...running,state:'done'});
