@@ -416,24 +416,66 @@ export const workflowChapters = [
     html: `
 <p>O MCP permite que um assistente de IA compatível consulte o Oficina CAM desktop e, quando você permitir, programe o projeto por comandos estruturados. O assistente usa as ferramentas que o aplicativo publica; não precisa clicar em cada campo da interface. O servidor funciona no mesmo computador, enquanto o Oficina CAM está aberto. A versão web não inclui esse servidor.</p>
 <figure><svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">Do assistente ao projeto CAM</title><desc id="mcp-desktop-fluxo-desc">O cliente de IA envia comandos autenticados ao servidor local. Os comandos de projeto identificam o trabalho, e o aplicativo valida as alterações antes de calcular o CAM.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">Cliente de IA</text><text x="90" y="89">Comandos MCP</text><text x="282" y="62">Servidor local</text><text x="282" y="89">Chave + permissão</text><text x="474" y="62">Projeto identificado</text><text x="474" y="89">Revisão conferida</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Dados e percursos</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg><figcaption>O cliente de IA interpreta a solicitação; o Oficina CAM valida e executa os comandos disponíveis.</figcaption></figure>
+<h2 id="mcp-desktop-chat">Conversa com IA</h2>
+<p>Na barra superior do desktop, abra <strong>Conversa com IA</strong>. O servidor MCP externo pode ficar desligado. Antes de
+enviar a primeira mensagem, escolha um assistente instalado que esteja pronto. Para trocar depois, use
+<strong>Nova conversa</strong>.</p>
+<p>Só no desktop, o painel procura Codex e Claude Code. Também lista Antigravity, OpenCode, Mistral Vibe, Grok,
+GitHub Copilot, Qwen Code e Goose com aviso de isolamento não verificado.</p>
+<p>Em <strong>Adicionar ou editar modelo…</strong>, escolha Ollama ou LM Studio em execução neste computador, ou um serviço
+como OpenAI com sua chave de API. Escolha ou digite o modelo e salve. A chave fica no cofre do sistema operacional. Remover o
+modelo não apaga a chave. Use <strong>Apagar chave</strong> para isso.</p>
+<p>Para usar um programa próprio compatível, escolha <strong>Adicionar ou editar assistente…</strong>. Informe o programa e um
+argumento por linha, sem senhas. Use apenas programas de confiança. Assistentes com aviso podem usar ferramentas próprias fora
+do controle do Oficina CAM.</p>
+<p>A mensagem inclui nome, identificação e revisão do projeto e as operações marcadas. A empresa do assistente online recebe a
+conversa e os dados que ele lê, inclusive vistas solicitadas. Um programa local também pode repassar esses dados.</p>
+<ul>
+<li>Cada conversa começa em <strong>Somente leitura</strong>. O assistente pode consultar o projeto.</li>
+<li>Em <strong>Perguntar antes de cada alteração</strong>, confira no cartão a ação, a operação e os valores, como diâmetro e
+avanço. Escolha <strong>Permitir</strong> ou <strong>Negar</strong> antes de vencer o prazo. Se faltar um valor importante,
+negue.</li>
+<li><strong>Alterar sem perguntar, com opção de desfazer</strong> vale só nesta conversa. O assistente pode alterar o projeto
+e calcular percursos. Rascunhos, troca de aba e simulação ainda pedem autorização.</li>
+</ul>
+<p>Durante o cálculo, use <strong>Parar</strong> para interromper a resposta e o cálculo em curso. Se a resposta já terminou,
+cancele na janela de progresso.</p>
+<p>Na aba original, use <strong>Desfazer alterações</strong> junto à mensagem, da mais recente para trás. O limite é de 8
+mensagens com alterações entre as conversas. Se o projeto mudou depois, o aplicativo recusa. Arquivos já salvos não voltam à
+versão anterior. Recalcule os percursos. O salvamento automático fica pausado até você salvar manualmente.</p>
+<p>O assistente nunca exporta G-code nem aciona a máquina pelo Oficina CAM. Confira os parâmetros e a simulação antes de
+liberar o programa.</p>
 <h2 id="mcp-desktop-ativar">Ativar e conectar</h2>
 <ol>
-<li>Abra a versão desktop e conclua a janela inicial. Clique na <strong>engrenagem à direita do GitHub → MCP · Assistentes de IA</strong>.</li>
-<li>Marque <strong>Ativar servidor MCP</strong>, confira a porta e clique em <strong>Aplicar</strong>. O padrão é <code>49731</code>, com endereço <code>http://127.0.0.1:49731/mcp</code>. Aguarde o estado Ativo antes de conectar o cliente.</li>
-<li>Use <strong>Copiar configuração HTTP</strong> e configure um servidor MCP do tipo HTTP no seu cliente de IA. O formato de configuração varia entre clientes; quando houver campos separados, informe o Endereço local e o cabeçalho <code>Authorization: Bearer SUA_CHAVE</code>.</li>
-<li>Conecte o cliente e peça primeiro a lista dos projetos e um resumo do projeto desejado. O modo inicial permite consultas. Para criar ou alterar a programação e calcular percursos, marque <strong>Permitir alterações nos projetos</strong> e aplique.</li>
-<li>Mantenha o aplicativo aberto. Para interromper novos comandos, desmarque Ativar servidor MCP e aplique. As preferências são lembradas nesta instalação; um servidor habilitado volta a iniciar depois que o aplicativo está pronto.</li>
+<li>Na versão desktop, clique na engrenagem e abra <strong>MCP · Assistentes de IA</strong>.</li>
+<li>Marque <strong>Ativar servidor MCP</strong> e clique em <strong>Aplicar</strong>.
+O Oficina CAM se conecta aos assistentes compatíveis que encontrar.</li>
+<li>Se o aplicativo não aparecer, instale-o, abra-o e clique em <strong>Atualizar estado</strong>. Quando aparecer, use
+<strong>Conectar</strong>. Esse botão também pode ligar o servidor com as permissões salvas.</li>
+<li><strong>Configurado</strong> indica que o assistente salvou a configuração. Isso não confirma uma conversa ativa.</li>
+<li>Mantenha o Oficina CAM aberto. Abra uma nova conversa no assistente e peça a lista de projetos.</li>
 </ol>
+<p>O suporte inclui Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code e AtomCode.
+Alguns assistentes precisam ser reiniciados.</p>
+<p><strong>Última chamada</strong> mostra o último comando recebido pelo servidor.</p>
+<p>Para remover a configuração do assistente, clique em <strong>Desconectar</strong>. O servidor continua no estado atual.</p>
+<p>Para cortar o acesso de todos os aplicativos externos, desmarque <strong>Ativar servidor MCP</strong> e clique em
+<strong>Aplicar</strong>. As configurações ficam salvas. Ao ligar de novo, o Oficina CAM tenta reconectar os aplicativos
+encontrados, inclusive os desconectados antes.</p>
+<p>Para usar outro cliente local, marque <strong>Ativar servidor MCP</strong> e clique em <strong>Aplicar</strong>.
+Abra <strong>Configuração manual</strong> e use <strong>Copiar configuração HTTP</strong>.
+Cole os dados no cliente. Confira a porta padrão <code>49731</code> ou use a porta que você aplicou.</p>
 <p>A chave é exigida mesmo no modo somente leitura. O servidor escuta apenas em <code>127.0.0.1</code>; um cliente no mesmo computador pode acessá-lo. Um serviço de IA que executa sua conexão MCP em outro servidor não consegue alcançar este endereço local. Os dados retornados seguem o tratamento do cliente e do provedor de IA escolhido.</p>
 <h2 id="mcp-desktop-controles">Controles da conexão</h2>
 <table><thead><tr><th>Controle</th><th>Uso</th></tr></thead><tbody>
 <tr><td>Ativar servidor MCP</td><td>Começa desmarcado. Aplicar inicia ou encerra o atendimento local.</td></tr>
 <tr><td>Permitir alterações nos projetos</td><td>Começa desmarcado. Libera os comandos que mudam projetos, operações, seleção ou resultados calculados. Não dá acesso irrestrito ao sistema de arquivos.</td></tr>
-<tr><td>Porta</td><td>Porta TCP local entre 1024 e 65535. Se outro programa já usa a porta, escolha outra e atualize também o endereço no cliente.</td></tr>
-<tr><td>Atualizar estado</td><td>Confere se o servidor realmente está ativo e mostra a situação da conexão. Uma preferência habilitada não significa que uma falha de inicialização foi resolvida.</td></tr>
+<tr><td>Porta</td><td>Porta TCP local entre 1024 e 65535. Só as conexões manuais precisam do novo endereço.</td></tr>
+<tr><td>Atualizar estado</td><td>Verifica o servidor e procura novamente os assistentes neste computador.</td></tr>
 <tr><td>Endereço local</td><td>URL que o cliente deve usar, incluindo <code>/mcp</code>.</td></tr>
 <tr><td>Mostrar chave / Ocultar chave / Copiar chave</td><td>A chave começa oculta. Copie-a somente para o cliente que poderá acessar o aplicativo.</td></tr>
-<tr><td>Gerar nova chave</td><td>Substitui a chave local e invalida a anterior. Atualize a configuração dos clientes que devem continuar conectando.</td></tr>
+<tr><td>Gerar nova chave</td><td>A nova chave invalida a anterior. Atualize apenas as conexões manuais. As feitas pelo botão continuam funcionando.</td></tr>
 <tr><td>Copiar configuração HTTP</td><td>Copia endereço e autenticação para facilitar o cadastro. Não instala nem configura automaticamente outro aplicativo.</td></tr>
 </tbody></table>
 <p>As opções e a chave pertencem à instalação desktop. A chave não é incluída no projeto OFCAM nem em <strong>Exportar configurações</strong>. Ao mudar de computador, configure a conexão e use a chave daquela instalação. A indicação do último comando ajuda a acompanhar a atividade sem exibir seus argumentos.</p>
@@ -449,7 +491,7 @@ export const workflowChapters = [
     }
   }
 }</code></pre>
-<p>Esse é um exemplo genérico. Substitua <code>SUA_CHAVE</code> pela chave exibida no aplicativo e use a porta configurada. Alguns clientes usam outra estrutura para registrar URL e cabeçalhos. A conexão usa <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports" target="_blank" rel="noopener">MCP Streamable HTTP</a> com respostas JSON. Abrir a URL no navegador não equivale a conectar um cliente MCP. Clientes que aceitam apenas transporte stdio precisam de suporte HTTP ou de um adaptador externo; o aplicativo não instala esse adaptador.</p>
+<p>Esse é um exemplo genérico. Substitua <code>SUA_CHAVE</code> pela chave exibida no aplicativo e use a porta configurada. Alguns clientes usam outra estrutura para registrar URL e cabeçalhos. A conexão usa <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports" target="_blank" rel="noopener">MCP Streamable HTTP</a> com respostas JSON. Abrir a URL no navegador não equivale a conectar um cliente MCP.</p>
 <h2 id="mcp-desktop-projetos">Projetos, revisões e cálculos</h2>
 <p>Comece com <code>get_status</code> e <code>list_projects</code> e use o <code>projectId</code> retornado em <code>get_project</code>. Nomes podem se repetir; o identificador distingue as abas. É permitido consultar o retrato de um projeto inativo. As alterações de projeto atendem somente a aba ativa: use <code>activate_project</code> explicitamente quando necessário. Uma solicitação endereçada nunca é redirecionada para o projeto que estiver aberto por acaso. <code>capture_view</code> também exige que o projeto indicado esteja ativo.</p>
 <p>Antes de alterar um projeto, consulte sua <code>revision</code> atual e envie esse valor como <code>expectedRevision</code>. Consulte novamente após alterações. Se o usuário ou outro comando já modificou o trabalho, uma revisão antiga é recusada: consulte o projeto e reveja a ação. Não repita uma edição com números inventados. Edições pendentes na interface, cálculos e outras atividades podem impedir comandos incompatíveis até serem concluídos ou cancelados.</p>
@@ -486,8 +528,8 @@ export const workflowChapters = [
 <h2 id="mcp-desktop-problemas">Quando a conexão ou um comando falhar</h2>
 <table><thead><tr><th>Situação</th><th>O que conferir</th></tr></thead><tbody>
 <tr><td>Conexão recusada ou servidor desativado</td><td>Mantenha o desktop aberto, habilite o servidor, aplique e consulte Atualizar estado. Confira a porta e o endereço completo.</td></tr>
-<tr><td>Porta ocupada</td><td>Escolha outra porta livre e copie novamente a configuração para o cliente.</td></tr>
-<tr><td>Autenticação recusada</td><td>Confira o cabeçalho Bearer. Após gerar outra chave, a configuração antiga deixa de funcionar.</td></tr>
+<tr><td>Porta ocupada</td><td>Escolha uma porta livre e clique em Aplicar. Atualize apenas as conexões manuais.</td></tr>
+<tr><td>Autenticação recusada</td><td>Na configuração manual, confira o cabeçalho Bearer e use a chave atual.</td></tr>
 <tr><td>Alterações não permitidas</td><td>Habilite Permitir alterações nos projetos somente quando quiser que o cliente faça essas ações; consultas não precisam dessa permissão.</td></tr>
 <tr><td>Projeto, revisão ou tarefa desatualizados</td><td>Liste e consulte novamente o projeto ou a tarefa. Não troque silenciosamente para outro trabalho nem presuma que um cálculo terminou.</td></tr>
 <tr><td>Aplicativo ocupado ou edição pendente</td><td>Conclua, salve ou descarte a edição pela interface, ou aguarde a atividade em andamento. Depois consulte o estado novamente.</td></tr>

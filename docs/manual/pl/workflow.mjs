@@ -198,14 +198,62 @@ export const workflowChapters = [
   summary:`Lokalny serwer MCP umożliwia autoryzowanym przez Ciebie klientom dostęp do otwartych projektów. Wersja internetowa nie ma tego serwera.`,
   html:`
 <svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">Od asystenta do projektu CAM</title><desc id="mcp-desktop-fluxo-desc">Klient AI wysyła polecenia do serwera lokalnego z uwierzytelnieniem. Przed obliczeniem sprawdzane są projekt i zmiany.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">Klient AI</text><text x="90" y="89">Polecenia MCP</text><text x="282" y="62">Serwer lokalny</text><text x="282" y="89">Klucz i uprawnienia</text><text x="474" y="62">Projekt docelowy</text><text x="474" y="89">Kontrola rewizji</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Dane i ścieżki</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg>
+<h2 id="mcp-desktop-chat">Czat z AI</h2>
+<p>Na górnym pasku aplikacji komputerowej otwórz <strong>Czat z AI</strong>. Zewnętrzny serwer MCP może pozostać wyłączony.
+Przed pierwszą wiadomością wybierz zainstalowanego asystenta gotowego do pracy. Aby go później zmienić, wybierz
+<strong>Nowa rozmowa</strong>.</p>
+<p>Panel jest dostępny tylko w aplikacji komputerowej. Wyszukuje Codex i Claude Code. Przy Antigravity, OpenCode,
+Mistral Vibe, Grok, GitHub Copilot, Qwen Code i Goose pojawia się ostrzeżenie, bo izolacja narzędzi nie została
+sprawdzona.</p>
+<p>W <strong>Dodaj lub zmień model…</strong> wybierz Ollama lub LM Studio uruchomione na tym komputerze albo usługę taką jak
+OpenAI z własnym kluczem API. Wybierz lub wpisz nazwę modelu i zapisz. Klucz pozostaje w systemowym magazynie poświadczeń
+nawet po usunięciu modelu. Aby go skasować, wybierz <strong>Usuń klucz</strong>.</p>
+<p>Aby użyć własnego zgodnego programu, wybierz <strong>Dodaj lub edytuj asystenta…</strong>. Podaj program i po jednym
+argumencie w wierszu. Nie wpisuj haseł. Używaj tylko zaufanych programów. Asystenci oznaczeni ostrzeżeniem mogą używać
+własnych narzędzi poza kontrolą Oficina CAM.</p>
+<p>Wiadomość zawiera nazwę, identyfikator i wersję projektu oraz zaznaczone operacje. Dostawca asystenta online otrzymuje
+rozmowę i odczytane dane projektu, w tym żądane widoki. Program lokalny też może je przekazać dalej.</p>
+<ul>
+<li>Każda rozmowa zaczyna się w trybie <strong>Tylko odczyt</strong>. Asystent może przeglądać projekt.</li>
+<li>W trybie <strong>Pytaj przed każdą zmianą</strong> sprawdź na karcie czynność, operację i wartości, np. średnicę i posuw.
+Przed upływem czasu wybierz <strong>Zezwól</strong> lub <strong>Odmów</strong>. Jeśli brakuje istotnej wartości, odmów.</li>
+<li><strong>Zmieniaj bez pytania, z możliwością cofnięcia</strong> dotyczy tylko tej rozmowy. Asystent może zmieniać projekt i
+obliczać ścieżki. Szkice, przełączanie kart i symulacja nadal wymagają zgody.</li>
+</ul>
+<p>Podczas obliczeń <strong>Zatrzymaj</strong> przerywa odpowiedź i trwające obliczenia. Jeśli odpowiedź już się zakończyła,
+anuluj obliczenia w oknie postępu.</p>
+<p>Na pierwotnej karcie wybierz <strong>Cofnij zmiany</strong> obok wiadomości, zaczynając od najnowszej. Limit to 8
+wiadomości ze zmianami łącznie dla wszystkich rozmów. Późniejsza zmiana projektu blokuje cofnięcie. Zapisane pliki pozostają
+bez zmian. Ponownie oblicz ścieżki. Automatyczny zapis zostanie wznowiony po ręcznym zapisaniu projektu.</p>
+<p>Asystent nie może eksportować kodu G-code ani sterować obrabiarką przez Oficina CAM. Przed zatwierdzeniem programu sprawdź
+parametry i symulację.</p>
 <h2 id="mcp-desktop-ativar">Łączenie</h2>
-<p>Włącz serwer MCP w ustawieniach aplikacji. Domyślny port to <code>49731</code>, a adres ma postać <code>http://127.0.0.1:49731/mcp</code>. Zastosuj zmiany i poczekaj na stan aktywny. Skopiuj konfigurację HTTP do zaufanego klienta.</p>
+<ol>
+<li>W aplikacji na komputerze kliknij koło zębate i otwórz <strong>MCP · Asystenci AI</strong>.</li>
+<li>Zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>.
+Oficina CAM połączy się z wykrytymi asystentami.</li>
+<li>Jeśli aplikacji brakuje, zainstaluj ją, uruchom i kliknij <strong>Odśwież stan</strong>. Obok nazwy wybierz
+<strong>Połącz</strong>. Ten przycisk może też uruchomić serwer z zapisanymi uprawnieniami.</li>
+<li>Stan <strong>Skonfigurowany</strong> oznacza, że asystent zapisał ustawienia. Nie potwierdza, że rozmowa trwa.</li>
+<li>Pozostaw program Oficina CAM otwarty. Rozpocznij nową rozmowę z asystentem i poproś o listę projektów.</li>
+</ol>
+<p>Obsługiwane aplikacje to Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code i AtomCode.
+Niektóre aplikacje wymagają ponownego uruchomienia.</p>
+<p>Pole <strong>Ostatnie wywołanie</strong> pokazuje ostatnie polecenie odebrane przez serwer.</p>
+<p>Kliknij <strong>Rozłącz</strong>, aby usunąć wpis z ustawień asystenta. Stan serwera się nie zmieni.</p>
+<p>Aby odciąć dostęp wszystkim aplikacjom zewnętrznym, usuń zaznaczenie <strong>Włącz serwer MCP</strong> i kliknij
+<strong>Zastosuj</strong>. Ustawienia pozostaną zapisane. Przy ponownym włączeniu Oficina CAM próbuje połączyć wykryte
+aplikacje, również wcześniej rozłączone.</p>
+<p>Aby użyć innego klienta lokalnego, zaznacz <strong>Włącz serwer MCP</strong> i kliknij <strong>Zastosuj</strong>.
+Otwórz sekcję <strong>Konfiguracja ręczna</strong> i wybierz <strong>Kopiuj konfigurację HTTP</strong>.
+Wklej dane w kliencie. Użyj domyślnego portu <code>49731</code> lub wybranego przez siebie portu.</p>
 <h2 id="mcp-desktop-controles">Kontrola dostępu</h2>
-<p>Najpierw wypróbuj odczyt informacji o projekcie z uprawnieniem tylko do odczytu. Na zmiany zezwalaj dopiero po wykonaniu kopii zapasowej. Nie udostępniaj klucza. Po wygenerowaniu nowego klucza zaktualizuj także klienta. Jeśli nie zamierzasz korzystać z serwera, wyłącz go. Sprawdź osobno, jakie dane klient wysyła do usług zdalnych.</p>
+<p>Najpierw wypróbuj odczyt informacji o projekcie z uprawnieniem tylko do odczytu. Na zmiany zezwalaj dopiero po wykonaniu kopii zapasowej. Nie udostępniaj klucza. Jeśli nie zamierzasz korzystać z serwera, wyłącz go. Sprawdź osobno, jakie dane klient wysyła do usług zdalnych.</p>
 <table><thead><tr><th>Ustawienie</th><th>Jak go używać?</th></tr></thead><tbody>
 <tr><td>Serwer</td><td>Przy pierwszym uruchomieniu jest wyłączony. Po włączeniu pozostaw aplikację otwartą. Jeśli preferencja jest zapisana, serwer uruchamia się ponownie, gdy aplikacja jest gotowa.</td></tr>
 <tr><td>Adres lokalny</td><td>Klient musi działać na tym samym komputerze. Dla usługi działającej na innym komputerze 127.0.0.1 oznacza jej własny komputer. Zachowaj końcówkę adresu <code>/mcp</code>.</td></tr>
-<tr><td>Klucz dostępu</td><td>Jest wymagany także przy dostępie tylko do odczytu. Nie pokazuj go na zrzutach ekranu ani w wiadomościach do pomocy technicznej. Po wygenerowaniu nowego klucza dotychczasowa konfiguracja klienta przestaje działać.</td></tr>
+<tr><td>Klucz dostępu</td><td>Jest wymagany także przy dostępie tylko do odczytu. Nie pokazuj go na zrzutach ekranu ani w wiadomościach do pomocy technicznej. Nowy klucz zastępuje poprzedni. Zaktualizuj tylko połączenia ręczne. Połączenia utworzone przyciskiem nadal działają.</td></tr>
 <tr><td>Zezwalaj na zmiany w projekcie</td><td>Włącz je, jeśli klient ma otrzymywać zadania takie jak tworzenie projektu, zmiana operacji i uruchamianie obliczeń. Biblioteki współdzielone są dostępne tylko do odczytu. Po zakończeniu pracy przejrzyj uprawnienia.</td></tr>
 </tbody></table>
 <p>Choć serwer przyjmuje wyłącznie połączenia lokalne, wybrany klient AI może przekazywać otrzymane dane swojemu dostawcy. Przed pracą z poufną częścią sprawdź sposób działania klienta i jego zasady dotyczące danych.</p>
@@ -257,6 +305,7 @@ export const workflowChapters = [
 <p>Program NC sprawdź i wyeksportuj lokalnie w aplikacji. Klient MCP nie uzyska dostępu do NC po zezwoleniu na zmiany w projekcie ani po wybraniu postprocesora w polu <code>postProcessor</code> (np. <code>mach3</code>, <code>grbl</code> lub <code>linuxcnc</code>). Po zmianie ustawień MCP lub wygenerowaniu nowego klucza wcześniejsze identyfikatory wyników tracą ważność.</p>
 <p>Wyniki są przechowywane w pamięci jako niezmienne kopie. Ich czas życia wynosi 30 minut. Pamięć podręczna mieści najwyżej cztery wyniki i 128 MiB. Jeśli starszy wpis zostanie usunięty wcześniej, wyeksportuj ponownie i zacznij od pierwszego bajtu z nowym identyfikatorem. Ponieważ znaki UTF-8 mogą zajmować kilka bajtów, zamiast ręcznie obliczać następną pozycję, użyj wartości z odpowiedzi. Zapisanie pliku na dysku należy do klienta.</p>
 <h2 id="mcp-desktop-problemas">Błędy</h2>
+<p>Po zmianie portu zaktualizuj adres tylko w połączeniach ręcznych.</p>
 <p>Sprawdź adres, port, klucz Bearer i uprawnienia. Gdy aplikacja jest zajęta, poczekaj na zakończenie bieżącej czynności. Przy niezgodności rewizji odczytaj dane ponownie. <a href="#solidcraft-desktop">Połączenie z SolidCraft</a> jest niezależne od tego serwera.</p>
 `
  },

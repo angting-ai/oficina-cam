@@ -198,14 +198,62 @@ export const workflowChapters = [
   summary:`Yerel MCP sunucusu, yetkilendirdiğiniz istemcilerin açık projelere erişmesini sağlar. Web sürümünde bu sunucu yoktur.`,
   html:`
 <svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">Yardımcıdan CAM projesine</title><desc id="mcp-desktop-fluxo-desc">Yapay zekâ istemcisi yerel sunucuya kimlik doğrulamasıyla komut gönderir. Hesaplamadan önce proje ve değişiklikler denetlenir.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">YZ istemcisi</text><text x="90" y="89">MCP komutları</text><text x="282" y="62">Yerel sunucu</text><text x="282" y="89">Anahtar ve izin</text><text x="474" y="62">Hedef proje</text><text x="474" y="89">Sürüm denetimi</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Veriler ve yollar</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg>
+<h2 id="mcp-desktop-chat">Yapay zekâ</h2>
+<p>Masaüstü uygulamasının üst çubuğundan <strong>Yapay zekâ</strong> panelini açın. Harici MCP sunucusu kapalı kalabilir. İlk
+mesajdan önce kurulu ve hazır bir asistan seçin. Daha sonra değiştirmek için <strong>Yeni sohbet</strong> seçeneğini
+kullanın.</p>
+<p>Yalnızca masaüstünde bulunan panel Codex ve Claude Code’u arar. Antigravity, OpenCode, Mistral Vibe, Grok,
+GitHub Copilot, Qwen Code ve Goose için araçların yalıtımı doğrulanmadığından uyarı gösterir.</p>
+<p><strong>Model ekle veya düzenle…</strong> ile bu bilgisayarda çalışan Ollama veya LM Studio’yu ya da API anahtarınızla
+OpenAI gibi bir hizmeti seçin. Modeli seçin veya adını yazıp kaydedin. Anahtar işletim sisteminin kimlik bilgileri kasasında
+saklanır. Modeli kaldırmak anahtarı silmez. Bunun için <strong>Anahtarı sil</strong> düğmesini kullanın.</p>
+<p>Kendi uyumlu programınız için <strong>Asistan ekle veya düzenle…</strong> seçeneğini kullanın. Programı belirtin ve her
+satıra bir argüman yazın. Parola girmeyin. Yalnızca güvendiğiniz programları kullanın. Uyarı işareti olan asistanlar kendi
+araçlarını Oficina CAM’in denetimi dışında kullanabilir.</p>
+<p>Mesajla birlikte proje adı, kimliği, revizyonu ve işaretli işlemler gönderilir. Çevrimiçi asistanın sağlayıcısı sohbeti ve
+istenen görünümler dahil okunan proje verilerini alır. Yerel programlar da bu verileri iletebilir.</p>
+<ul>
+<li>Her sohbet <strong>Salt okunur</strong> izniyle başlar. Asistan projeyi inceleyebilir.</li>
+<li><strong>Her değişiklikten önce sor</strong> seçeneğinde karttaki isteği, işlemi, çap ve ilerleme gibi değerleri kontrol
+edin. Süre dolmadan <strong>İzin ver</strong> veya <strong>Reddet</strong> düğmesine tıklayın. Önemli bir değer eksikse
+reddedin.</li>
+<li><strong>Sormadan değiştir, geri almaya izin ver</strong> yalnızca bu sohbet için geçerlidir. Asistan projeyi
+değiştirebilir ve takım yollarını hesaplayabilir. Taslaklar, sekme değişiklikleri ve simülasyon yine onay gerektirir.</li>
+</ul>
+<p>Hesaplama sırasında <strong>Durdur</strong> yanıtı ve devam eden hesaplamayı durdurur. Yanıt bittiyse hesaplamayı ilerleme
+penceresinden iptal edin.</p>
+<p>İlk sekmede en yeni mesajdan başlayarak mesajın yanındaki <strong>Değişiklikleri geri al</strong> düğmesini kullanın. Tüm
+sohbetlerde değişiklik yapan son 8 mesaja kadar geri alabilirsiniz. Proje sonradan değiştiyse istek reddedilir. Kaydedilmiş
+dosyalar eski hâline dönmez. Takım yollarını yeniden hesaplayın. Otomatik kayıt, elle kaydedene kadar durur.</p>
+<p>Asistan Oficina CAM üzerinden G-code dosyası dışa aktaramaz veya tezgâhı çalıştıramaz. Programı onaylamadan önce
+parametreleri ve simülasyonu kontrol edin.</p>
 <h2 id="mcp-desktop-ativar">Bağlanma</h2>
-<p>Sistem ayarlarında MCP sunucusunu etkinleştirin. Varsayılan bağlantı noktası <code>49731</code>, adres <code>http://127.0.0.1:49731/mcp</code> şeklindedir. Uygulayıp etkin durumu bekleyin. HTTP yapılandırmasını güvenilir istemciye kopyalayın.</p>
+<ol>
+<li>Masaüstü uygulamasında dişli simgesine tıklayıp <strong>MCP · Yapay zekâ asistanları</strong> bölümünü açın.</li>
+<li><strong>MCP sunucusunu etkinleştir</strong> kutusunu işaretleyip <strong>Uygula</strong> düğmesine tıklayın.
+Oficina CAM, bulduğu desteklenen asistanlara bağlanır.</li>
+<li>Uygulama görünmüyorsa kurup açın ve <strong>Durumu yenile</strong> düğmesine tıklayın. Adının yanındaki
+<strong>Bağlan</strong> düğmesi sunucuyu kayıtlı izinlerle de başlatabilir.</li>
+<li><strong>Yapılandırıldı</strong> ifadesi asistanın ayarları kaydettiğini gösterir. Sohbetin sürdüğü anlamına gelmez.</li>
+<li>Oficina CAM’i açık tutun. Asistanla yeni bir sohbet başlatıp proje listesini isteyin.</li>
+</ol>
+<p>Desteklenen uygulamalar arasında Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code ve AtomCode bulunur.
+Bazı asistanları yeniden başlatmanız gerekir.</p>
+<p><strong>Son çağrı</strong> sunucunun aldığı son komutu gösterir.</p>
+<p>Ayarı asistandan kaldırmak için <strong>Bağlantıyı kes</strong> düğmesine tıklayın. Sunucunun durumu değişmez.</p>
+<p>Tüm harici uygulamaların erişimini durdurmak için <strong>MCP sunucusunu etkinleştir</strong> işaretini kaldırıp
+<strong>Uygula</strong> düğmesine tıklayın. Ayarlar saklanır. Yeniden etkinleştirdiğinizde Oficina CAM, bağlantısını
+kestiğiniz uygulamalar dahil bulduğu uygulamalara tekrar bağlanmayı dener.</p>
+<p>Başka bir yerel istemci için <strong>MCP sunucusunu etkinleştir</strong> seçeneğini işaretleyip <strong>Uygula</strong> düğmesine tıklayın.
+<strong>Elle yapılandırma</strong> bölümünü açıp <strong>HTTP yapılandırmasını kopyala</strong> düğmesine tıklayın.
+Ayarları istemciye yapıştırın. Varsayılan <code>49731</code> bağlantı noktasını veya seçtiğiniz değeri kullanın.</p>
 <h2 id="mcp-desktop-controles">Erişim denetimi</h2>
-<p>Önce yalnızca okuma yetkisiyle proje bilgilerini sınayın. Değişikliklere ancak yedek aldıktan sonra izin verin. Anahtarı paylaşmayın. Anahtar yenilendiğinde istemciyi de güncelleyin. Kullanmayacaksanız sunucuyu kapatın. İstemcinin hangi verileri uzaktaki hizmetlere gönderdiğini ayrıca kontrol edin.</p>
+<p>Önce yalnızca okuma yetkisiyle proje bilgilerini sınayın. Değişikliklere ancak yedek aldıktan sonra izin verin. Anahtarı paylaşmayın. Kullanmayacaksanız sunucuyu kapatın. İstemcinin hangi verileri uzaktaki hizmetlere gönderdiğini ayrıca kontrol edin.</p>
 <table><thead><tr><th>Ayar</th><th>Nasıl kullanılır?</th></tr></thead><tbody>
 <tr><td>Sunucu</td><td>İlk açılışta kapalıdır. Etkinleştirdikten sonra uygulamayı açık tutun. Tercih kayıtlıysa uygulama hazır olduğunda sunucu yeniden başlar.</td></tr>
 <tr><td>Yerel adres</td><td>İstemci aynı bilgisayarda çalışmalıdır. Başka bilgisayardaki bir hizmet için 127.0.0.1 kendi bilgisayarını ifade eder. Adresin sonundaki <code>/mcp</code> bölümünü koruyun.</td></tr>
-<tr><td>Yetkilendirme anahtarı</td><td>Salt okunur erişimde de zorunludur. Ekran görüntüsünde veya destek iletisinde göstermeyin. Yeni anahtar oluşturduğunuzda eski istemci yapılandırması geçersiz olur.</td></tr>
+<tr><td>Yetkilendirme anahtarı</td><td>Salt okunur erişimde de zorunludur. Ekran görüntüsünde veya destek iletisinde göstermeyin. Eski anahtar geçersiz olur. Yalnızca elle kurulan bağlantıları güncelleyin. Düğmeyle kurulan bağlantılar çalışmaya devam eder.</td></tr>
 <tr><td>Değişiklik izni</td><td>İstemciye proje oluşturma, işlem değiştirme ve hesaplatma gibi görevler verilecekse açın. Paylaşılan kütüphaneler yalnızca okunur. Çalışma bittikten sonra yetkileri gözden geçirin.</td></tr>
 </tbody></table>
 <p>Sunucu yalnızca yerel bağlantı kabul etse de seçtiğiniz yapay zekâ istemcisi aldığı verileri kendi sağlayıcısına iletebilir. Gizli bir parçayla çalışmadan önce istemcinin çalışma biçimini ve veri politikasını kontrol edin.</p>
@@ -256,6 +304,7 @@ export const workflowChapters = [
 <p>NC programını yerel olarak inceleyip dışa aktarın. Proje değişikliklerine izin vermek veya <code>postProcessor</code> (<code>mach3</code>, <code>grbl</code>, <code>linuxcnc</code>) seçmek NC erişimi sağlamaz. MCP ayarları değiştirildiğinde veya anahtar yenilendiğinde önceki çıktı kimlikleri geçersiz olur.</p>
 <p>Çıktılar bellekte değişmez kopyalar hâlinde tutulur. Ömürleri 30 dakikadır. Önbellek en fazla dört çıktı ve 128 MiB tutabilir. Eski kayıt daha önce düşerse yeniden dışa aktarın ve yeni kimlikle ilk bayttan başlayın. UTF-8 karakterleri birden çok bayt içerebildiğinden sonraki konumu elle hesaplamak yerine yanıttaki değeri kullanın. Dosyayı diske yazma işi istemciye aittir.</p>
 <h2 id="mcp-desktop-problemas">Hatalar</h2>
+<p>Bağlantı noktasını değiştirdiğinizde adresi yalnızca elle kurulan bağlantılarda güncelleyin.</p>
 <p>Adres, bağlantı noktası, Bearer anahtarı ve izinleri doğrulayın. Meşgul uygulamada işlemin bitmesini bekleyin. Sürüm uyuşmazlığında yeniden okuyun. <a href="#solidcraft-desktop">SolidCraft bağlantısı</a> bu sunucudan bağımsızdır.</p>
 `
  },

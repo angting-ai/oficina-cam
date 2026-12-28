@@ -1,3 +1,4 @@
+import {createChatUndo} from './agent-chat-undo.js';
 import {reviewOrigin,originReviewMessage} from '../geometry/origin-geometry.js';
 import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
@@ -50,7 +51,8 @@ const artifactErrors={
 
 // UI integration is a narrow adapter. Geometry/planning/export still use the
 // exact same validators and post-processor as manual programming.
-export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now()}={}){
+export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now(),...tabs}={}){
+ const undo=createChatUndo(ports,tabs);
  let mutating=false,confirming=false,artifactGeneration=0,artifactSession,artifactPolicy;
  const jobs=ports.jobs??createCalculationJobs({uuid,now}),artifacts=new Map();
  let inputs,loading;
@@ -140,7 +142,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   const item={artifactId:uuid(),kind:'ofcam',projectId,revision,name:safeFilename(name,'.ofcam'),mimeType:'application/json',byteLength:bytes.length,createdAt:now(),bytes};artifacts.set(item.artifactId,{...item,recheck,owner:context.owner??context.session});
   const {bytes:_,...metadata}=item;return {...metadata,expiresAt:Math.min(item.createdAt+artifactLifetime,context.sessionExpiresAt??Infinity),nextOffset:0};
  }
- async function execute(name,args,context){
+ async function execute(name,args,context,ports){
   if(name==='get_status')return {ready:true,activeProjectId:ports.activeProjectId(),busy:ports.busy({simulation:true})||null,softwareOnly:true};
   if(name==='list_projects')return {projects:ports.projects().map(({projectId,revision,name,active,operations,pendingEdits})=>
    ({projectId,revision,name:projectLabel(name),active,operations,pendingEdits}))};
@@ -222,6 +224,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
     const fresh=checkTarget({projectId:s.id,expectedRevision:s.revision});
     mcpAssert(fresh.identity===s.identity&&fresh.documentGeneration===s.documentGeneration&&fresh.setupId===s.setupId&&
      fresh.originalModel===s.originalModel&&fresh.model===s.model&&fresh.entries===s.entries&&fresh.stockStamp===s.stockStamp,'REVISION_CONFLICT','Refresh the project.');
+    mcpAssert(!fresh.setup?.originGeometry?.stale,'APP_BUSY',originReviewMessage);
     idle();
     return ports.calculate(operationId,control);
    });
@@ -243,6 +246,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    if(!versioned&&['get_job','cancel_job'].includes(name)&&context.signal?.aborted)throw failure('JOB_NOT_FOUND','Unknown or expired job.');
    ensure(context);
    mcpAssert(name!=='export_gcode','NC_ACCESS_DENIED',ncDenied);
+   const target=undo.forRequest(context);
    if(versioned){
     if(args?.contractVersion!==undefined&&args.contractVersion!==2)throw failure('UNSUPPORTED_VERSION');
     try{validateMCPInput(args,tool.inputSchema);}
@@ -252,7 +256,8 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
      inputs=await loading;
      ensure(context);
     }
-    const result=await inputs.dispatch(name,structuredClone(args),context);
+    const request=target===ports?context:{...context,publishDraft:target.publishDraft};
+    const result=await inputs.dispatch(name,structuredClone(args),request);
     ensure(context);
     return output(result);
    }
@@ -269,7 +274,9 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    if(args.projectId&&ports.state(args.projectId)?.assisted)throw failure('NC_ACCESS_DENIED',ncDenied);
    if(name==='export_project'||name==='read_artifact')bindArtifacts(context);
    if(!tool.annotations.readOnlyHint){mcpAssert(context.allowChanges===true,'READ_ONLY','Enable Allow project changes in desktop MCP settings.');mcpAssert(!mutating,'APP_BUSY','Another MCP change is in progress.');mutating=true;acquired=true;}
-   const value=await execute(name,args,context);ensure(context);return value?.content?value:output(value);
+   const value=await execute(name,args,context,target);
+   ensure(context);
+   return value?.content?value:output(value);
   }catch(error){
    if(versioned){
     const revision=Number.isSafeInteger(args?.expectedRevision)?args.expectedRevision:null;
@@ -284,5 +291,5 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   }
   finally{if(acquired)mutating=false;}
  }
- return {call};
+ return {call,undo:undo.local};
 }

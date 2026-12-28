@@ -1,3 +1,4 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -339,7 +340,7 @@ assert.equal(reliefEdits,1);assert.equal(refreshes.length,2);
  }
  editingName=null;context.syncStrategyPresentation();assert.equal(picker.hidden,false);assert.equal(name.hidden,true);assert.equal(name.textContent,'');assert.equal(picker.buttons[0].disabled,true,'presentation does not unlock a control');
 }
-// Recalculation progress is modal while running and retains the final result.
+// External MCP progress is modal while running and retains the final result.
 // Dismissing a result must not reopen it on unrelated application renders.
 {
  const nodes=new Map(),events={},focuses=[];let opens=0,closes=0,cancels=0;
@@ -368,6 +369,41 @@ assert.equal(reliefEdits,1);assert.equal(refreshes.length,2);
  c.syncRecalculationProgress({state:'done',completed:2,total:2,message:'Percursos atualizados.'});assert.equal(dialog.open,false);assert.equal(opens,1,'a render after dismissal does not reopen an old result');
  for(const state of ['cancelled','error']){c.syncRecalculationProgress({state:'running',completed:0,total:1});assert.equal(dialog.open,true);cancel.onclick();assert.equal(cancels,state==='cancelled'?1:2,'the moved cancel button retains its handler');c.syncRecalculationProgress({state,completed:0,total:1});assert.equal(dialog.open,true);assert.equal(cancel.hidden,true);assert.equal(close.hidden,false);assert.equal(dialog.dataset.state,state);events.cancel({preventDefault(){}});assert.equal(dialog.open,false);c.syncRecalculationProgress({state,completed:0,total:1});assert.equal(dialog.open,false);}
  anchor.hidden=true;c.syncRecalculationProgress({state:'running',completed:0,total:1});assert.equal(dialog.open,true);c.syncRecalculationProgress(null);assert.equal(dialog.open,false,'opening/resetting a project clears stale progress');assert.equal(vm.runInContext('recalcState',c),null);assert.equal(focuses.at(-1),'tree-model','a trigger hidden after completion falls back to a visible tree control');
+ test('chat progress preserves approval focus, closes on success and retains failures',()=>{
+  const starts=[];
+  const navigation=vm.runInContext('navigation',c);
+  navigation.start=chat=>{
+   starts.push(chat);
+   dialog.open=true;
+   return true;
+  };
+  const card={closest:()=>true,focus:()=>focuses.push('card')};
+  c.document.activeElement=card;
+  const run={control:{chat:true}};
+  const running={state:'running',completed:0,total:1};
+  c.syncRecalculationProgress(running,{run});
+  assert.equal(focuses.at(-1),'card');
+  assert.equal(cancel.hidden,false);
+  c.syncRecalculationProgress(running,{run});
+  assert.deepEqual(starts,[true]);
+  c.syncRecalculationProgress({...running,state:'done',completed:1});
+  assert.equal(dialog.open,false);
+  assert.equal(focuses.at(-1),'card');
+  c.syncRecalculationProgress(running,{run});
+  c.syncRecalculationProgress({...running,state:'error'});
+  assert.equal(dialog.open,true);
+  assert.equal(close.hidden,false);
+  assert.equal(focuses.at(-1),'card');
+  close.onclick();
+  for(const control of [undefined,{}]){
+   c.syncRecalculationProgress(running,{run:{control}});
+   c.syncRecalculationProgress({...running,state:'done'});
+   assert.equal(dialog.open,true);
+   assert.equal(focuses.at(-1),'recalc-dialog-close');
+   close.onclick();
+  }
+  assert.deepEqual(starts,[true,true,false]);
+ });
 }
 {
  let refreshes=0;ctx.machineLibrary={refresh(){refreshes++;}};ctx.sets.setup={title:'Configuração da montagem',pages:['machine']};ctx.pages.machine={label:'Máquina',node:{...element(),id:'panel-machine'}};

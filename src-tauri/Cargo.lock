@@ -2486,6 +2486,7 @@ name = "oficina-cam"
 version = "0.100.0"
 dependencies = [
  "base64 0.22.1",
+ "dirs",
  "futures-util",
  "getrandom 0.3.4",
  "httparse",
@@ -2494,6 +2495,7 @@ dependencies = [
  "rfd",
  "ring",
  "rustls",
+ "security-framework",
  "serde",
  "serde_json",
  "sha2",
@@ -2503,6 +2505,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

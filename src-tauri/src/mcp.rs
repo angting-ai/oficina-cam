@@ -6,19 +6,27 @@ use serde_json::{json, Value};
 use std::{collections::{HashMap, VecDeque}, fs, io::{Read, Write}, net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, mpsc, Arc, Mutex}, thread::{self, JoinHandle}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 use tauri::{Emitter, State};
 
+pub(crate) const MIN_PORT: u16 = 1024;
 const DEFAULT_PORT: u16 = 49731;
-const MAX_HEADER: usize = 16 * 1024;
-const MAX_BODY: usize = 36 * 1024 * 1024;
+pub(crate) const MAX_HEADER: usize = 16 * 1024;
+pub(crate) const MAX_BODY: usize = 36 * 1024 * 1024;
 const MAX_RESULT: usize = 4 * 1024 * 1024;
 const MAX_CONNECTIONS: usize = 8;
-const CALL_TIMEOUT: Duration = Duration::from_secs(15);
+pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 const PROTOCOL: &str = "2025-11-25";
-const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
-type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
+pub(crate) const PROTOCOLS: &[&str] = &["2025-03-26", "2025-06-18", PROTOCOL];
+pub(crate) mod panel;
+use panel::Policy;
+
+pub(crate) type Dispatch = Arc<dyn Fn(ToolRequest) -> Result<(), String> + Send + Sync>;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Configuration { enabled: bool, port: u16, allow_changes: bool }
+pub(crate) struct Configuration {
+    pub(crate) enabled: bool,
+    pub(crate) port: u16,
+    allow_changes: bool,
+}
 impl Default for Configuration {
     fn default() -> Self { Self { enabled: false, port: DEFAULT_PORT, allow_changes: false } }
 }
@@ -26,7 +34,9 @@ impl Default for Configuration {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolRequest {
-    request_id: String,
+    pub(crate) request_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chat_id: Option<String>,
     owner: Option<u64>,
     session_expires_at: Option<u64>,
     generation: u64,
@@ -59,6 +69,7 @@ struct Pending { sender: mpsc::Sender<Value>, generation: u64, claimed: bool, de
 #[derive(Clone, Copy)]
 struct Client { owner: u64, expires_at: u64 }
 struct Core {
+    policy: Policy,
     clients: Mutex<HashMap<String, Client>>,
     configuration: Mutex<Configuration>,
     token: Mutex<String>,
@@ -87,12 +98,12 @@ fn artifact_error(code: &str, message: &str) -> Value {
 fn nc_denied() -> Value {
     artifact_error("NC_ACCESS_DENIED", "NC output is local only. Review and export the program in Oficina CAM.")
 }
-fn fresh_token() -> Result<String, String> {
+pub(crate) fn fresh_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|_| error("OperationError", "Não foi possível gerar a chave MCP."))?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
-fn token_valid(value: &str) -> bool { value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()) }
+pub(crate) fn token_valid(value: &str) -> bool { value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()) }
 fn private_write(path: &Path, value: &[u8]) -> Result<(), String> {
     // Set permissions on the temporary inode before it ever contains the key.
     let parent = path.parent().ok_or_else(|| error("NotFoundError", "Pasta MCP indisponível."))?;
@@ -107,14 +118,14 @@ fn private_write(path: &Path, value: &[u8]) -> Result<(), String> {
     file.persist(path).map_err(|e| io_error(e.error))?;
     Ok(())
 }
+pub(crate) fn read_token(path: &Path) -> std::io::Result<String> {
+    let mut value = String::new();
+    fs::File::open(path)?.take(257).read_to_string(&mut value)?;
+    Ok(value)
+}
 fn load_token(root: &Path) -> Result<String, String> {
     let path = root.join("mcp-token");
-    let read = || -> std::io::Result<String> {
-        let mut value = String::new();
-        fs::File::open(&path)?.take(257).read_to_string(&mut value)?;
-        Ok(value)
-    };
-    match read() {
+    match read_token(&path) {
         Ok(token) if token_valid(&token) => Ok(token),
         Ok(_) => Err(error("DataError", "Chave MCP inválida. Gere uma nova chave nas configurações.")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => { let token = fresh_token()?; private_write(&path, token.as_bytes())?; Ok(token) }
@@ -128,6 +139,24 @@ fn catalog() -> Vec<Value> {
 }
 
 impl Core {
+    fn new(config: Configuration, token: String, startup_error: Option<String>, policy: Policy, generation: u64) -> Arc<Self> {
+        Arc::new(Self {
+            policy,
+            clients: Mutex::new(HashMap::new()),
+            configuration: Mutex::new(config),
+            token: Mutex::new(token),
+            diagnostics: Mutex::new((startup_error, None)),
+            pending: Mutex::new(HashMap::new()),
+            project_artifacts: Mutex::new(VecDeque::new()),
+            generation: AtomicU64::new(generation),
+            sequence: AtomicU64::new(1),
+            running: AtomicBool::new(false),
+            connections: AtomicUsize::new(0),
+        })
+    }
+    fn tools(&self) -> Vec<Value> {
+        catalog().into_iter().filter(|tool| self.policy.visible(tool["name"].as_str().unwrap_or_default())).collect()
+    }
     fn status(&self) -> Status {
         let config = self.configuration.lock().unwrap().clone();
         let diagnostics = self.diagnostics.lock().unwrap().clone();
@@ -144,6 +173,10 @@ impl Core {
         for (_, value) in pending { let _ = value.sender.send(tool_error("MCP stopped or reconfigured. Inspect the project before retrying.")); }
     }
     fn activity(&self, tool: &str, state: &str) {
+        if let Policy::Panel(gate) = &self.policy {
+            (gate.notify)(panel::Notice::Activity { tool: tool.to_owned(), state: state.to_owned() });
+            return;
+        }
         self.diagnostics.lock().unwrap().1 = Some(Activity { tool: tool.to_owned(), at: now(), state: state.to_owned() });
     }
     fn claim(&self, request_id: &str) -> bool {
@@ -217,14 +250,23 @@ impl Core {
         json!({"content":[{"type":"text","text":safe.to_string()}],"structuredContent":safe})
     }
     fn call(&self, generation: u64, client: Option<Client>, dispatch: &Dispatch, name: &str, arguments: Value, timeout: Duration) -> Value {
-        let tools = catalog();
+        let tools = self.tools();
         let Some(tool) = tools.iter().find(|tool| tool["name"].as_str() == Some(name)) else { return tool_error("Unknown CAM tool."); };
         if !arguments.is_object() { return tool_error("Tool arguments must be an object."); }
-        // readOnlyHint describes project mutation only. It never grants NC access.
-        if name == "export_gcode" {
-            self.activity(name, "denied");
-            return nc_denied();
+        if matches!(&self.policy, Policy::Panel(_)) {
+            let text = arguments.to_string();
+            if text.contains(self.token.lock().unwrap().as_str())
+                || self.clients.lock().unwrap().keys().any(|secret| text.contains(secret.as_str())) {
+                return tool_error("Private MCP arguments rejected.");
+            }
         }
+        let (allow_changes, epoch) = match self.policy.authorize(self, tool, &arguments, client) {
+            Ok(grant) => grant,
+            Err(denied) => {
+                self.activity(name, "denied");
+                return denied;
+            }
+        };
         let owner = client.map(|c| c.owner);
         let requested = if name == "read_artifact" {
             let id = arguments["artifactId"].as_str().unwrap_or_default();
@@ -234,25 +276,39 @@ impl Core {
             }
             Some(id.to_owned())
         } else { None };
-        let config = self.configuration.lock().unwrap().clone();
-        if !config.allow_changes && tool["annotations"]["readOnlyHint"] != Value::Bool(true) {
-            self.activity(name, "denied");
-            return tool_error("MCP is read-only. Enable project changes in Oficina CAM settings to use this tool.");
-        }
         let (sender, receiver) = mpsc::channel();
-        let request_id = format!("{generation}-{}", self.sequence.fetch_add(1, Ordering::SeqCst));
+        let number = self.sequence.fetch_add(1, Ordering::SeqCst);
+        let (request_id, chat_id) = match &self.policy {
+            Policy::External => (format!("{generation}-{number}"), None),
+            Policy::Panel(gate) => (format!("panel-{}-{generation}-{number}", gate.id), Some(gate.id.clone())),
+        };
         let expires_at = now().saturating_add(timeout.as_millis().min(u64::MAX as u128) as u64)
             .min(client.map_or(u64::MAX, |c| c.expires_at));
         let deadline = Instant::now() + timeout;
         {
             let mut pending = self.pending.lock().unwrap();
             if !self.running.load(Ordering::SeqCst) || self.generation.load(Ordering::SeqCst) != generation { return tool_error("MCP is stopped or reconfigured."); }
+            if let Policy::Panel(gate) = &self.policy {
+                if !gate.current(epoch) || expires_at <= now() {
+                    return tool_error("Panel access expired.");
+                }
+            }
             if pending.len() >= MAX_CONNECTIONS { return tool_error("MCP request queue is full. Try again after the current requests finish."); }
             pending.insert(request_id.clone(), Pending { sender, generation, claimed: false, deadline });
         }
         self.activity(name, "running");
-        if dispatch(ToolRequest { request_id: request_id.clone(), generation,
-            owner: client.map(|c| c.owner), session_expires_at: client.map(|c| c.expires_at), name: name.to_owned(), arguments, allow_changes: config.allow_changes, expires_at }).is_err() {
+        let request = ToolRequest {
+            request_id: request_id.clone(),
+            chat_id,
+            generation,
+            owner,
+            session_expires_at: client.map(|c| c.expires_at),
+            name: name.to_owned(),
+            arguments,
+            allow_changes,
+            expires_at,
+        };
+        if dispatch(request).is_err() {
             self.pending.lock().unwrap().remove(&request_id); self.activity(name, "error");
             return tool_error("The desktop interface is not ready. Keep Oficina CAM open and try again.");
         }
@@ -268,12 +324,69 @@ impl Core {
     }
 }
 
+fn listen(listener: TcpListener, port: u16, core: Arc<Core>, dispatch: Dispatch) -> Result<JoinHandle<()>, String> {
+    listener.set_nonblocking(true).map_err(io_error)?;
+    let generation = core.generation.load(Ordering::SeqCst);
+    core.running.store(true, Ordering::SeqCst);
+    let handle = thread::Builder::new().name("oficina-mcp".into()).spawn(move || {
+        while core.running.load(Ordering::SeqCst) && core.generation.load(Ordering::SeqCst) == generation {
+            match listener.accept() {
+                Ok((mut stream, peer)) => {
+                    if !peer.ip().is_loopback() { continue; }
+                    // Winsock accept inherits the nonblocking listener mode.
+                    // Request workers intentionally use blocking I/O with
+                    // deadlines; otherwise partial uploads fail immediately
+                    // with WouldBlock instead of waiting for the next bytes.
+                    if stream.set_nonblocking(false).is_err() { continue; }
+                    if core.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+                        core.connections.fetch_sub(1, Ordering::SeqCst);
+                        if stream.set_write_timeout(Some(Duration::from_secs(1))).is_err() { continue; }
+                        let _ = send_response(&mut stream, Response::message(503, "Too many local MCP connections."));
+                        continue;
+                    }
+                    let child = core.clone();
+                    let next_dispatch = dispatch.clone();
+                    let spawn = thread::Builder::new().name("oficina-mcp-request".into()).spawn(move || {
+                        let _guard = ConnectionGuard(child.clone());
+                        if stream.set_read_timeout(Some(Duration::from_secs(3))).is_err()
+                            || stream.set_write_timeout(Some(Duration::from_secs(3))).is_err() { return; }
+                        let response = match read_request(&mut stream, &child, port, generation) {
+                            Ok(request) => {
+                                let dispatch = match &child.policy {
+                                    Policy::External => next_dispatch,
+                                    Policy::Panel(_) => panel::connected_dispatch(&stream, next_dispatch),
+                                };
+                                handle_request(request, &child, generation, &dispatch)
+                            }
+                            Err(response) => {
+                                let _ = send_response(&mut stream, response);
+                                drain_refused(&mut stream);
+                                return;
+                            }
+                        };
+                        let _ = send_response(&mut stream, response);
+                    });
+                    if spawn.is_err() { core.connections.fetch_sub(1, Ordering::SeqCst); }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(20)),
+                Err(_) => {
+                    let message = "O servidor MCP interrompeu a conexão local. Desative e ative novamente.";
+                    core.diagnostics.lock().unwrap().0 = Some(message.into());
+                    break;
+                }
+            }
+        }
+        if core.generation.load(Ordering::SeqCst) == generation { core.running.store(false, Ordering::SeqCst); }
+    }).map_err(io_error)?;
+    Ok(handle)
+}
+
 impl McpState {
     pub fn new(root: PathBuf) -> Self {
         let mut startup_error = None;
         let config = match fs::read(root.join("mcp-settings.json")) {
             Ok(bytes) => match serde_json::from_slice::<Configuration>(&bytes) {
-                Ok(value) if value.port >= 1024 => value,
+                Ok(value) if value.port >= MIN_PORT => value,
                 _ => { startup_error = Some("Configuração MCP inválida; o servidor permanece desativado.".to_owned()); Configuration::default() }
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Configuration::default(),
@@ -282,9 +395,9 @@ impl McpState {
         let token = load_token(&root).unwrap_or_else(|message| { startup_error = Some(message); String::new() });
         // Even a remembered enabled server waits for the UI to register the
         // broker, then explicitly reapplies its saved configuration.
-        Self { root, core: Arc::new(Core { clients: Mutex::new(HashMap::new()), configuration: Mutex::new(config), token: Mutex::new(token),
-            diagnostics: Mutex::new((startup_error, None)), pending: Mutex::new(HashMap::new()), project_artifacts: Mutex::new(VecDeque::new()),
-            generation: AtomicU64::new(1), sequence: AtomicU64::new(1), running: AtomicBool::new(false), connections: AtomicUsize::new(0) }),
+        Self {
+            root,
+            core: Core::new(config, token, startup_error, Policy::External, 1),
             listener: Mutex::new(None), configure_lane: Mutex::new(()) }
     }
     fn stop_listener(&self) {
@@ -297,48 +410,14 @@ impl McpState {
         if !token_valid(&self.core.token.lock().unwrap()) { return Err(error("DataError", "Gere uma nova chave MCP antes de ativar.")); }
         let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, config.port)))
             .map_err(|_| error("OperationError", "Não foi possível abrir a porta MCP. Ela pode estar em uso; escolha outra porta."))?;
-        listener.set_nonblocking(true).map_err(io_error)?;
-        let core = self.core.clone();
-        let generation = core.generation.load(Ordering::SeqCst);
-        core.running.store(true, Ordering::SeqCst);
-        let handle = thread::Builder::new().name("oficina-mcp".into()).spawn(move || {
-            while core.running.load(Ordering::SeqCst) && core.generation.load(Ordering::SeqCst) == generation {
-                match listener.accept() {
-                    Ok((mut stream, peer)) => {
-                        if !peer.ip().is_loopback() { continue; }
-                        // Winsock accept inherits the nonblocking listener mode.
-                        // Request workers intentionally use blocking I/O with
-                        // deadlines; otherwise partial uploads fail immediately
-                        // with WouldBlock instead of waiting for the next bytes.
-                        if stream.set_nonblocking(false).is_err() { continue; }
-                        if core.connections.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
-                            core.connections.fetch_sub(1, Ordering::SeqCst);
-                            if stream.set_write_timeout(Some(Duration::from_secs(1))).is_err() { continue; }
-                            let _ = send_response(&mut stream, Response::message(503, "Too many local MCP connections.")); continue;
-                        }
-                        let child = core.clone(); let next_dispatch = dispatch.clone();
-                        let spawn = thread::Builder::new().name("oficina-mcp-request".into()).spawn(move || {
-                            let _guard = ConnectionGuard(child.clone());
-                            if stream.set_read_timeout(Some(Duration::from_secs(3))).is_err()
-                                || stream.set_write_timeout(Some(Duration::from_secs(3))).is_err() { return; }
-                            let response = match read_request(&mut stream, &child, config.port, generation) {
-                                Ok(request) => handle_request(request, &child, generation, &next_dispatch), Err(response) => response,
-                            };
-                            let _ = send_response(&mut stream, response);
-                        });
-                        if spawn.is_err() { core.connections.fetch_sub(1, Ordering::SeqCst); }
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(20)),
-                    Err(_) => { core.diagnostics.lock().unwrap().0 = Some("O servidor MCP interrompeu a conexão local. Desative e ative novamente.".into()); break; }
-                }
-            }
-            if core.generation.load(Ordering::SeqCst) == generation { core.running.store(false, Ordering::SeqCst); }
-        }).map_err(io_error)?;
+        let handle = listen(listener, config.port, self.core.clone(), dispatch)?;
         *self.listener.lock().unwrap() = Some(handle);
         Ok(())
     }
     fn configure(&self, config: Configuration, dispatch: Dispatch) -> Result<Status, String> {
-        if config.port < 1024 { return Err(error("DataError", "A porta MCP deve estar entre 1024 e 65535.")); }
+        if config.port < MIN_PORT {
+            return Err(error("DataError", "A porta MCP deve estar entre 1024 e 65535."));
+        }
         let _lane = self.configure_lane.lock().unwrap();
         atomic_write(&self.root.join("mcp-settings.json"), &serde_json::to_vec(&config).map_err(|e| error("DataError", e))?)?;
         self.stop_listener(); *self.core.configuration.lock().unwrap() = config;
@@ -395,8 +474,43 @@ fn check_headers(method: &str, path: &str, headers: &HashMap<String,String>, cor
     if length > MAX_BODY { return Err(header_error(413, "Request exceeds 36 MiB.")); }
     Ok(length)
 }
+// A fresh challenge on the same socket detects a port squatter. It cannot protect
+// against a process that can read the token or a live relay to the real server.
+pub(crate) fn identity_input(token: &str, port: u16, challenge: &str) -> (ring::hmac::Key, String) {
+    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, token.as_bytes());
+    (key, format!("oficina-cam:mcp-identity:v1\n{port}\n{challenge}"))
+}
+
+fn identity_response(
+    method: &str, headers: &HashMap<String, String>, core: &Core, port: u16, generation: u64, trailing: bool,
+) -> Response {
+    if method != "GET" {
+        return Response::empty(405);
+    }
+    let hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
+    if !headers.get("host").is_some_and(|host| hosts.contains(host)) || headers.contains_key("origin") {
+        return header_error(403, "Invalid Host or Origin.");
+    }
+    if trailing || headers.contains_key("transfer-encoding") || headers.contains_key("expect")
+        || headers.get("content-length").is_some_and(|length| length != "0") {
+        return header_error(400, "Unexpected request body.");
+    }
+    let Some(challenge) = headers.get("x-oficina-challenge").filter(|value| token_valid(value)) else {
+        return header_error(400, "Invalid challenge.");
+    };
+    let token = core.token.lock().unwrap();
+    if !core.running.load(Ordering::SeqCst) || core.generation.load(Ordering::SeqCst) != generation || !token_valid(&token) {
+        return header_error(503, "MCP is stopped.");
+    }
+    let (key, input) = identity_input(&token, port, challenge);
+    let tag = ring::hmac::sign(&key, input.as_bytes());
+    let proof: String = tag.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+    Response::json(200, json!({"proof":proof}))
+}
+
 fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64) -> Result<Request, Response> {
     let mut bytes = Vec::with_capacity(4096); let deadline = Instant::now() + Duration::from_secs(15);
+    let mut can_prove_identity = true;
     let (head_length, method, length, client) = loop {
         let mut parsed_headers = [httparse::EMPTY_HEADER; 64];
         let mut parsed = httparse::Request::new(&mut parsed_headers);
@@ -409,6 +523,16 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
                     if headers.insert(header.name.to_ascii_lowercase(), value).is_some() { return Err(header_error(400, "Duplicate HTTP header.")); }
                 }
                 let method = parsed.method.unwrap_or("").to_owned();
+                if can_prove_identity && parsed.path == Some("/mcp-identity") {
+                    let proof = identity_response(&method, &headers, core, port, generation, bytes.len() != head_length);
+                    if proof.status != 200 || !headers.get("connection").is_some_and(|v| v.eq_ignore_ascii_case("keep-alive")) {
+                        return Err(proof);
+                    }
+                    write_response(stream, proof, "keep-alive").map_err(|_| header_error(408, "Request timeout."))?;
+                    can_prove_identity = false;
+                    bytes.clear();
+                    continue;
+                }
                 let length = check_headers(&method, parsed.path.unwrap_or(""), &headers, core, port, generation)?;
                 let client = if let Some(key) = headers.get("mcp-session-id") {
                     let clients = core.clients.lock().unwrap();
@@ -441,13 +565,18 @@ fn read_request(stream: &mut TcpStream, core: &Core, port: u16, generation: u64)
     Ok(Request { method, client, body: bytes.split_off(head_length) })
 }
 fn rpc_error(id: Value, code: i32, message: &str) -> Response { Response::json(200, json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})) }
+pub(crate) fn invalid_request(input: &Value) -> bool {
+    !input.is_object() || input["jsonrpc"] != "2.0" || !input["method"].is_string()
+        || input.get("id").is_some_and(|id| !id.is_null() && !id.is_string() && !id.is_number())
+        || input.get("params").is_some_and(|params| !params.is_object())
+}
 fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dispatch) -> Response {
     if !core.running.load(Ordering::SeqCst) || core.generation.load(Ordering::SeqCst) != generation { return Response::message(503, "MCP is stopped or reconfigured."); }
     if request.method != "POST" { return Response::empty(405); }
     let input: Value = match serde_json::from_slice(&request.body) { Ok(input) => input, Err(_) => return rpc_error(Value::Null, -32700, "Parse error") };
-    if !input.is_object() || input["jsonrpc"] != "2.0" || !input["method"].is_string()
-        || input.get("id").is_some_and(|id| !id.is_null() && !id.is_string() && !id.is_number())
-        || input.get("params").is_some_and(|params| !params.is_object()) { return rpc_error(Value::Null, -32600, "Invalid Request"); }
+    if invalid_request(&input) {
+        return rpc_error(Value::Null, -32600, "Invalid Request");
+    }
     let method = input["method"].as_str().unwrap();
     if !input.as_object().unwrap().contains_key("id") { return Response::empty(202); }
     let id = input["id"].clone(); let params = &input["params"];
@@ -463,16 +592,21 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
                 return Response::message(503, "Session unavailable.");
             }
             session_header = format!("Mcp-Session-Id: {secret}\r\n");
-            clients.insert(secret, Client { owner: core.sequence.fetch_add(1, Ordering::SeqCst), expires_at: now() + 1_800_000 });
+            // A panel session dies with its chat, so a long conversation must not lose the tools midway.
+            let (owner, lifetime) = match &core.policy {
+                Policy::External => (core.sequence.fetch_add(1, Ordering::SeqCst), 1_800_000),
+                Policy::Panel(_) => (panel::next_id(), 86_400_000),
+            };
+            clients.insert(secret, Client { owner, expires_at: now() + lifetime });
             json!({"protocolVersion":if PROTOCOLS.contains(&version) {version} else {PROTOCOL},
                 "capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"oficina-cam","version":env!("CARGO_PKG_VERSION")},
                 "instructions":"Operate only on explicit project IDs and revisions. Units are millimeters and mm/min. Read the CAM schemas before editing. Long calculations return job IDs. This server does not control a CNC machine."})
         }
         "ping" => json!({}),
-        "tools/list" => json!({"tools":catalog()}),
+        "tools/list" => json!({"tools":core.tools()}),
         "tools/call" => {
             let Some(name) = params["name"].as_str() else { return rpc_error(id, -32602, "Tool name is required"); };
-            if !catalog().iter().any(|tool| tool["name"].as_str() == Some(name)) { return rpc_error(id, -32602, "Unknown tool"); }
+            if !core.tools().iter().any(|tool| tool["name"].as_str() == Some(name)) { return rpc_error(id, -32602, "Unknown tool"); }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
             if !args.is_object() { return rpc_error(id, -32602, "Expected an arguments object"); }
             let versioned = args.get("contractVersion").is_some() || args.get("draftId").is_some()
@@ -509,12 +643,29 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
     response
 }
 fn send_response(stream: &mut TcpStream, response: Response) -> std::io::Result<()> {
+    write_response(stream, response, "close")
+}
+fn write_response(stream: &mut TcpStream, response: Response, connection: &str) -> std::io::Result<()> {
     let reason = match response.status { 200=>"OK",202=>"Accepted",400=>"Bad Request",401=>"Unauthorized",403=>"Forbidden",404=>"Not Found",405=>"Method Not Allowed",406=>"Not Acceptable",408=>"Request Timeout",411=>"Length Required",413=>"Content Too Large",415=>"Unsupported Media Type",431=>"Request Header Fields Too Large",503=>"Service Unavailable",_=>"Error" };
     let content_type = if response.events { "text/event-stream" } else { "application/json" };
-    write!(stream,"HTTP/1.1 {} {}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n{}\r\n",response.status,reason,response.body.len(),response.extra)?;
+    write!(stream, "HTTP/1.1 {} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
+        Cache-Control: no-store\r\nConnection: {connection}\r\n{}\r\n", response.status, response.body.len(), response.extra)?;
     stream.write_all(&response.body)
 }
-fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
+// Closing with unread input can reset the socket and discard the refusal.
+fn drain_refused(stream: &mut TcpStream) {
+    if stream.shutdown(std::net::Shutdown::Write).is_err() || stream.set_read_timeout(Some(Duration::from_millis(250))).is_err() {
+        return;
+    }
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let mut part = [0u8; 16384];
+    while Instant::now() < deadline {
+        if !matches!(stream.read(&mut part), Ok(count) if count > 0) {
+            return;
+        }
+    }
+}
+pub(crate) fn app_dispatch(app: tauri::AppHandle) -> Dispatch {
     Arc::new(move |request| app.emit_to("main", "mcp-tool-call", request).map_err(|_| error("OperationError", "Interface MCP indisponível.")))
 }
 #[tauri::command]
@@ -526,9 +677,47 @@ pub fn mcp_configure(app: tauri::AppHandle, state: State<'_, McpState>, enabled:
 #[tauri::command]
 pub fn mcp_rotate_token(app: tauri::AppHandle, state: State<'_, McpState>) -> Result<Status,String> { state.rotate(app_dispatch(app)) }
 #[tauri::command]
-pub fn mcp_claim(state: State<'_, McpState>, request_id: String) -> bool { state.core.claim(&request_id) }
+pub fn mcp_claim(state: State<'_, McpState>, chats: State<'_, crate::agent_chat::Chats>, request_id: String) -> bool {
+    if request_id.starts_with("panel-") {
+        return chats.claim(&request_id);
+    }
+    state.core.claim(&request_id)
+}
+
 #[tauri::command]
-pub fn mcp_complete(state: State<'_, McpState>, request_id: String, result: Value) -> Result<bool,String> { state.core.complete(&request_id, result) }
+pub fn mcp_complete(
+    state: State<'_, McpState>, chats: State<'_, crate::agent_chat::Chats>, request_id: String, result: Value,
+) -> Result<bool, String> {
+    if request_id.starts_with("panel-") {
+        return Ok(chats.complete(&request_id, result));
+    }
+    state.core.complete(&request_id, result)
+}
+
+#[cfg(test)]
+impl McpState {
+    pub(crate) fn bridge_test_server(&self, port: u16, enabled: bool, rotate: bool) {
+        let core = self.core.clone();
+        let dispatch: Dispatch = Arc::new(move |request| {
+            assert!(core.claim(&request.request_id));
+            let data = json!({"owner":request.owner,"jobId":"job","progress":{"completed":1,"total":2}});
+            let result = json!({"content":[{"type":"text","text":"Peça"}],"structuredContent":data});
+            assert!(core.complete(&request.request_id, result)?);
+            Ok(())
+        });
+        let status = if rotate {
+            self.rotate(dispatch)
+        } else {
+            self.configure(Configuration { enabled, port, allow_changes: false }, dispatch)
+        }.unwrap();
+        assert_eq!(status.running, enabled);
+        assert_eq!(status.port, port);
+    }
+
+    pub(crate) fn expire_bridge_session(&self, id: &str) {
+        self.core.clients.lock().unwrap().get_mut(id).unwrap().expires_at = now();
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -561,6 +750,43 @@ mod tests {
     fn rpc(port:u16,token:&str,input:Value)->(u16,Value) { exchange(port,request_text(port,token,"POST",&input.to_string(),"MCP-Protocol-Version: 2025-11-25\r\n")) }
     fn read_tool()->String { catalog().iter().find(|tool|tool["annotations"]["readOnlyHint"]==true).unwrap()["name"].as_str().unwrap().to_owned() }
     fn write_tool()->String { catalog().iter().find(|tool|tool["annotations"]["readOnlyHint"]!=true).unwrap()["name"].as_str().unwrap().to_owned() }
+
+    #[test]
+    fn identity_is_bound_to_the_challenge_port_and_running_server() {
+        let (_root, state) = fixture();
+        let port = free_port();
+        state.bridge_test_server(port, true, false);
+        let token = state.core.status().token;
+        let challenge = fresh_token().unwrap();
+        let host = format!("127.0.0.1:{port}");
+        let get = format!("GET /mcp-identity HTTP/1.1\r\nHost: {host}\r\nX-Oficina-Challenge: {challenge}\r\n\r\n");
+        let (status, body) = exchange(port, get.clone());
+        assert_eq!(status, 200);
+        let (key, message) = identity_input(&token, port, &challenge);
+        let tag = ring::hmac::sign(&key, message.as_bytes());
+        let proof: String = tag.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(body, json!({"proof":proof}));
+        assert!(!body.to_string().contains(&token));
+        assert_ne!(exchange(port, get.replace(&challenge, &fresh_token().unwrap())).1, body);
+        for (request, expected) in [
+            (get.replace("GET ", "POST "), 405),
+            (get.replace(&host, "evil.example"), 403),
+            (get.replace("Host:", &format!("Origin: http://{host}\r\nHost:")), 403),
+            (get.replace("Host:", "Content-Length: 1\r\nHost:") + "x", 400),
+            (get.replace("Host:", "Transfer-Encoding: chunked\r\nHost:"), 400),
+            (get.replace("X-Oficina-Challenge", "Other"), 400),
+            (get.replace(&challenge, "1234"), 400),
+            (get.replace(&challenge, &"z".repeat(64)), 400),
+        ] {
+            let (status, value) = exchange(port, request);
+            assert_eq!(status, expected);
+            assert!(value.get("proof").is_none());
+        }
+        let generation = state.core.generation.load(Ordering::SeqCst);
+        state.stop_listener();
+        let headers = HashMap::from([("host".to_owned(), host), ("x-oficina-challenge".to_owned(), challenge)]);
+        assert_eq!(identity_response("GET", &headers, &state.core, port, generation, false).status, 503);
+    }
 
     #[test]
     fn authenticated_sessions_are_separate_bounded_and_generation_scoped() {

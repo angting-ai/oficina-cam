@@ -32,6 +32,116 @@ The [internal ABI check](../../scripts/build/cam-core-abi.mjs) compares Rust and
 - **Geometry.** The JavaScript paths for 2D contours and adaptive 3D share [squared distance to the nearest excluded grid cell](../../src/cam/boundary-distance.js). Callers apply the square root and grid spacing when they need physical distance.
 - **NC preview.** The application calls `checkedOutputTarget(true)`, which uses the same [output staging](../../src/application/local-output.js) as export. [`stageNcText`](../../src/postprocessors/tool-files.js) keeps up to 180,000 characters per preview but consumes the full stream so validation can still reject the final move. The UI calls `output.check()` before displaying the result.
 
+## Desktop MCP over stdio
+
+Run the release executable with `--mcp-bridge` as its only argument. Send one UTF-8 JSON-RPC message per line and close stdin
+to exit. The bridge processes messages in order and flushes each response or progress event. It skips an incomplete final line.
+Requests and HTTP replies are limited to 36 MiB. The adapter expects the desktop server's fixed-length HTTP responses.
+
+Open Oficina CAM separately and enable MCP in Settings. The bridge only reads the desktop settings and token, on each request.
+A fresh HMAC challenge checks the loopback peer on the same socket before sending credentials. This protects against an unrelated
+listener on the port. A process with access to the token or a live relay is outside that protection. Sessions stay in memory.
+The desktop still enforces read-only mode and local NC release.
+
+Only a complete HTTP 401 or 404 permits one retry after session recovery. If a connection fails after sending a command,
+inspect the project before retrying. The [CI check](../../.github/workflows/mcp-bridge.yml) exercises release binaries over pipes.
+Installed bundles and end-to-end use with the desktop UI remain untested here.
+
+### Codex and Claude Code registration
+
+The [native commands](../../src-tauri/src/mcp_clients.rs) serialize status, connect and disconnect operations.
+Only the client name crosses into Rust. Each report contains a state and an optional fixed error code.
+`connected` means the user configuration points to the current executable with `--mcp-bridge`. It says nothing about live sessions.
+Only the official CLIs write server entries. Codex gets one local backup. Claude status reads only the named server from its JSON.
+The app records verified commands in `mcp-clients.json` and repairs unchanged registrations on startup only if the old file is gone.
+The [CI test](../../tests/desktop/mcp-clients-cli.mjs) uses isolated user directories and pinned CLI versions.
+
+## Desktop ACP chat host (0.100)
+
+The [host](../../src-tauri/src/agent_chat.rs) starts discovery on request. The webview selects an ID from the
+[launch table](../../src-tauri/src/agent_chat/agents.rs) or a saved local profile. Rust builds the command, child environment
+and a private temporary working directory. It never copies login files. The installed software runs with the user's OS
+identity and can use its own login. An empty directory and disabled ACP filesystem and terminal capabilities do **not**
+sandbox a native executable. Only use trusted local installations.
+
+The Windows isolation probe covered Codex 0.180.0 with `@agentclientprotocol/codex-acp` 2.18.0 and Claude Code 2.1.358
+with `@agentclientprotocol/claude-agent-acp` 0.120.1. These are the minimum CLI and adapter versions for the two profiles.
+`verified` identifies a ready installation with one of those profiles. The probe did not test every later version or OS.
+Codex requires a readable server inventory and disables each existing server and the features listed in the launch table.
+Its patch tool can still request permission and must be denied. Claude uses empty tools and setting sources with strict MCP.
+Antigravity, OpenCode, Vibe, Grok, Copilot, Qwen and Goose are `unverified`. Their own tools, settings and integrations
+may operate independently of the CAM gate. CI exercises a [fake agent](../../tests/desktop/fake-acp.mjs) only for ACP.
+
+The [custom command](../../src-tauri/src/agent_chat/custom.rs) is always unverified. Only the local settings bridge
+can replace it. Version 1 of `chat-command.json` stores one name, resolved program and literal argument list atomically.
+Each line is one argument, including spaces and quotes. No environment settings, shell evaluation or test run.
+Windows uses the existing checked .cmd launcher and rejects .bat. Settings are plain text. Never put secrets there.
+The [Antigravity check](../../src-tauri/src/agent_chat/antigravity.rs) requires a native binary containing the ACP server
+identity and process-per-session option before using [Google's CLI](https://antigravity.google/docs/ide/extensions/acp/)
+or the [registry executable](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json).
+The ambiguous Unix name `antigravity` also requires a resolved `antigravity-acp` directory. Discovery never runs
+that program. Wrappers and unrecognized builds can appear missing.
+
+Each ACP chat gets a separate loopback port, bearer, MCP session owners, generation, renderer lifetime and
+[policy](../../src-tauri/src/mcp/panel.rs). The server runs independently of the external MCP preference.
+Only ACP agents advertising MCP HTTP can open a chat. The existing stdio bridge requires the external credentials
+and cannot be substituted. The panel never reads or writes those files. The chat event stream carries a chat ID,
+sequence and typed update. The broker separately routes CAM calls by native request ID. Mode changes and closure
+abort that chat's renderer lifetime. A new mode requires fresh draft negotiation.
+
+Only a structured, fully qualified tool name for this random server and current ACP session can select a unique
+`allow_once` option. Ambiguous [permission requests](https://agentclientprotocol.com/protocol/v1/tool-calls) are cancelled.
+Codex omits the tool name in these requests, so its configuration approves this server's tools and no others.
+Display titles and arguments cannot grant access. Rust independently checks every MCP call against the same explicit
+catalog used for listing. New tools, G-code and project export, artifact reads and release preparation are excluded.
+The CAM adapter still checks revisions, job ownership, geometry and local approvals. Human review remains mandatory.
+
+[Direct models](../../src-tauri/src/agent_chat/direct.rs) share the two slots, instructions, redactor, event sequence
+and panel gate. They use the same Core catalog and call path with a private owner and no HTTP listener. Streaming
+Chat Completions, Responses and Messages requests have no redirects or proxies. HTTP is limited to literal loopback
+addresses and pinned localhost. A local service can still forward content. Stop drops the request. Only complete turns
+enter the bounded in-memory history. No discovery request is made when loading saved settings.
+
+The app data file `chat-models.json` (version 1) stores public profiles atomically, including whether authentication
+is needed. Local presets request a key only after an authentication challenge. Keys are shared per URL origin
+in Windows Credential Manager, macOS Keychain or Linux Secret Service (libsecret-1 loaded on demand). Removing a
+profile leaves its key available to other profiles. Delete the key separately. The bridge returns presence only.
+Before review, Rust checks the catalog shape and projects bounded fields from the same owned arguments that are
+dispatched after approval. Hidden values are flagged. No arguments come back with the one-use approval ID.
+
+Chats start in `read`. In `ask`, each mutation needs a single approval within 240 seconds. A mode change, turn end,
+stop or close invalidates outstanding approvals. `edits` lasts only in that chat. The MCP session must have more than
+255 seconds left before a review can start. The 15-second renderer lease starts after approval. The ACP prompt deadline
+is 900 seconds. The host requests 300 seconds for the panel in
+[Codex configuration](https://developers.openai.com/codex/config-reference/) and sets both
+[Claude tool and idle timeouts](https://code.claude.com/docs/en/env-vars) to 300000 ms.
+ACP v1 provides no portable per-tool timeout. Actual adapter handling of these overrides and other agents' timeouts
+requires live validation. A disconnected HTTP peer fails the final dispatch check. An already claimed edit may have
+completed before cancellation. No cancellation rolls back a committed operation.
+
+Two chats can run concurrently, each with one prompt, bounded protocol queues and a 1 MiB line limit. Stop ends only
+the current turn: it revokes access immediately and sends `session/cancel`. The chat then accepts the next prompt.
+An agent that does not confirm within 10 seconds is terminated. Close and app exit terminate the process tree. On Windows a kill-on-close job contains
+the launcher before it resumes. On Unix a group leader watches the desktop's pipe and kills its group on EOF.
+Processes that deliberately leave a Unix process group fall outside this guarantee. The host emits fixed errors
+and CAM activity, never raw diagnostics, permission details, or account metadata. Treat model text as untrusted.
+Filtering credential-shaped strings cannot prevent deliberate disclosure by a malicious local program.
+
+The [desktop panel](../../src/desktop/agent-chat.js) discovers assistants on first opening and starts one process
+per project tab on first send. The tab strip signals changes. Local `list_projects` and `get_project` reads supply
+the tab ID, safe name, revision and checked operation IDs. This context guides the assistant and does not grant
+access or restrict the server to a tab. Switching tabs stops a pending turn. Hiding the panel keeps the chat,
+while removing the tab or choosing a new conversation closes it. History and permission choices stay in memory.
+Rust skips individual reviews in `edits` only for live STL, setup, operation, selection and calculation changes.
+Draft actions, navigation, job cancellation, view and simulation still ask. Existing local approvals remain independent.
+A [local journal](../../src/desktop/agent-chat-undo.js) binds each claim and delayed publication to a message.
+It keeps eight pre-change tab snapshots across chats, sharing meshes. In-place draft publication is covered.
+Undo requires the original active tab, book and revision. Only adjacent edits can be undone in reverse order.
+Restoration discards results, advances the revision and pauses autosave until manual save. Normal edits can autosave.
+Undo cannot reverse disk writes, library changes, tab creation or navigation. It is never a tool.
+Rust adds fixed instructions only to the first prompt, outside the operator’s byte limit.
+Serve the repository root locally and open [the preview](../../tests/desktop/agent-chat-preview.html) for a fake bridge.
+
 ## Source paths and public URLs
 
 Use native relative imports between source files. The [shared asset catalog](../../scripts/build/sources.mjs) maps each runtime filename to its source. The development server and desktop build expose stable URLs such as `/app.js` and `/worker.js`. Their on-disk locations are `src/app/app.js` and `src/workers/worker.js`. OpenCV keeps its versioned vendor path. The desktop backend embeds the private MCP tool catalog directly from `src/desktop/mcp-tools.json`.

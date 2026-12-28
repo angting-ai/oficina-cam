@@ -28,6 +28,36 @@ export function createDesktopBridge(host){
   }
  };
  let initialized=false,initializing=null,storageTimer=null,settingsRevision=0,savedRevision=0,settingsTail=Promise.resolve(),linksPromise=null,linksTail=Promise.resolve(),recoveryTail=Promise.resolve(),closeHandler=null,updateHandler=null,closing=false,updating=false,solidCraftHandlers=null,solidCraftController=null,mcpHandlers=null;
+ /** @typedef {'codex'|'claude'|'antigravity'|'opencode'|'vibe'|'grok'|'copilot'|'qwen'|'goose'} AgentId */
+ /** @typedef {{id:AgentId,state:'ready'|'notFound'|'adapterMissing'|'updateRequired',isolation:'verified'|'unverified'}} Agent */
+ /**
+  * @typedef {{chatId:string,sequence:number} & (
+  *   {type:'text',text:string} | {type:'tool',tool:string,state:string} |
+  *   {type:'approval',tool:string,approvalId:string,expiresAt:number,
+  *    summary:{fields:{path:string,value:string|number|boolean|null,list:boolean}[],omitted:boolean}} |
+  *   {type:'turnEnd'} | {type:'error',code:string}
+  * )} ChatEvent
+  */
+ const chats=new Set();
+ /** @param {string} agentId @returns {Promise<string>} */
+ async function agentOpen(agentId){
+  const chatId=await invoke('agent_open',{agentId});
+  chats.add(chatId);
+  return chatId;
+ }
+ /** @param {(event:ChatEvent)=>void} callback */
+ function onAgentChat(callback){
+  const sequences=new Map();
+  return host.__TAURI__.event.listen('agent-chat',({payload})=>{
+   if(!chats.has(payload?.chatId))return;
+   const previous=sequences.get(payload.chatId)??0;
+   if(!Number.isSafeInteger(payload.sequence)||payload.sequence<=previous)return;
+   for(const id of sequences.keys())if(!chats.has(id))sequences.delete(id);
+   sequences.set(payload.chatId,payload.sequence);
+   if(payload.type==='error')chats.delete(payload.chatId);
+   callback(payload);
+  });
+ }
  const settings=new Map();
  const dialogLanguage=()=>preferredLanguage(settings.get('oficina-cam.language.v1'),host);
  const announce=error=>{try{host.dispatchEvent(new CustomEvent('desktop-storage-error',{detail:desktopFailure(error)}));}catch{}};
@@ -183,6 +213,22 @@ export function createDesktopBridge(host){
   solidcraftStatus:()=>invoke('solidcraft_status'),solidcraftExport:selection=>invoke('solidcraft_export',{selection:{documentId:selection.documentId,bodyId:selection.bodyId,revision:selection.revision,...(selection.meshOnly===true?{meshOnly:true}:{}),...(selection.documentKey===undefined?{}:{documentKey:selection.documentKey})}}),
   setSolidCraftHandlers:handlers=>{solidCraftHandlers=handlers;},getSolidCraftHandlers:()=>solidCraftHandlers,
   setSolidCraftController:controller=>{solidCraftController=controller;},getSolidCraftController:()=>solidCraftController,
+  /** @returns {Promise<Agent[]>} */
+  agentList:()=>invoke('agent_list'),
+  agentOpen,onAgentChat,
+  agentSend:(chatId,text)=>invoke('agent_send',{chatId,text}),
+  /** Ends the current turn. The chat stays open. @param {string} chatId */
+  agentStop:chatId=>invoke('agent_stop',{chatId}),
+  /** @param {string} chatId @param {'read'|'ask'|'edits'} mode */
+  agentSetMode:(chatId,mode)=>invoke('agent_set_mode',{chatId,mode}),
+  agentApprove:(chatId,approvalId,allow)=>invoke('agent_approve',{chatId,approvalId,allow}),
+  agentClose(chatId){
+   chats.delete(chatId);
+   return invoke('agent_close',{chatId});
+  },
+  mcpClientsStatus:()=>invoke('mcp_clients_status'),
+  mcpClientConnect:client=>invoke('mcp_client_connect',{client}),
+  mcpClientDisconnect:client=>invoke('mcp_client_disconnect',{client}),
   mcpStatus:()=>invoke('mcp_status'),mcpConfigure:options=>invoke('mcp_configure',{enabled:options.enabled,port:options.port,allowChanges:options.allowChanges}),mcpRotateToken:()=>invoke('mcp_rotate_token'),mcpClaim:requestId=>invoke('mcp_claim',{requestId}),mcpComplete:(requestId,result)=>invoke('mcp_complete',{requestId,result}),onMCPToolCall:callback=>host.__TAURI__.event.listen('mcp-tool-call',event=>callback(event.payload)),
   setMCPHandlers:handlers=>{mcpHandlers=handlers;},getMCPHandlers:()=>mcpHandlers,
   async save(value,name,kind='export',check,authorize){

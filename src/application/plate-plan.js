@@ -277,7 +277,8 @@ export function createPlatePlanner({state,base,newProject,baseRevision,client,po
    return document;
   },document=>{
    revalidate(p,revision);
-   const result=ports.publishDraft({document,model:state.model,entries:state.entries,newProject,baseRevision,guard});
+   const publish=context.publishDraft??ports.publishDraft;
+   const result=publish({document,model:state.model,entries:state.entries,newProject,baseRevision,guard});
    // Failure to associate the live revision must never roll back a
    // successful incorporation or unlock NC.
    try{client.releases.bind(result,args,state,p,document);}catch{/* No release without a binding. */}

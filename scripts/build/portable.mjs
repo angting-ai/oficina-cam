@@ -11,10 +11,24 @@ if(!/^\d+\.\d+\.\d+$/.test(appVersion))throw Error('Versão inválida.');
 const out=process.argv[2];if(!out)throw Error('Passe o diretório de saída');fs.mkdirSync(out,{recursive:true});
 // The web page is downloaded on every release. The other editions stay readable.
 const compact=process.argv.includes('--minify')?minify:source=>source;
+// The MCP settings panel is loaded by desktop-bootstrap only.
+const desktopOnly=new Set([
+ 'agent-chat.js',
+ 'agent-chat-undo.js',
+ 'agent-chat-command.js',
+ 'agent-chat-models.js',
+ 'agent-chat-values.js',
+ 'agent-chat-session.js',
+ 'agent-chat-messages.js',
+ 'agent-chat.css',
+ 'mcp-desktop.js',
+ 'mcp-clients.js',
+]);
 // New feature modules retain their private scope in the standalone bundle.
 // Keeping helpers such as `words`, `text` and `epsilon` inside an IIFE avoids
 // changing runtime semantics when their imports are flattened below.
 function scopedModule(name,replacements=[]){
+ if(desktopOnly.has(name))throw Error('Módulo exclusivo do desktop: '+name);
  const source=runtimeSource(name),names=[...source.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|class)\s+([A-Za-z_$][\w$]*)/gm)].map(match=>match[1]);
  if(!names.length)throw Error('Módulo portátil sem exports: '+name);
  let body=source.replace(/^import[^\n]*\n/gm,'').replace(/^export\s+/gm,'');

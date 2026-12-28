@@ -3931,8 +3931,8 @@ toolFilesPanel.error=(error,message)=>{
  toolFilesPanel.message(text);status(text,'error');
 };
 initContextHelp();
-if(getDesktop())getDesktop().setMCPHandlers(createMCPApplication(mcpApplicationPorts()));
 if(getDesktop()){
+ getDesktop().setMCPHandlers(createMCPApplication(mcpApplicationPorts(),{activeProjectTab,captureProjectTabState,restoreProjectTabState}));
  const reportError=error=>{
   const message='Não foi possível abrir o projeto: '+error.message;
   projectMessage(message,'error');startupUI?.showError?.(message);
@@ -4600,7 +4600,7 @@ function cancelProgramRecalculation(){
 }
 function updateRecalculationProgress(){
  const box=$('recalc-progress');if(!box)return;box.hidden=!recalculationProgress;
- if(typeof camWorkspace!=='undefined')camWorkspace?.syncRecalculationProgress?.(recalculationProgress,{navigate:!!recalculationRun&&!recalculationRun.control});
+ camWorkspace?.syncRecalculationProgress?.(recalculationProgress,{run:recalculationRun});
  if(!recalculationProgress)return;
  const p=recalculationProgress,bar=$('recalc-progress-bar'),label=$('recalc-progress-label');box.dataset.state=p.state;
  bar.max=100;bar.value=p.total?100*p.completed/p.total:0;bar.setAttribute('aria-label','Operações processadas');

@@ -377,7 +377,29 @@ Open **Settings → Plugins** on desktop or web. Choose the signed `.ofplugin` f
 
 ### MCP server for AI assistants (desktop only)
 
-Open **the settings gear → MCP · AI assistants** to connect a compatible local AI client. The server is **disabled by default**, with project changes separately disabled. Enable it and apply to serve MCP Streamable HTTP at `http://127.0.0.1:49731/mcp`; the local port is configurable. Every request requires the installation's Bearer key, including read-only queries. **Copy HTTP configuration** provides the endpoint and authentication for your client. The application must remain open, and a cloud-hosted MCP client cannot reach this loopback address.
+Open **Settings (gear) → MCP · AI assistants**. Select **Enable MCP server** and click **Apply**.
+Oficina CAM connects to the supported assistants it finds. It looks for the Codex and Claude Code commands
+and for existing configuration folders for Claude Desktop, Cursor, VS Code, Windsurf, Zed, OpenCode,
+Gemini CLI, GitHub Copilot CLI, Muse Code and AtomCode. Some assistants need a restart.
+If you install an assistant later, click **Connect** next to it. **Connect** also starts the server if needed.
+The server and project changes are both off by default.
+
+**Configured** means the settings are saved. It does not tell you whether a conversation is active.
+Keep Oficina CAM open. Start a new conversation in the assistant and ask it to list your projects.
+**Last call** shows the latest command the server received. Use **Refresh status** to check the server and find assistants again.
+Click **Disconnect** to remove that assistant’s configuration. This leaves the server running if it was on.
+Claude Desktop may have several configurations. If one is blocked, the action applies only to the others.
+Resolve the problem, then click **Refresh status** and use **Connect** or **Update** if offered.
+Oficina CAM leaves conflicting entries named `oficina-cam` alone. Before editing an existing configuration file
+directly, it saves the original beside it with the suffix `.oficina-cam.bak`. Keep this backup private.
+Avoid editing the file during setup. A change between the final check and replacement can still be overwritten.
+To stop all requests, clear **Enable MCP server** and click **Apply**.
+
+For another local client, select **Enable MCP server** and click **Apply**.
+Open **Manual configuration** and click **Copy HTTP configuration**. Paste the settings into the client.
+The default MCP Streamable HTTP address is `http://127.0.0.1:49731/mcp`. A remote service cannot reach this loopback address.
+Every HTTP request needs the installation’s Bearer key, even for read access.
+After generating a new key, update only manual connections. Connections made with **Connect** keep working.
 
 An assistant can inspect projects, setup, operations and libraries. With **Allow project changes** enabled, the exposed commands can create a project, import STL content, change setup and operations, organize the sequence and start calculation jobs. Calls identify the target `projectId`; mutations check its revision to avoid applying stale changes to another tab or a newer edit. Calculations return a job identifier for status/cancellation. See `tools/list` for the command schemas.
 
