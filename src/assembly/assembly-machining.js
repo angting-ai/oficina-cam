@@ -328,7 +328,7 @@ function profileJobs(stock,settings,parts,jobContext,geometry){
  for(const part of parts){
   const {start,count,id}=part;
   const p={...settings};
-  let job=jobContext;
+  let job=chamfer?jobContext:{...jobContext,assemblyProfile:true};
   if(chamfer){
    delete p.profileLines;delete p.chamferSides;
    if(lines.get(id).length){

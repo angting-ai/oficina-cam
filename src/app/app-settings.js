@@ -1,4 +1,4 @@
-import {CUSTOM_POST_KEY,CUSTOM_POST_DEFAULTS_KEY,listProfiles,validatePostCollection} from '../postprocessors/custom-profiles.js';
+import {CUSTOM_POST_KEY,CUSTOM_POST_DEFAULTS_KEY,CUSTOM_POST_DEFAULTS_REVISION,listProfiles,validatePostCollection} from '../postprocessors/custom-profiles.js';
 import {TOOL_LIBRARY_KEY,TOOL_DEFAULTS_KEY,TOOL_DRILL_DEFAULT_KEY,TOOL_DRILL_SET_DEFAULT_KEY,TOOL_CUTTING_DEFAULTS_KEY,TOOL_VBIT_DEFAULTS_KEY,TOOL_UNDERCUT_DEFAULTS_KEY,TOOL_SPECIAL_MILLS_KEY,TOOL_ROUNDOVER_DEFAULTS_KEY,TOOL_BARREL_DEFAULTS_KEY,TOOL_THREAD_DEFAULTS_KEY,TOOL_TAP_DEFAULTS_KEY,TOOL_IMPERIAL_DEFAULTS_KEY,readToolLibrary,parseToolLibrary,serializeToolLibrary} from '../tools/tool-library.js';
 import {MACHINE_LIBRARY_KEY,MACHINE_DEFAULTS_KEY,readMachineLibrary,parseMachineLibrary,serializeMachineLibrary} from '../machines/machine-library.js';
 import {PRESET_LIBRARY_KEY,PRESET_T3_DEFAULTS_KEY,readPresetLibrary,parsePresetLibrary,serializePresetLibrary} from '../tools/preset-library.js';
@@ -69,7 +69,7 @@ export function importAppSettings(storage,raw,{expectedSnapshot}={}){
  ];
  // Older settings backups predate .ofpost and must not erase the library.
  values.push([CUSTOM_POST_KEY,data.posts?JSON.stringify(data.posts):storage.getItem(CUSTOM_POST_KEY)]);
- values.push([CUSTOM_POST_DEFAULTS_KEY,data.posts!==undefined?'1':storage.getItem(CUSTOM_POST_DEFAULTS_KEY)]);
+ values.push([CUSTOM_POST_DEFAULTS_KEY,data.posts!==undefined?CUSTOM_POST_DEFAULTS_REVISION:storage.getItem(CUSTOM_POST_DEFAULTS_KEY)]);
  values.push([DEFAULT_UNIT_KEY,data.preferences.defaultUnit??storage.getItem(DEFAULT_UNIT_KEY)]);
  values.push([STL_PROMPT_KEY,data.preferences.askStlUnit===undefined?storage.getItem(STL_PROMPT_KEY):String(data.preferences.askStlUnit)]);
  values.push([TOOL_IMPERIAL_DEFAULTS_KEY,'1']);

@@ -37,7 +37,7 @@ test('the walkthrough reproduces the reference from New, including the two-tool 
   assert.ok(previewCustom(draft,kind).includes(excerpt));
  }
  assert.match(page,/G49\n\(T2 Finish G54\)\nT2 M06[\s\S]*G00 G43 H2 Z5\.000/);
- for(const name of ['fanuc-0i-mf-plus','sinumerik-828d']){
+ for(const name of ['fanuc-0i-mf-plus','sinumerik-828d','adtech-4646','szgh-1000']){
   const link='download="'+name+'.ofpost" href="data:application/json;base64,'+Buffer.from(example(name)).toString('base64')+'"';
   assert.ok(article('pos-processadores').includes(link),name);
  }

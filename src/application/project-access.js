@@ -17,7 +17,7 @@ const setupFields='margin marginX marginY top bottomMargin originRef originPoint
 const parameterFields=[...setupFields,...(
  'operation tool libraryToolId diameter flute flutes taperAngle reach shankDiameter holderDiameter holderLength feed plunge rpm step resolution safe depth allowance direction meshMode meshTolerance areaMode pathControl '+
  'limitTopRef limitTopOffset limitBottomRef limitBottomOffset faceMultiPass faceMarginX faceMarginY faceExtraPasses facePattern faceExtension faceZ faceZRef faceAngle '+
- 'adaptiveLoad adaptiveFineStep adaptiveHelixDiameter adaptiveRampAngle restMachining contourHeight silhouetteSide profilePassMode profileWidth profileRampAngle profileRampStep profileRampFeed profileFinishTurns '+
+ 'adaptiveLoad adaptiveFineStep adaptiveHelixDiameter adaptiveRampAngle restMachining contourHeight silhouetteSide profileDirection profilePassMode profileWidth profileRampAngle profileRampStep profileRampFeed profileFinishTurns '+
  'profileTabs profileTabShape profileTabWidth profileTabHeight profileTabPosition profileTabSpacing profileTabCount parallelAngle smoothPath smoothingTolerance'
 ).split(' ')];
 function scalars(source,keys){

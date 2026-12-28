@@ -1,13 +1,27 @@
-# Dois controladores XYZ na biblioteca de pós-processadores
+# Controladores XYZ na biblioteca de pós-processadores
 
-Estes exemplos são cadastros editáveis para **testes em software**. Cada arquivo reúne os campos e modelos de comando do editor. O cadastro não instala código e funciona sem conexão. Nenhum dos dois foi validado em uma máquina física.
+Estes exemplos são cadastros editáveis para **testes em software**. Cada arquivo reúne os campos e modelos de comando do editor. O cadastro não instala código e funciona sem conexão. Nenhum foi validado em uma máquina física.
 
 | Cadastro | Seleção de ferramenta | Arco XY | Origens aceitas | Arquivo |
 | --- | --- | --- | --- | --- |
 | [FANUC 0i-MF Plus](fanuc-0i-mf-plus.ofpost) | Número T e corretor H do mesmo número | G02/G03 com I e J relativos ao início | G54 a G59 | `.nc` |
 | [Siemens SINUMERIK 828D](sinumerik-828d.ofpost) | Nome, M6 e aresta D1 | G2/G3 com raio positivo CR | G54 a G59 | `.mpf` |
+| [ADTECH 4646](adtech-4646.ofpost) | Uma ferramenta por arquivo | I/J incrementais e Z | G54 | `.NC` |
+| [SZGH 1000](szgh-1000.ofpost) | Uma ferramenta por arquivo | I/J incrementais e Z | G54 | `.NC` |
 
-## Abrir os projetos do pacote portátil
+## ADTECH 4646 e SZGH 1000 em avaliação
+
+Abra **Pós-processar → Biblioteca de pós-processadores**. Cada exemplo é um cadastro personalizado independente, editável e removível. Para restaurar um cadastro excluído, importe o arquivo correspondente, confira os campos e salve. Selecione a revisão salva no projeto. Quem já tinha um cadastro com o mesmo nome ou fabricante e modelo conserva suas alterações.
+
+Os dois exemplos compartilham a sintaxe da [referência da issue 24](https://github.com/gitalexcampos/oficina-cam/issues/24). Confira G54, zero na ponta, unidade ativa, sentido do spindle, G94, G64, altura segura e refrigeração antes de cada arquivo. Não há troca M6, compensação G43 ou parada exata. A ferramenta precisa ser preparada e zerada pelo operador. Uma sequência T1 → T2 → T1 produz três arquivos na ordem de execução.
+
+Em um círculo STEP de Ø80 mm com fresa de Ø12 mm, a proteção geométrica de 0,004 mm dá raio externo de 46,004 mm. Com descida máxima de 0,7 mm em 20 mm, o CAM divide o desnível por 29 voltas. O arquivo recebido usa 28 voltas de 0,7 mm e uma de 0,4 mm. O CAM aproxima em rápido até a altura permitida, avança ao topo e termina com uma volta em Z constante. O número O5000, M8 e 4000 rpm são parâmetros do teste. O cadastro usa os valores escolhidos no editor e na operação.
+
+Para cada volta certificada, o modo modal pode omitir a repetição de G2 ou G3. I e J continuam em cada bloco. Se o arredondamento mudar o passo no meio da volta, o pós mantém as meias-voltas. Arcos helicoidais por R em cantos não foram habilitados.
+
+**Validação pendente em máquina.** O [manual da família ADTECH4](https://www.motion-control.net/Content/upload/pdf/2020609134/ADTECH4-series-CNC-maintenance.pdf#page=10) não confirma o 4646. O [manual SZGH-CNC1000MDb V4.0](https://cnc-tehnologi.ru/files/User_Manual_SZGH-CNC1000MDbV4.0-U.pdf#page=40) descreve interpolação helicoidal. Confirme o sufixo e o firmware. No MDb, G61 tem outra função. Verifique o procedimento do controlador para mudar de unidade antes de usar G20 ou G21. Não presuma compatibilidade com base apenas na simulação.
+
+## FANUC e Siemens no pacote portátil
 
 Extraia o ZIP, abra `Oficina-CAM.html` no navegador e use **Abrir projeto** para escolher `FANUC-0i-MF-Plus.ofcam` ou `SINUMERIK-828D.ofcam`. Os dois trazem a mesma peça STEP, um Contorno 2D com T1 e um Paralelo 3D com T2, em G54. Recalcule os percursos, simule e abra **Pós-processar**. Para conferir o programa completo, exporte para um arquivo de texto. A prévia do projeto pode ser abreviada.
 
@@ -17,7 +31,7 @@ A duplicação de um pós nativo cria um ponto de partida XYZ editável. Ciclos 
 
 ## Roteiro de avaliação
 
-1. Abra **Pós-processar → Biblioteca de pós-processadores** e escolha um dos dois exemplos já cadastrados. Eles podem ser modificados ou excluídos. Para recuperar um exemplo excluído, use **Importar** e escolha o arquivo `.ofpost` correspondente. Confira as abas de movimentos, ferramentas, coordenadas e sequências antes de salvar na biblioteca.
+1. Abra **Pós-processar → Biblioteca de pós-processadores** e escolha o FANUC ou o Siemens. Eles podem ser modificados ou excluídos. Para recuperar um exemplo excluído, use **Importar** e escolha o arquivo `.ofpost` correspondente. Confira as abas de movimentos, ferramentas, coordenadas e sequências antes de salvar na biblioteca.
 2. Em **Prévia e testes**, veja os exemplos de retas, arcos, ferramentas e origens. Compare o mesmo arco nos dois cadastros. No FANUC, I e J indicam a posição do centro relativa ao início do arco. No Siemens, CR indica o raio.
 3. Duplique um cadastro, altere a numeração de linhas e compare a saída. Desative os arcos, mantendo a conversão em retas, para observar a mudança de interpolação. Uma alteração na formatação não deve deslocar o ponto final.
 4. Em um projeto XYZ, escolha o pós personalizado na exportação e verifique o código da sequência. Comece por uma única operação e confira a origem e o primeiro Z seguro. Depois, teste duas ferramentas e duas origens. Para reproduzir os nomes Siemens, use T1 para a fresa reta de 4 mm e T2 para a esférica de 4 mm.

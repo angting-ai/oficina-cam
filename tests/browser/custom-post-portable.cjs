@@ -9,7 +9,9 @@ const {pathToFileURL}=require('node:url');
  const face={operation:'face',diameter:4,step:2,resolution:1,feed:800,plunge:150,rpm:10000,safe:6,depth:2,flute:25,
   allowance:0,tool:'flat',direction:'x',faceZ:0,faceExtension:1,facePattern:'zigzag',top:0,marginX:0,marginY:0};
  const ops=[face,{...face,operation:'parallel',tool:'ball',direction:'y',step:1.8}].map((parameters,i)=>({name:'Face '+(i+1),parameters,toolNumber:i+1,id:i+1,selected:true}));
- const sample=serializeProject({name:'Test',originalModel:demoFaces(),operations:ops,setup:{top:0},tools:[],rotation:[0,0,0],draft:{parameters:face,toolNumber:1,name:'T1'}});
+ const project={name:'Test',originalModel:demoFaces(),operations:ops,setup:{top:0},tools:[],rotation:[0,0,0],
+  draft:{parameters:face,toolNumber:1,name:'T1'}};
+ const sample=serializeProject(project);
  const browser=await chromium.launch({executablePath:process.env.CAM_BROWSER,headless:true,args:['--enable-unsafe-swiftshader']});
  const errors=[];
  try{
@@ -20,7 +22,7 @@ const {pathToFileURL}=require('node:url');
   page.setDefaultTimeout(14500);
   if(empty)await page.addInitScript(()=>{
    localStorage.setItem('oficina-cam.custom-posts.v1','[]');
-   localStorage.setItem('oficina-cam.custom-posts.defaults.v1','1');
+   localStorage.setItem('oficina-cam.custom-posts.defaults.v1','2');
   });
   await page.goto(html);
   await page.locator('#startup-continue').click();
@@ -44,10 +46,11 @@ const {pathToFileURL}=require('node:url');
   const nc=fs.readFileSync(await download.path(),'utf8').replaceAll('\r','');
   assert.equal(text.trim(),nc.trim());assert.match(nc,/M30/);return nc;
  }
- const page=await load(sample);
- assert.equal(await page.locator('#post-processor').inputValue(),'mach3');
- assert.equal(await page.locator('#post-processor [data-custom-profile]').count(),2);
- for(const name of ['fanuc-0i-mf-plus','sinumerik-828d']){
+ for(const name of ['fanuc-0i-mf-plus','sinumerik-828d','adtech-4646','szgh-1000']){
+  const single=['adtech-4646','szgh-1000'].includes(name);
+  const page=await load(single?serializeProject({...project,operations:ops.slice(0,1)}):sample);
+  assert.equal(await page.locator('#post-processor').inputValue(),'mach3');
+  assert.equal(await page.locator('#post-processor [data-custom-profile]').count(),4);
   const filename='examples/postprocessors/'+name+'.ofpost',p=JSON.parse(fs.readFileSync(filename,'utf8')).profile;
   await page.click('#custom-post-library');
   const option=page.locator('#ofpost-list option[value^="custom-"]').filter({hasText:p.name});
@@ -60,7 +63,10 @@ const {pathToFileURL}=require('node:url');
   await page.keyboard.press('Escape');
   await page.locator('#post-processor').selectOption(id);
   const nc=await output(page,p.extension);
-  assert.match(nc,name==='sinumerik-828d'?/T="BALL_4"/:/T2 M06/);
+  if(single){
+   assert.match(nc,/^%\nO1001\nG21\nG90 G17/);
+   assert.doesNotMatch(nc,/\b(M0?6|G43|G61)\b/);
+  }else assert.match(nc,name==='sinumerik-828d'?/T="BALL_4"/:/T2 M06/);
   const saved=await page.evaluate(()=>serializeProject(captureProjectState()));
   assert(saved.includes('"postProfile"'));
   const other=await load(saved,true);
@@ -69,7 +75,9 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await output(other,p.extension),nc);
   await other.click('#custom-post-library');
   assert.equal(await other.locator('#ofpost-editor [data-field=name]').inputValue(),p.name);
-  await other.close();console.log(name,p.extension,nc.length,'bytes, same output on empty library');
+  await page.close();
+  await other.close();
+  console.log(name,p.extension,nc.length,'bytes, same output on empty library');
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
