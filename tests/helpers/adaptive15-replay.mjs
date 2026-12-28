@@ -362,3 +362,56 @@ export function replay15(fixture,result,nc,plan,baseline){
  snapshots.set(stats,{signature,masks});
  return stats;
 }
+
+// A finishing sequence revisits the upper levels. Replay the NC in order,
+// retaining the exact sweeps of *each* layer instead of resetting the stock
+// when roughing ends. In particular every feed down to the seam must be air.
+export function replayWallFinish(fixture,result,nc,plan){
+ const {p,pockets}=fixture,r=p.diameter/2;
+ const {finish}=result.adaptive2d;
+ // When the first corner coincides with the last rough cut the post
+ // repeats an explicit G0 XY at safe Z. The simulator omits that no-op.
+ // Prove identical coordinates and safe Z before aligning indices.
+ const lines=nc.split('\n');
+ const aligned=lines.filter((line,i)=>{
+  if(!/^G0 X-?[\d.]+ Y-?[\d.]+$/.test(line)||lines[i-1]!=='G0 Z'+p.safe.toFixed(3))return true;
+  const endpoint=lines[i-2]?.match(/^(?:G1 )?(X-?[\d.]+ Y-?[\d.]+) Z-?[\d.]+(?: F[\d.]+)?$/);
+  return !endpoint||line!=='G0 '+endpoint[1];
+ });
+ const {commands}=decode(aligned.join('\n'),plan,p,result);
+ const g=domain(pockets[0],r,p.allowance),history=[];
+ const states=finish.levels.map(z=>layer(g,z,r,p.meshTolerance));
+ const targetDeg=Math.acos(1-p.step/r)*180/Math.PI;
+ const measure=()=>({wall:Infinity,island:Infinity,peak:0});
+ const rough=measure(),wall=measure();
+ let verticals=0;
+ for(const c of commands){
+  const m=segment(c.a,[c.x,c.y,c.z]),low=Math.min(c.a[2],c.z);
+  if(low>=0)continue;
+  const l=states.find(s=>s.z<=low);
+  assert.ok(l,'below final level');
+  const [outer,inner]=g.margin(m);
+  assert.ok(Math.min(outer,inner)>=p.allowance-1e-8,'final stock');
+  if(['rapid','retract','plunge'].includes(c.kind)){
+   assert.ok(!m.u&&!m.v&&history.some(prior=>visited(prior,c.x,c.y,low)),'vertical outside cleared column');
+   l.accept(m,c);
+   assert.equal(c.area,0);
+   verticals++;
+   continue;
+  }
+  const phase=c.path>=finish.start?wall:rough;
+  phase.wall=Math.min(phase.wall,outer);
+  phase.island=Math.min(phase.island,inner);
+  l.radialMinMM=Math.min(l.radialMinMM,outer,inner);
+  if(c.kind==='helix')assert.equal(phase,rough);
+  else{
+   assert.equal(c.z,l.z);
+   engagement(m,c,l,r);
+   phase.peak=Math.max(phase.peak,c.angle);
+  }
+  l.accept(m,c);
+  if(c.declaredLink)assert.equal(c.area,0);
+  history.push(m);
+ }
+ return {rough,wall,targetDeg,verticals,layers:states.map(l=>summarize(g,l))};
+}

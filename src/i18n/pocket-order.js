@@ -22,3 +22,86 @@ export const I18N_POCKET_ORDER=Object.fromEntries([
  ["Não foi possível verificar a cobertura da extremidade aberta do rasgo. Confira paredes, ferramenta, fixadores e tolerância.","Could not verify coverage at the open end of the slot. Check the walls, tool, fixtures and tolerance.","No se pudo verificar la cobertura del extremo abierto de la ranura. Compruebe las paredes, la herramienta, las fijaciones y la tolerancia.","Die Abdeckung am offenen Nutende konnte nicht überprüft werden. Prüfen Sie Wände, Werkzeug, Spannmittel und Toleranz.","Non è stato possibile verificare la copertura all’estremità aperta della scanalatura. Controlla le pareti, l’utensile, i fissaggi e la tolleranza.","Impossible de vérifier la couverture à l’extrémité ouverte de la rainure. Vérifiez les parois, l’outil, les bridages et la tolérance.","Не удалось проверить полноту обработки открытого конца паза. Проверьте стенки, инструмент, крепления и допуск."],
  ["Rabo de andorinha no Estlcam · Pausa M00 antes de cada subida de Z. Confirme que a cabeça saiu do canal antes de retomar.","Estlcam dovetail · M00 pause before each Z retract. Check that the cutter head is clear of the slot before resuming.","Cola de milano en Estlcam · Pausa M00 antes de cada subida de Z. Compruebe que la cabeza salió de la ranura antes de continuar.","Estlcam Schwalbenschwanz · M00 vor jedem Z-Rückzug. Vor dem Fortsetzen prüfen, ob der Fräskopf die Nut vollständig verlassen hat.","Coda di rondine in Estlcam · Pausa M00 prima di ogni risalita Z. Verifica che la testa sia fuori dalla cava prima di riprendere.","Queue d’aronde dans Estlcam · Pause M00 avant chaque remontée Z. Vérifiez que la tête est sortie de la rainure avant de reprendre.","Ласточкин хвост в Estlcam · Пауза M00 перед каждым подъёмом Z. Перед продолжением убедитесь, что головка фрезы вышла из паза."]
 ].map(([pt,en,es,de,it,fr,ru])=>[pt,{en,es,de,it,fr,ru}]));
+
+Object.assign(I18N_POCKET_ORDER,{
+ "Feche os traços internos como perfis separados antes de selecionar o bolsão.":{
+  en:"Close the inner paths as separate profiles before selecting the pocket.",
+  es:"Cierre los trazados interiores como perfiles separados antes de seleccionar la cavidad.",
+  de:"Innere Linienzüge als eigene Profile schließen, bevor Sie die Tasche auswählen.",
+  it:"Chiudi i tracciati interni come profili separati prima di selezionare la tasca.",
+  fr:"Fermez les tracés intérieurs en profils distincts avant de sélectionner la poche.",
+  ru:"Перед выбором кармана замкните внутренние линии в отдельные профили."
+ },
+ "Separe as ramificações do desenho antes de selecionar o bolsão.":{
+  en:"Separate the branched paths in the drawing before selecting the pocket.",
+  es:"Separe los trazados ramificados del dibujo antes de seleccionar la cavidad.",
+  de:"Verzweigte Pfade in der Zeichnung vor der Taschenauswahl trennen.",
+  it:"Separa i percorsi ramificati del disegno prima di selezionare la tasca.",
+  fr:"Séparez les tracés ramifiés du dessin avant de sélectionner la poche.",
+  ru:"Разделите разветвлённые контуры на чертеже перед выбором кармана."
+ },
+ "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":{
+  en:"This profile contains other profiles. Click its outer edge to select it, or click inside a pocket.",
+  es:"Este perfil contiene otros perfiles. Pulse su borde exterior para seleccionarlo o haga clic dentro de una cavidad.",
+  de:"Das Profil enthält weitere Profile. Zur Auswahl die Außenkante anklicken oder in eine Tasche klicken.",
+  it:"Il profilo contiene altri profili. Fai clic sul bordo esterno per selezionarlo o all’interno di una tasca.",
+  fr:"Ce profil contient d’autres profils. Cliquez sur son bord extérieur pour le sélectionner ou dans une poche.",
+  ru:"В этом профиле есть другие профили. Для выбора щёлкните по его внешнему краю или внутри кармана."
+ },
+ "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":{
+  en:"Choose Select vector profiles and click inside the closed profile. Inner contours become islands.",
+  es:"Use Seleccionar perfiles vectoriales y haga clic dentro del perfil cerrado. Los contornos interiores se conservan como islas.",
+  de:"Mit „Wählen Sie Vektorprofile“ in das geschlossene Profil klicken. Innenkonturen bleiben als Inseln stehen.",
+  it:"Usa Seleziona profili vettoriali e fai clic nel profilo chiuso. I contorni interni restano come isole.",
+  fr:"Utilisez Sélectionner des profils vectoriels et cliquez dans le profil fermé. Les contours intérieurs restent des îlots.",
+  ru:"Нажмите «Выбрать векторные профили» и щёлкните внутри замкнутого профиля. Внутренние контуры останутся островками."
+ },
+ "Use Limitar por faces e clique no fundo plano visível do bolsão.":{
+  en:"Choose Select by Face and click the visible flat pocket floor.",
+  es:"Use Seleccionar por cara y haga clic en el fondo plano visible de la cavidad.",
+  de:"Mit „Auf Flächen begrenzen“ den sichtbaren ebenen Taschenboden anklicken.",
+  it:"Usa Limita per facce e fai clic sul fondo piano visibile della tasca.",
+  fr:"Utilisez Limiter par faces et cliquez sur le fond plat visible de la poche.",
+  ru:"Нажмите «Ограничить гранями» и щёлкните по видимому плоскому дну кармана."
+ },
+ "Use Limitar por cavidade e clique dentro da abertura na vista superior.":{
+  en:"Choose Limit by cavity and click inside the opening in top view.",
+  es:"Use Limitar por cavidad y haga clic dentro de la abertura en la vista superior.",
+  de:"Mit „Auf Tasche begrenzen“ in der Draufsicht in die Öffnung klicken.",
+  it:"Usa Limita per cavità e fai clic dentro l’apertura nella vista dall’alto.",
+  fr:"Utilisez Limiter par cavité et cliquez dans l’ouverture en vue de dessus.",
+  ru:"Нажмите «Ограничить карманом» и щёлкните внутри проёма на виде сверху."
+ },
+ "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":{
+  en:"Select a closed profile with no crossings or touching edges. Click away from islands.",
+  es:"Seleccione un perfil cerrado sin cruces ni contactos. Haga clic lejos de las islas.",
+  de:"Ein geschlossenes Profil ohne Kreuzungen oder Berührungen wählen. Abseits der Inseln klicken.",
+  it:"Scegli un profilo chiuso senza incroci o contatti. Fai clic lontano dalle isole.",
+  fr:"Choisissez un profil fermé sans croisement ni contact. Cliquez à l’écart des îlots.",
+  ru:"Выберите замкнутый профиль без пересечений и касаний. Щёлкните подальше от островков."
+ },
+ "Bolsões selecionados":{
+  en:"Selected pockets",
+  es:"Cavidades seleccionadas",
+  de:"Ausgewählte Taschen",
+  it:"Tasche selezionate",
+  fr:"Poches sélectionnées",
+  ru:"Выбрано карманов"
+ },
+ "Z do fundo":{
+  en:"Floor Z",
+  es:"Z del fondo",
+  de:"Boden-Z",
+  it:"Z del fondo",
+  fr:"Z du fond",
+  ru:"Z дна"
+ },
+ "Simplifique o desenho para identificar as ilhas com segurança.":{
+  en:"Simplify the drawing to identify islands safely.",
+  es:"Simplifique el dibujo para identificar las islas con seguridad.",
+  de:"Die Zeichnung vereinfachen, um Inseln sicher zu erkennen.",
+  it:"Semplifica il disegno per identificare le isole in sicurezza.",
+  fr:"Simplifiez le dessin pour identifier les îlots en toute sécurité.",
+  ru:"Упростите чертёж, чтобы надёжно определить островки."
+ }
+});

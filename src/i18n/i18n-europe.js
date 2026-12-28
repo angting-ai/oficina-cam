@@ -1,5 +1,110 @@
 // Authored source phrases are shared with the English and Spanish interface catalogs.
 export const I18N_EUROPE = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":{
+  "de":"Bei DXF/SVG gilt die Zeichnungstiefe ohne zusätzliches Bodenaufmaß. Der Boden wird nicht geschlichtet.",
+  "it":"Per DXF/SVG la sgrossatura segue la profondità del disegno senza aggiungere sovrametallo sul fondo. Il fondo non viene rifinito.",
+  "fr":"Pour DXF/SVG, l’ébauche suit la profondeur du dessin sans ajouter de surépaisseur au fond. Le fond n’est pas fini."
+ },
+ "Passe de acabamento":{
+  "de":"Schlichtgang",
+  "it":"Passata di finitura",
+  "fr":"Passe de finition"
+ },
+ "Reserva para acabamento · mm":{
+  "de":"Schlichtzugabe · mm",
+  "it":"Riserva per la finitura · mm",
+  "fr":"Réserve de finition · mm"
+ },
+ "Reserva nas paredes e ilhas":{
+  "de":"Zugabe an Wänden und Inseln",
+  "it":"Riserva su pareti e isole",
+  "fr":"Réserve sur les parois et les îlots"
+ },
+ "Sobremetal final da parede":{
+  "de":"Endaufmaß an der Wand",
+  "it":"Sovrametallo finale sulla parete",
+  "fr":"Surépaisseur finale de la paroi"
+ },
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":{
+  "de":"Beim Schruppen erreicht der Boden das endgültige Z mit dem angegebenen Aufmaß. Der Boden wird nicht geschlichtet.",
+  "it":"La sgrossatura porta il fondo alla Z finale con il sovrametallo indicato. Non è prevista una passata di finitura sul fondo.",
+  "fr":"L’ébauche amène le fond à la cote Z finale avec la surépaisseur indiquée. Aucune passe de finition sur le fond."
+ },
+ "Área residual estimada por camada":{
+  "de":"Geschätzte Restfläche pro Ebene",
+  "it":"Area residua stimata per livello",
+  "fr":"Surface résiduelle estimée par niveau"
+ },
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":{
+  "de":"Geben Sie in der angezeigten Einheit mindestens 0,001 und höchstens die radiale Zustellung als Zugabe ein.",
+  "it":"Inserire una riserva di almeno 0,001 nell’unità indicata, senza superare l’impegno radiale.",
+  "fr":"Indiquez une réserve d’au moins 0,001 dans l’unité du champ, sans dépasser l’engagement radial."
+ },
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":{
+  "de":"Zum Schlichten sind eine ebene XYZ-Tasche, ein Flachfräser und der Hybrid- oder Genauhaltmodus erforderlich. Auswahl und Verbindungen prüfen.",
+  "it":"La finitura richiede una tasca piana XYZ, una fresa piana e la modalità ibrida o esatta. Controllare la selezione e i collegamenti.",
+  "fr":"La finition exige une poche plane XYZ, une fraise à bout plat et le mode hybride ou exact. Vérifiez la sélection et les liaisons."
+ },
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":{
+  "de":"Die Zugabe blockiert den Fräser oder lässt Material außerhalb der Toleranz stehen. Zugabe und Werkzeug prüfen.",
+  "it":"La riserva impedisce il passaggio o lascia materiale fuori tolleranza. Verificare la riserva e l’utensile.",
+  "fr":"La réserve empêche le passage ou laisse de la matière hors tolérance. Vérifiez la réserve et l’outil."
+ },
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":{
+  "de":"Eingriff oder Freiraum beim Schlichten nicht nachweisbar. Zugabe und Geometrie prüfen.",
+  "it":"Impossibile verificare l’impegno o lo spazio libero durante la finitura. Controllare la riserva e la geometria.",
+  "fr":"Impossible de vérifier l’engagement ou le dégagement en finition. Vérifiez la réserve et la géométrie."
+ },
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":{
+  "de":"Tiefe, Schneidenlänge und Reichweite zum Schlichten der Wände prüfen.",
+  "it":"Controllare profondità, lunghezza di taglio e portata per la finitura delle pareti.",
+  "fr":"Vérifiez la profondeur, la longueur de coupe et la portée pour la finition des parois."
+ },
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":{
+  "de":"Die Schlichtbahn wurde geändert. Vor dem Export neu berechnen.",
+  "it":"Il percorso di finitura è cambiato. Ricalcolare prima di esportare.",
+  "fr":"La trajectoire de finition a changé. Recalculez avant d’exporter."
+ },
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":{
+  "de":"Reichweite, Schaft und Halter eingeben, um beim Schlichten den Abstand zu Spannmitteln zu prüfen.",
+  "it":"Specificare portata, gambo e portautensile per verificare la finitura vicino agli staffaggi.",
+  "fr":"Indiquez la portée, la queue et le porte-outil pour vérifier la finition près des brides."
+ },
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
+  "de":"Zum Prüfen der Helix an Spannmitteln Auskragung, Schaft und Werkzeughalter angeben.",
+  "it":"Indicare sporgenza, codolo e portautensile per verificare l’elica vicino ai fissaggi.",
+  "fr":"Précisez la portée, la queue et le porte-outil pour vérifier l’hélice près des brides."
+ },
+ "Hélice obrigatória com centro automático":{
+  "de":"Helix erforderlich, Mittelpunkt automatisch",
+  "it":"Elica obbligatoria con centro automatico",
+  "fr":"Hélice obligatoire avec centre automatique"
+ },
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":{
+  "de":"Der Punkt bestimmt das Helixzentrum. Die Vorschau zeigt die Kreisbahn und den gesamten Fräsdurchmesser. Ein vorgegebener Punkt bleibt fest.",
+  "it":"Il punto definisce il centro dell’elica. L’anteprima mostra l’orbita e il diametro di ingombro. La posizione obbligatoria resta fissa.",
+  "fr":"Le point définit le centre de l’hélice. L’aperçu montre l’orbite et le diamètre balayé. Une position imposée reste fixe."
+ },
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":{
+  "de":"Die Helix passt nicht an die vorgegebene Position. Position, Durchmesser, Aufmaß und Inseln prüfen.",
+  "it":"L’elica non entra nel punto obbligatorio. Controllare posizione, diametro, sovrametallo e isole.",
+  "fr":"L’hélice ne passe pas au point imposé. Vérifiez la position, le diamètre, la surépaisseur et les îlots."
+ },
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":{
+  "de":"Die Helix konnte nicht auf jeder Ebene geprüft werden. Schneidenlänge, Auskraglänge und Freiräume prüfen.",
+  "it":"Impossibile verificare l’elica su tutti i livelli. Verificare lunghezza di taglio, sporgenza e spazi liberi.",
+  "fr":"Impossible de vérifier l’hélice à chaque niveau. Vérifiez la longueur de coupe, la portée et les dégagements."
+ },
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":{
+  "de":"Pro Tasche nur einen festen Mittelpunkt wählen. Überlagerte Punkte und Punkte außerhalb der Auswahl prüfen.",
+  "it":"Indicare un solo centro obbligatorio per tasca. Verificare i punti sovrapposti o esterni alla selezione.",
+  "fr":"Indiquez un seul centre imposé par poche. Vérifiez les points superposés ou hors sélection."
+ },
+ "Centro da hélice usada":{
+  "de":"Verwendeter Helixmittelpunkt",
+  "it":"Centro dell’elica utilizzata",
+  "fr":"Centre de l’hélice utilisée"
+ },
  "Não foi possível importar o STL:":{
   "de":"Die STL-Datei konnte nicht importiert werden:",
   "it":"Impossibile importare il file STL:",
@@ -21,6 +126,66 @@ export const I18N_EUROPE = {
   "fr":"Le STL dépasse {limit} Mio. Exportez en STL binaire ou utilisez STEP."
  },
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":{"de":"Diese Sprache konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.","it":"Impossibile scaricare questa lingua. Controlla la connessione e riprova.","fr":"Impossible de télécharger cette langue. Vérifiez la connexion et réessayez."},
+ "Vértice STEP":{
+  "de":"STEP-Eckpunkt",
+  "it":"Vertice STEP",
+  "fr":"Sommet STEP"
+ },
+ "Ponto médio da aresta":{
+  "de":"Kantenmittelpunkt",
+  "it":"Punto medio dello spigolo",
+  "fr":"Milieu de l’arête"
+ },
+ "Extremidade do segmento":{
+  "de":"Segmentendpunkt",
+  "it":"Estremo del segmento",
+  "fr":"Extrémité du segment"
+ },
+ "Ponto do desenho":{
+  "de":"Zeichnungspunkt",
+  "it":"Punto del disegno",
+  "fr":"Point du dessin"
+ },
+ "Centro do furo":{
+  "de":"Bohrungsmitte",
+  "it":"Centro del foro",
+  "fr":"Centre du trou"
+ },
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":{
+  "de":"Rohteil für XYZ wählen. Für XY allein auf einen Endpunkt, Mittelpunkt oder ein Zentrum zeigen.",
+  "it":"Scegli il grezzo per XYZ. Punta a un estremo, un punto medio o un centro per impostare solo XY.",
+  "fr":"Choisissez le brut pour XYZ. Pointez une extrémité, un milieu ou un centre pour définir XY uniquement."
+ },
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":{
+  "de":"XY-Nullpunkt gesetzt. Z-Bezug unverändert. Werkzeugwege neu berechnen.",
+  "it":"Zero XY impostato. Riferimento Z invariato. Ricalcola i percorsi.",
+  "fr":"Zéro XY défini. Référence Z inchangée. Recalculez les parcours."
+ },
+ "Confira os eixos e clique para confirmar XY.":{
+  "de":"Achsen prüfen und zum Bestätigen von XY klicken.",
+  "it":"Verifica gli assi e fai clic per confermare XY.",
+  "fr":"Vérifiez les axes et cliquez pour confirmer XY."
+ },
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":{
+  "de":"Auswahl nicht eindeutig. Ansicht vergrößern oder drehen, um die Punkte zu trennen.",
+  "it":"Selezione ambigua. Ingrandisci o ruota la vista per separare i punti.",
+  "fr":"Sélection ambiguë. Zoomez ou tournez la vue pour séparer les points."
+ },
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":{
+  "de":"Kein Punkt sichtbar. XY über Benutzerdefinierte Position eingeben.",
+  "it":"Nessun punto visibile. Usa Posizione personalizzata per inserire XY.",
+  "fr":"Aucun point visible. Utilisez Position personnalisée pour saisir XY."
+ },
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":{
+  "de":"Nullpunkt verschoben oder nicht überprüfbar. Nullpunkt erneut wählen oder XY ändern.",
+  "it":"Il punto zero è cambiato o non è verificabile. Scegli di nuovo lo zero o modifica XY.",
+  "fr":"Le point zéro a changé ou n’a pas pu être vérifié. Choisissez à nouveau le zéro ou modifiez XY."
+ },
+ "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":{
+  "de":"Das Rohteil legt XYZ fest. Im 3-Achs-Betrieb auf einen Punkt des aktiven Teils oder einen Bohrungsrand zeigen. Vor dem Klick XY und Achsen prüfen. Esc bricht ab.",
+  "it":"Il grezzo imposta XYZ. A tre assi, punta a un punto della parte attiva o al bordo di un foro. Verifica XY e gli assi prima di fare clic. Esc annulla.",
+  "fr":"Le brut définit XYZ. En trois axes, pointez un point de la pièce active ou le bord d’un trou. Vérifiez XY et les axes avant de cliquer. Échap annule."
+ },
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":{"de":"Für XYZ die Oberseite (●) oder Unterseite (◆) des Rohteils wählen. Für XY allein auf den markierten Bohrungsrand zeigen.","it":"Scegli il lato superiore (●) o inferiore (◆) del grezzo per impostare XYZ. Per impostare solo XY, punta al bordo evidenziato di un foro.","fr":"Choisissez le dessus (●) ou le dessous (◆) du brut pour définir XYZ. Pour XY uniquement, pointez le bord en surbrillance d’un trou."},
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":{"de":"Mittelpunkt und Achsen prüfen. Auf den Bohrungsrand klicken, um XY zu bestätigen und den Z-Bezug beizubehalten.","it":"Verifica centro e assi. Fai clic sul bordo del foro per confermare XY e mantenere il riferimento Z.","fr":"Vérifiez le centre et les axes. Cliquez sur le bord du trou pour confirmer XY et conserver la référence Z."},
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":{"de":"XY-Nullpunkt auf die Bohrungsmitte gesetzt. Z-Bezug unverändert. Werkzeugwege neu berechnen.","it":"Zero XY impostato al centro del foro. Riferimento Z invariato. Ricalcola i percorsi.","fr":"Zéro XY placé au centre du trou. Référence Z inchangée. Recalculez les parcours."},
@@ -2772,7 +2937,6 @@ export const I18N_EUROPE = {
  "Aplica os três ângulos ao STL e ajusta o bloco mantendo as margens. Todos os percursos ficam pendentes. Preserva seleções reconhecidas; as demais exigem revisão em Geometria. Confira zero e alturas antes de recalcular.":{"de":"Wendet die drei Winkel auf das STL an und passt das Rohteil unter Beibehaltung der Zugaben an. Alle Bahnen müssen neu berechnet werden. Erkannte Auswahlen bleiben erhalten. Prüfen Sie die übrigen unter Geometrie und kontrollieren Sie Nullpunkt und Höhen vor der Neuberechnung.","it":"Applica i tre angoli all’STL e adatta il grezzo mantenendo i margini. Tutti i percorsi sono da ricalcolare. Le selezioni riconosciute restano valide. Controlla le altre in Geometria e verifica origine e altezze prima del ricalcolo.","fr":"Applique les trois angles au STL et adapte le brut en conservant les marges. Toutes les trajectoires sont à recalculer. Les sélections reconnues sont conservées. Vérifiez les autres dans Géométrie, puis contrôlez l’origine et les hauteurs avant le nouveau calcul."},
  "Volta aos ângulos zero do STL importado, mesmo com operações salvas. Todos os percursos ficam pendentes; confira as seleções, o zero e as alturas e use Recalcular operações.":{"de":"Setzt alle Winkel des importierten STL auf null, auch bei gespeicherten Operationen. Prüfen Sie Auswahl, Nullpunkt und Höhen und berechnen Sie anschließend alle Operationen neu.","it":"Riporta a zero gli angoli dell’STL importato anche se ci sono operazioni salvate. Tutti i percorsi sono da ricalcolare. Controlla selezioni, origine e altezze prima del ricalcolo.","fr":"Remet à zéro les angles du STL importé même avec des opérations enregistrées. Toutes les trajectoires sont à recalculer. Contrôlez d’abord les sélections, l’origine et les hauteurs."},
  "Escolher o zero na peça":{"de":"Werkstücknullpunkt wählen","it":"Scegli origine del pezzo","fr":"Choisir l’origine de la pièce"},
- "Os pontos no topo e na base do bloco definem XYZ. Em três eixos, a borda destacada de um furo circular no topo da peça permite definir só XY pelo centro. Confira os eixos antes de clicar.":{"de":"Die Punkte auf der Ober- und Unterseite des Rohteils legen XYZ fest. Im 3-Achs-Betrieb können Sie am markierten Rand einer runden Bohrung auf der Werkstückoberseite nur XY auf den Mittelpunkt setzen. Prüfen Sie die Achsen vor dem Klick.","it":"I punti sulle facce superiore e inferiore del grezzo impostano XYZ. A tre assi, usare il bordo evidenziato di un foro circolare sulla faccia superiore del pezzo per impostare solo XY al centro. Verificare gli assi prima di fare clic.","fr":"Les points du dessus et du dessous du brut définissent XYZ. En mode trois axes, utilisez le bord en surbrillance d’un trou circulaire sur la face supérieure de la pièce pour définir uniquement XY au centre du trou. Vérifiez les axes avant de cliquer."},
  "Referência XY do zero":{"de":"Bezug für XY-Nullpunkt","it":"Riferimento origine XY","fr":"Référence de l’origine XY"},
  "Escolhe se os pontos do zero XY seguem os limites do bloco (padrão), os limites do STL ou uma posição digitada. A escolha muda as coordenadas exportadas, sem deslocar o corte em relação à peça.":{"de":"Beziehen Sie den XY-Nullpunkt auf die Rohteilgrenzen (Standard), die STL-Grenzen oder eigene Koordinaten. Das ändert die exportierten Koordinaten, nicht die Lage des Schnitts am Werkstück.","it":"Scegli come riferimento dell’origine XY i limiti del grezzo (predefiniti), i limiti dell’STL o le coordinate inserite. Cambiano le coordinate esportate senza spostare il taglio rispetto al pezzo.","fr":"Pour l’origine XY, choisissez les limites du brut (par défaut), celles du STL ou les coordonnées saisies. Cela modifie les coordonnées exportées sans déplacer la coupe par rapport à la pièce."},
  "Escolha um canto, meio de borda ou centro na referência selecionada. Esse será o ponto X0 Y0 do programa G54.":{"de":"Wählen Sie im gewählten Bezug eine Ecke, eine Kantenmitte oder den Mittelpunkt als X0 Y0 für das G54-Programm.","it":"Scegli un vertice, il punto medio di un lato o il centro del riferimento selezionato. Questo punto diventa X0 Y0 nel programma G54.","fr":"Choisissez un coin, le milieu d’un côté ou le centre de la référence sélectionnée. Ce point devient X0 Y0 dans le programme G54."},
@@ -2963,7 +3127,6 @@ export const I18N_EUROPE = {
  "Define a mudança máxima de direção entre triângulos vizinhos da cadeia: de 1° a 60°, com padrão de 20°. Vale para a seleção de faces planas e curvas. Diminua se a seleção passar para uma superfície vizinha; aumente se parar no meio da curva. A alteração vale para os próximos cliques e preserva as regiões já escolhidas. Esse ângulo não altera o STL nem a tolerância do percurso.":{"de":"Maximaler Richtungswechsel zwischen benachbarten Dreiecken einer Kette, von 1° bis 60°, standardmäßig 20°. Gilt für ebene und gekrümmte Flächen. Verringern Sie den Winkel, wenn die Auswahl übergreift. Erhöhen Sie ihn, wenn sie in einer Rundung abbricht. Wirkt nur auf weitere Klicks. Bestehende Auswahlen, STL und Bahntoleranz bleiben unverändert.","it":"Variazione massima di direzione tra triangoli adiacenti nella catena, da 1° a 60°, con valore iniziale di 20°. Vale per facce piane e curve. Riduci l’angolo se la selezione invade la superficie vicina, aumentalo se si interrompe in una curva. Influisce solo sui clic successivi. Aree già selezionate, STL e tolleranza del percorso restano invariati.","fr":"Changement de direction maximal entre triangles voisins d’une chaîne, de 1° à 60°, par défaut 20°. Vaut pour les faces planes et courbes. Réduisez l’angle si la sélection déborde sur une face voisine, augmentez-le si elle s’arrête dans un arrondi. Seuls les prochains clics sont concernés. Les zones sélectionnées, le STL et la tolérance de trajectoire restent inchangés."},
  "Na aba Geometria da operação, ative este botão e clique dentro de cada abertura para acrescentar seu contorno. As ilhas internas são preservadas. Clique novamente na mesma cavidade para retirá-la; Concluir ou Esc encerra a seleção.":{"de":"Aktivieren Sie diese Schaltfläche unter Geometrie und klicken Sie in jede Öffnung, um ihre Kontur hinzuzufügen. Inseln bleiben erhalten. Ein erneuter Klick auf dieselbe Tasche entfernt sie. Mit „Fertig“ oder Esc beenden Sie die Auswahl.","it":"Nella scheda Geometria attiva questo pulsante e fai clic dentro ogni apertura per aggiungerne il contorno. Le isole interne vengono preservate. Fai di nuovo clic sulla stessa cavità per rimuoverla. Con Fine o Esc termini la selezione.","fr":"Dans l’onglet Géométrie, activez ce bouton et cliquez dans chaque ouverture pour ajouter son contour. Les îlots intérieurs sont préservés. Cliquez à nouveau sur la même cavité pour la retirer. Terminez avec le bouton de validation ou Échap."},
  "Selecionar zero na vista":{"de":"Nullpunkt in der Ansicht wählen","it":"Scegli l’origine nella vista","fr":"Choisir l’origine dans la vue"},
- "Clique em um ponto do bloco para definir XYZ. Para manter Z, aponte para a borda destacada de um furo no topo da peça. Confira o centro e clique na borda para definir XY. Esc cancela.":{"de":"Klicken Sie für XYZ auf einen Rohteilpunkt. Um Z beizubehalten, zeigen Sie auf den markierten Bohrungsrand oben am Werkstück. Prüfen Sie die Mitte und klicken Sie auf den Rand, um XY festzulegen. Esc bricht die Auswahl ab.","it":"Fare clic su un punto del grezzo per impostare XYZ. Per mantenere Z, puntare al bordo evidenziato di un foro sulla faccia superiore del pezzo. Verificare il centro e fare clic sul bordo per impostare XY. Premere Esc per annullare.","fr":"Cliquez sur un point du brut pour définir XYZ. Pour conserver Z, pointez le bord en surbrillance d’un trou sur la face supérieure de la pièce. Vérifiez le centre et cliquez sur le bord pour définir XY. Appuyez sur Échap pour annuler."},
  "Mostra a peça em perspectiva inclinada para enxergar topo e laterais. Muda somente a câmera, sem alterar a orientação de usinagem.":{"de":"Zeigt das Werkstück schräg von oben, sodass Oberseite und Seiten sichtbar sind. Nur die Kamera bewegt sich. Die Bearbeitungsausrichtung bleibt gleich.","it":"Mostra il pezzo inclinato per vedere la parte superiore e i lati. Cambia solo la vista, senza modificare l’orientamento di lavorazione.","fr":"Montre la pièce en biais pour voir le dessus et les côtés. Seule la caméra change, l’orientation d’usinage reste identique."},
  "Olha a peça de cima para conferir contornos, cavidades e direções XY. A montagem e as coordenadas do programa permanecem iguais.":{"de":"Zeigt die Draufsicht zur Prüfung von Konturen, Taschen und XY-Richtungen. Aufspannung und Programmkoordinaten bleiben unverändert.","it":"Mostra il pezzo dall’alto per controllare contorni, cavità e direzioni XY. Setup e coordinate del programma restano invariati.","fr":"Affiche la pièce de dessus pour contrôler les contours, les cavités et les directions XY. Le montage et les coordonnées du programme restent inchangés."},
  "Vista lateral":{"de":"Seitenansicht","it":"Vista laterale","fr":"Vue de côté"},

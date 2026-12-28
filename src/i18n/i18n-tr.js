@@ -1,5 +1,67 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "DXF/SVG için kaba işleme tabana pay eklemeden çizim derinliğini izler. Tabana finiş uygulanmaz.",
+ "Passe de acabamento":
+  "Finiş pasosu",
+ "Reserva para acabamento · mm":
+  "Finiş için ayrılan pay · mm",
+ "Reserva nas paredes e ilhas":
+  "Duvar ve adalarda ayrılan pay",
+ "Sobremetal final da parede":
+  "Duvarda kalacak son pay",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Kaba işleme, belirtilen payı koruyarak tabanı son Z seviyesine getirir. Tabana finiş pasosu uygulanmaz.",
+ "Área residual estimada por camada":
+  "Katman başına tahminî artık alan",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Alanda gösterilen birimde en az 0,001 ve en fazla radyal kavrama değeri kadar pay girin.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Finiş için düz tabanlı XYZ cebi, düz parmak freze ve hibrit veya hassas mod gerekir. Seçimi ve bağlantıları kontrol edin.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Ayrılan pay geçişi engelliyor veya tolerans dışında malzeme bırakıyor. Payı ve takımı kontrol edin.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Finiş sırasında kavrama veya boşluk doğrulanamadı. Payı ve geometriyi kontrol edin.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Duvar finişi için derinliği, kesici boyunu ve takım erişimini kontrol edin.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Finiş yolu değişti. Dışa aktarmadan önce yeniden hesaplayın.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Bağlama elemanlarının yakınında finişi kontrol etmek için erişimi, sapı ve takım tutucuyu belirtin.",
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Bağlama elemanları yakınında helisi denetlemek için erişim, sap ve takım tutucu ölçülerini girin.",
+ "Hélice obrigatória com centro automático":
+  "Otomatik merkezli zorunlu helis",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Nokta, helis merkezini belirler. Önizlemede yörünge ve süpürülen toplam çap gösterilir. Zorunlu konum sabittir.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Helis zorunlu noktaya sığmıyor. Konumu, çapı, işleme payını ve adaları kontrol edin.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Helis her katmanda doğrulanamadı. Kesici uzunluğunu, erişimi ve boşlukları kontrol edin.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Her cep için tek bir zorunlu merkez işaretleyin. Çakışan veya seçimin dışındaki noktaları kontrol edin.",
+ "Centro da hélice usada":
+  "Kullanılan helis merkezi",
+ "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
+  "Cebi seçmeden önce iç çizgileri ayrı profiller olarak kapatın.",
+ "Separe as ramificações do desenho antes de selecionar o bolsão.":
+  "Cebi seçmeden önce çizimdeki dallanmış yolları ayırın.",
+ "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":
+  "Bu profil başka profiller içeriyor. Seçmek için dış kenarına ya da bir cebin içine tıklayın.",
+ "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":
+  "Vektör profillerini seç ile kapalı profilin içine tıklayın. İç konturlar ada olarak korunur.",
+ "Use Limitar por faces e clique no fundo plano visível do bolsão.":
+  "Yüze Göre Seç ile cebin görünen düz tabanına tıklayın.",
+ "Use Limitar por cavidade e clique dentro da abertura na vista superior.":
+  "Ceple sınırla ile üst görünümde açıklığın içine tıklayın.",
+ "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":
+  "Kesişmeyen ve kenarları birbirine değmeyen kapalı bir profil seçin. Adalardan uzağa tıklayın.",
+ "Bolsões selecionados":
+  "Seçilen cepler",
+ "Z do fundo":
+  "Taban Z",
+ "Simplifique o desenho para identificar as ilhas com segurança.":
+  "Adaları güvenle belirlemek için çizimi sadeleştirin.",
  "Não foi possível importar o STL:":
   "STL dosyası içe aktarılamadı:",
  "Não foi possível atualizar o STL:":
@@ -9,6 +71,30 @@ export const I18N_TR = {
  "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
   "STL dosyası {limit} MiB sınırını aşıyor. İkili STL olarak dışa aktarın veya STEP kullanın.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Bu dil indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
+ "Vértice STEP":
+  "STEP köşesi",
+ "Ponto médio da aresta":
+  "Kenar orta noktası",
+ "Extremidade do segmento":
+  "Çizgi parçasının ucu",
+ "Ponto do desenho":
+  "Çizim noktası",
+ "Centro do furo":
+  "Delik merkezi",
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":
+  "XYZ için kütüğü seçin. Yalnızca XY için bir uç, orta nokta veya merkez gösterin.",
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":
+  "XY sıfırı ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",
+ "Confira os eixos e clique para confirmar XY.":
+  "Eksenleri kontrol edip XY onayı için tıklayın.",
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":
+  "Seçim belirsiz. Noktaları ayırmak için görünümü yakınlaştırın veya döndürün.",
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":
+  "Görünür nokta yok. XY girmek için Özel konum seçin.",
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":
+  "Sıfır noktası taşındı veya doğrulanamadı. Sıfırı yeniden seçin veya XY değerlerini düzenleyin.",
+ "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":
+  "Kütük XYZ değerlerini belirler. Üç eksen modunda etkin parçadaki bir noktayı veya delik kenarını gösterin. Tıklamadan önce XY ve eksenleri kontrol edin. Esc iptal eder.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"XYZ için kütüğün üstünü (●) veya altını (◆) seçin. Yalnızca XY için vurgulanan delik kenarını işaret edin.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Merkezi ve eksenleri kontrol edin. XY konumunu onaylamak ve Z referansını korumak için delik kenarına tıklayın.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"XY sıfırı delik merkezine ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",
@@ -2382,7 +2468,6 @@ export const I18N_TR = {
  "Restaurar orientação original":"İlk yönü geri yükle",
  "Volta aos ângulos zero do STL importado, mesmo com operações salvas. Todos os percursos ficam pendentes; confira as seleções, o zero e as alturas e use Recalcular operações.":"Kayıtlı operasyonlar olsa bile içe aktarılan STL modelinin açılarını sıfırlar. Tüm takım yolları beklemeye alınır. Seçimleri, sıfırı ve yükseklikleri kontrol edip Operasyonları yeniden hesapla seçeneğini kullanın.",
  "Escolher o zero na peça":"Parça sıfırını seç",
- "Os pontos no topo e na base do bloco definem XYZ. Em três eixos, a borda destacada de um furo circular no topo da peça permite definir só XY pelo centro. Confira os eixos antes de clicar.":"Kütüğün üst ve alt yüzeylerindeki noktalar XYZ sıfırını belirler. Üç eksen modunda yalnızca XY sıfırını delik merkezine ayarlamak için parçanın üst yüzeyindeki dairesel deliğin vurgulanan kenarını kullanın. Tıklamadan önce eksenleri kontrol edin.",
  "Referência XY do zero":"XY sıfır referansı",
  "Escolhe se os pontos do zero XY seguem os limites do bloco (padrão), os limites do STL ou uma posição digitada. A escolha muda as coordenadas exportadas, sem deslocar o corte em relação à peça.":"XY sıfır noktaları için kütük sınırlarını (varsayılan), STL sınırlarını veya girilen koordinatları seçin. Bu seçim, kesimi parçaya göre kaydırmadan dışa aktarılan koordinatları değiştirir.",
  "Posição XY do zero":"XY sıfır konumu",
@@ -2591,7 +2676,6 @@ export const I18N_TR = {
  "Limitar por cavidade":"Ceple sınırla",
  "Na aba Geometria da operação, ative este botão e clique dentro de cada abertura para acrescentar seu contorno. As ilhas internas são preservadas. Clique novamente na mesma cavidade para retirá-la; Concluir ou Esc encerra a seleção.":"Operasyonun Geometri sekmesinde bu düğmeyi etkinleştirin. Her açıklığın içine tıklayarak konturunu ekleyin. İç adalar korunur. Çıkarmak için aynı cebe tekrar tıklayın. Bitti veya Esc ile seçimi sonlandırın.",
  "Selecionar zero na vista":"Görünümde sıfır noktası seç",
- "Clique em um ponto do bloco para definir XYZ. Para manter Z, aponte para a borda destacada de um furo no topo da peça. Confira o centro e clique na borda para definir XY. Esc cancela.":"XYZ sıfırını ayarlamak için kütükte bir noktaya tıklayın. Z referansını korumak için işaretçiyi parçanın üst yüzeyindeki vurgulanan delik kenarına getirin. Merkezi kontrol edip XY sıfırını ayarlamak için kenara tıklayın. Esc ile iptal edebilirsiniz.",
  "3D":"3B",
  "Vista isométrica":"İzometrik görünüm",
  "Mostra a peça em perspectiva inclinada para enxergar topo e laterais. Muda somente a câmera, sem alterar a orientação de usinagem.":"Üst ve yan yüzleri görebilmeniz için parçayı açılı gösterir. Yalnızca kamerayı değiştirir. İşleme yönü aynı kalır.",

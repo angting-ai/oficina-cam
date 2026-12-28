@@ -7,6 +7,8 @@ import {checkedLeadParameters,planLeadChains,certifyLeadMotion,assertLeadMotion}
 import {assertTapPost,validateTap,generateTapping,tapClearanceEnvelope,tappingBlocks} from './2d/tapping.js';
 import {createNcKernel} from '../postprocessors/nc-kernel.js';
 import {assemblyHeightParameters,generateAssemblyMachining} from '../assembly/assembly-machining.js';
+import {sealWallFinish,assertWallFinish,validateWallFinish} from './adaptive/adaptive-wall-finish.js';
+import {assignAdaptiveCenters} from './adaptive/adaptive-helix-picks.js';
 import {planPlanarRoughing} from './adaptive/adaptive-2d-roughing.js';
 import {adaptive3DMotion,validateAdaptive3DMotion,validatePlanarStrategy} from './adaptive/adaptive-3d-motion.js';
 import {optimizeAdaptive2DLinks} from './adaptive/adaptive-2d-links.js';
@@ -147,6 +149,7 @@ export function validate(p,m){
  if(m?.assemblyParts)p=assemblyHeightParameters(m,p);
  validateAdaptive3DMotion(p);
  validatePlanarStrategy(p);
+ validateWallFinish(p);
  if(isSpecialMill(p)){
   validateTaper(p);
   if(!isMillCompatible(p,p.operation)||p.rotaryAngle!==undefined||p.cylinderTrace||p.rotaryFinish||p.adaptiveEngagement||p.adaptive2dStrategy)
@@ -785,6 +788,7 @@ export function assertThreeAxisExport(result){
   throw Error('Use a exportação indexada 3+1 para operações com eixo A.');
 }
 export function assertDovetailMotion(result){
+ assertWallFinish(result);
  assertLeadMotion(result);
  if(result.links?.transferProof)assertContourTransfers(result);
  const form=isLateralForm(result.p)||!!result.formLateral;
@@ -1062,7 +1066,10 @@ function adaptive2DRegions(model,p,limits,origin,cad){
   if(dxfBottom<limits.bottom-1e-8)throw Error('A profundidade fixa excede o limite inferior de usinagem.');
   return cavities.map(cavity=>{
    const [outer,...islands]=cavity.loops;
-   const floorZ=source==='step'?cavity.planeZ:source==='mesh-cavity'?adaptive2DPlanarFloor(model,cavity,limits.bottom):null;
+   // A planar floor coincident with the requested limit is still a valid
+   // reference for a wall pass. This probe never lowers the cutting limit.
+   const probeBottom=p.adaptive2dFinish?-Infinity:limits.bottom;
+   const floorZ=source==='step'?cavity.planeZ:source==='mesh-cavity'?adaptive2DPlanarFloor(model,cavity,probeBottom):null;
    const limitBottom=floorZ===null?dxfBottom:Math.max(limits.bottom,floorZ);
    const finalZ=source==='step'?cadPocketTarget({...p,cadPocket:cavity},limits)
     :limitBottom+(model.dxf?0:p.allowance);
@@ -1105,7 +1112,8 @@ function adaptive2DLinkTiming(origin,machine,feed,safe){
  };
 }
 
-function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair},progress){
+function generateAdaptive2DRegion(model,p,region,planning,progress){
+ const {requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair,checkFixtures,compareLinks}=planning;
  const {outer,islands,boundary,floorZ,limitBottom}=region;
  const lattice=origin.position,oz=lattice[2],ceilZ=z=>oz+Math.ceil((z-oz)*1000-1e-8)/1000;
  const limits=limitBottom===requestedLimits.bottom&&floorZ===null?requestedLimits:{...requestedLimits,enabled:true,bottom:limitBottom};
@@ -1121,7 +1129,7 @@ function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strateg
  const [mx,my]=stockMargins(p),clearance=radius+p.allowance+.002;
  if(p.adaptive2dStrategy){
   const bounds={min:[-mx,-my],max:[model.size[0]+mx,model.size[1]+my]};
-  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,
+  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,checkFixtures,compareLinks,
    linkTiming:adaptive2DLinkTiming(origin,machine,motionFeedValue(p.feed),safe),progress});
  }
  const stockBounds=p.areaMode==='cad-pocket'&&region.source==='step'&&!hasFixtures&&!strategy&&!layout
@@ -1228,11 +1236,20 @@ function generateExperimentalAdaptive2D(model,p,jobContext,progress){
  const origin=resolveOrigin(model.size,p),limits=resolveMachiningLimits(model.size,p);
  const requestedTolerance=p.meshTolerance??.24,{tolerance}=adaptive2DPrecision(p.diameter,p.step,requestedTolerance);
  const strategy=jobContext.adaptive2dStrategy,hasFixtures=!!jobContext.fixtures?.length;
- const planning={requestedLimits:limits,origin,tolerance,strategy,hasFixtures,
+ // Never trade a known clearance move for a timed link on a guessed machine.
+ if(jobContext.adaptiveAssembly&&p.adaptive2dFinish)validateWallFinish(p,false,true);
+ const compareLinks=!!jobContext.machine&&!jobContext.adaptiveAssembly;
+ const planning={requestedLimits:limits,origin,tolerance,strategy,hasFixtures,compareLinks,
   machine:!p.adaptive2dStrategy&&(strategy||hasFixtures)?null:validateMachineProfile(jobContext.machine)};
+ if(hasFixtures&&p.leads&&p.leads.entry.mode!=='auto')planning.checkFixtures=candidate=>{
+  certifyLeadMotion(candidate);
+  const report=analyzeFixtureCollisions(candidate,jobContext.fixtures,{segments:simulationMotionSegments(candidate)});
+  assertFixtureClearance(report);
+  return report.complete;
+ };
  const refined=tolerance<requestedTolerance;
  if(refined)progress?.({message:'Tolerância de cálculo ajustada para preservar a carga ótima · '+Number(tolerance.toPrecision(6))+' mm.'});
- const regions=adaptive2DRegions(model,p,limits,origin,jobContext.adaptiveCAD);
+ const regions=assignAdaptiveCenters(adaptive2DRegions(model,p,limits,origin,jobContext.adaptiveCAD),p);
  const results=regions.map((region,index)=>{
   const multiple=regions.length>1;
   if(multiple)progress?.({message:'Adaptativo 2D: região '+(index+1)+'/'+regions.length+'…'});
@@ -1248,6 +1265,15 @@ function generateExperimentalAdaptive2D(model,p,jobContext,progress){
  if(results.length===1)return result;
  const stats=results.map(item=>item.adaptive2d),summary=result.adaptive2d;
  summary.regionCount=results.length;
+ if(p.adaptive2dFinish){
+  let offset=0;
+  summary.finish={regions:results.map(item=>{
+   const part=item.adaptive2d.finish;
+   const start=offset+part.start;
+   offset+=item.paths.length;
+   return {...part,start};
+  })};
+ }
  summary.layers=[...new Set(stats.flatMap(item=>item.layers))].sort((a,b)=>b-a);
  summary.floorZ=null;
  summary.effectiveBottom=Math.min(...stats.map(item=>item.effectiveBottom));
@@ -1429,8 +1455,11 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  if(finishingOptions){p={...p};delete p.leads;}
  if(isFormFinish(p)||wantsFormRough(p))validateFormFinish(p,model);
  if(p?.rotaryFinish)throw Error('X/Z/A · Mach3 · G93');
- if(model?.assemblyParts!==undefined||model?.assemblyIssues!==undefined||p?.assemblyIds!==undefined)
+ if(model?.assemblyParts!==undefined||model?.assemblyIssues!==undefined||p?.assemblyIds!==undefined){
+  // The assembly adapter strips instance IDs before planning the selected stock.
+  if(p?.operation==='adaptive2d')jobContext={...jobContext,adaptiveAssembly:true};
   return generateAssemblyMachining(model,p,progress,jobContext?.futureDrills?{...jobContext,futureDrills:undefined}:jobContext,generate);
+ }
  const machine=jobContext?.machine;
  if(machine!==undefined)p=withMachineHolder(p,machine);
  validatePathSmoothing(p);
@@ -1538,6 +1567,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  // collisions against the shaft, holder or machine fixture geometry.
  const ceiling=result.limits.assumesClearedAbove?Math.max(result.limits.stockTop,p.allowance??0):result.limits.stockTop;
  assertToolReach(p,Math.max(0,ceiling-lowest));
+ if(result.p.adaptive2dFinish)sealWallFinish(result);
  if(result.p.leads)certifyLeadMotion(result);
  if(result.formLateral)assertDovetailMotion(result);
  if(isFormFinish(p)&&Math.max(ceiling,p.top)-lowest>=p.flute-1e-8)
@@ -1564,6 +1594,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
   const envelope=tapClearanceEnvelope(result);
   result.fixtureReport=analyzeFixtureCollisions(envelope,fixtures,{segments:simulationMotionSegments(envelope)});
   assertFixtureClearance(result.fixtureReport);
+  if(result.p.adaptive2dFinish&&!result.fixtureReport.complete)throw Error('Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.');
   if(millingHoles||isVerticalProfile(p)&&result.pathArcs.some(arcs=>arcs.length)){
    // Controller selection does not invalidate a calculated toolpath. Check
    // both executable forms now: an inward chord can approach a mandrel

@@ -269,19 +269,30 @@ function profileClose(points){
  return profileArea(loop)>0?loop:loop.reverse();
 }
 
-export function closedProfileSeed(loop){
+export function closedProfileSeed(loop,islands=[]){
  for(let i=1;i<loop.length;i++){
   const a=loop[i-1],b=loop[i],length=profileDistance(a,b);
   if(!length)continue;
   for(let inset=Math.min(length/4,.001);inset>=1e-10;inset/=10){
    const seed=[(a[0]+b[0])/2-(b[1]-a[1])/length*inset,(a[1]+b[1])/2+(b[0]-a[0])/length*inset];
-   if(profileInside(seed,loop))return seed;
+   if(profileInside(seed,loop)&&!islands.some(hole=>profileInside(seed,hole)))return seed;
   }
  }
  throw Error('O contorno não tem uma região interna válida.');
 }
 
 function profileContourQuery(loop,outside,batch){return createClosedContourGeometry(loop.slice(0,-1),closedProfileSeed(loop),outside,batch);}
+
+// Use the same compensated tool centre and segment-clearance checks for a
+// single pocket wall or island. Keep the extra rounding margin inside the
+// operation tolerance. The caller also checks *all* surrounding geometry.
+export function compensatedPocketWall(model,p,points,island,tolerance){
+ const loop=profileClose(points);
+ const geometry=profileContourQuery(loop,island,{});
+ const params={...p,silhouetteSide:island?'outside':'inside',meshTolerance:Math.min(.009,tolerance*.2)};
+ const offset=p.diameter/2+p.allowance+(island ? .007 : 0);
+ return profileSafeContours(model,params,geometry,offset,null,profileRefinementStats(),{bounds:geometry.bounds,single:true})[0];
+}
 
 function profileCirclePoints(circle,quadrants=false){
  const {center,radius}=circle;

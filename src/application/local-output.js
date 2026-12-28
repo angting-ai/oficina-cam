@@ -1,3 +1,4 @@
+import {assertOriginReady,assertOriginOutput} from '../geometry/origin-geometry.js';
 import {gcodeLines,ncTextChunks,resolveOrigin,toWork} from '../cam/engine.js';
 import {PlungeChoices,plungeReview} from './plunge-review.js';
 import {machineHolderResultMatches} from '../machines/machine-tool.js';
@@ -105,6 +106,7 @@ export function inspectTravel(program,options){
 }
 function outputPlan(read,selection,rotaryTarget,review=false,candidate,manualPlunges=false){
  const s=read();
+ if(!selection.setupIds)assertOriginReady(s.setup);
  const selected=selection.setupIds??[s.setupId??s.id];
  const rows=s.setups??s.book?.items;
  const blocked=selected.some(id=>externalDependency(rows,id));
@@ -152,6 +154,7 @@ function outputPlan(read,selection,rotaryTarget,review=false,candidate,manualPlu
    if(!target.rotaryNC){
     const history=candidate&&blocked?null:assistedStockHistory(s);
     const results=chosen.length?chosen.map(e=>e.result):[target];
+    assertOriginOutput(s,results);
     requireOutput(results.every(r=>r.setupStockStamp===history?.stamp),'stockRecalculate','Conclua a edição e recalcule as operações desta configuração primeiro.');
     // An initial manual REST may assume a real omitted prefix. Recheck that
     // prefix and every grid; never assume a gap later in the sequence.

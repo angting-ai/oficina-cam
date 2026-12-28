@@ -1,6 +1,8 @@
+import {planWallFinish} from './adaptive-wall-finish.js';
 import {adaptiveSlotDomain,planAdaptiveSlotTurns} from './adaptive-slot-turns.js';
 import {planarCoverageGrid} from './adaptive-2d.js';
-import {addAdaptiveLeads} from '../leads/adaptive-leads.js';
+import {checkAdaptiveCenter,planPickedHelix,verifyAdaptiveRamps} from './adaptive-helix-picks.js';
+import {addAdaptiveLeads,adaptiveApproachRefused} from '../leads/adaptive-leads.js';
 import {fitAdaptive2DHelix,adaptive2DHelixOrbit,adaptive2DHelixSteps} from './adaptive-2d-entry.js';
 import {createEngagementRoughing} from './adaptive-3d-load.js';
 import {planHybridLevel} from './adaptive-hybrid.js';
@@ -17,12 +19,13 @@ const incomplete=c=>c.remainingBeyondTolerance>0&&(c.remainingArea>c.reachableAr
 
 // A rectangular opening is convex. Only extend its proven ends, bounding
 // the cutter centre even in air. The stock index still uses the real blank.
-function openDomain({model,p,region,bottom:z,hasFixtures,linkTiming},clearance){
+function openDomain({model,p,region,bottom:z,hasFixtures,linkTiming,wallAllowance},clearance){
  if(p.leads||region.islands.length||p.areaMode==='cavity'&&!Number.isFinite(region.floorZ)||
     !['faces','cad-pocket','cavity'].includes(p.areaMode))return null;
  const {outer,boundary}=region;
  const boundarySegments=boundary.boundarySegments??outer.map((a,i)=>[a,outer[(i+1)%outer.length]]);
- const slot=verifiedOpenEnds({model,p,boundary:{...boundary,boundarySegments},floor:region.floorZ,z,hasFixtures,machine:linkTiming.machine});
+ const stockParams=wallAllowance===undefined?p:{...p,allowance:wallAllowance};
+ const slot=verifiedOpenEnds({model,p:stockParams,boundary:{...boundary,boundarySegments},floor:region.floorZ,z,hasFixtures,machine:linkTiming.machine});
  if(!slot)return null;
  const distance=slotRoom(slot,slot.pad,clearance);
  return {slot,bounds:slotBounds(slot,slot.pad,clearance),boundary:{
@@ -59,8 +62,82 @@ function repeatLevels(result,layers,top,continuous){
  multiply(stats.hybrid,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],count);
 }
 
+// The original layout wins before trying optional longer transfers. Recheck
+// the hybrid stops with both ends locked, then time both complete programs.
+// Only the first plane is built here: repeatLevels uses the same swept XY
+// at every depth, and deeper retracts can only increase the original budget.
+function compareTransfers(base,proposal,options){
+ if(!proposal)return base;
+ const {layers}=base.adaptive2d;
+ const {p,links,n,linkSegments}=proposal;
+ const {bounds,machine,safeModel}=options;
+ const extra=links.size;
+ const size=base.paths.reduce((sum,row)=>sum+row.length,0);
+ if(size+extra*layers.length>2000000)return base;
+ const candidate={...base,adaptive2d:{...base.adaptive2d,avoidedRetracts:base.adaptive2d.avoidedRetracts+extra*layers.length}};
+ for(const name of ['paths','pathSegmentFeeds','pathContinuations'])candidate[name]=base[name].slice();
+ const {paths,pathSegmentFeeds,pathContinuations}=candidate;
+ const added=[];
+ for(let i=1;i<n;i++){
+  if(!links.has(paths[i]))continue;
+  for(let k=i;k<paths.length;k+=n){
+   const row=paths[k];
+   paths[k]=[paths[k-1].at(-1).slice(),...row];
+   pathSegmentFeeds[k]=[p.feed,p.feed,...pathSegmentFeeds[k].slice(1)];
+   pathContinuations[k]=true;
+   if(k===i)linkSegments.add(row[0]);
+   added.push({path:k,point:1});
+  }
+ }
+ if(base.pathExactStops){
+  const level={kind:'main',z:layers[0]};
+  const engagement={stats:{engagementLimitDegrees:base.adaptive2d.engagementLimitDegrees},linkSegments};
+  const pathExactStops=[],hybridLinks=[];
+  planHybridLevel({paths:paths.slice(0,n),pathStart:0,pathRampEnds:base.pathRampEnds,pathExactStops,hybridLinks,
+   engagement,level,safeModel,p,bounds,deviation:machine.junctionDeviation});
+  const report=engagement.stats.hybrid;
+  multiply(report,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],layers.length);
+  candidate.adaptive2d.hybrid=report;
+  candidate.pathExactStops=paths.map((_,i)=>pathExactStops[i%n].slice());
+  candidate.hybridLinks=layers.flatMap((_,k)=>hybridLinks.map(([i,j])=>[i+n*k,j]));
+ }else candidate.adaptive2d.clearedLinks=added;
+ const duration=job=>simulationTimingSummary({...job},machine).duration;
+ const savings=duration(base)-duration(candidate);
+ if(!(savings>1e-6))return base;
+ candidate.adaptive2d.linkSecondsSaved+=savings;
+ return candidate;
+}
+
+function customAdaptiveShape(p){
+ const {in:incoming,out:outgoing,match}=p.leads;
+ return [incoming,match?incoming:outgoing].some(s=>s.length||s.radius||s.vertical);
+}
+
 export function planPlanarRoughing(options){
  const {p}=options,clearance=p.diameter/2+p.allowance+.004;
+ if(p.adaptive2dFinish){
+  // A rejected preference may fall back to the existing automatic opening.
+  // Prove that corridor separately, but still plan with the original binding
+  // and require an actual stock-edge approach before using an open wall.
+  const automatic=p.leads&&!customAdaptiveShape(p)&&(options.region.helixPick===null||options.region.helixPick?.preferred);
+  const proof=automatic?{...options,p:{...p,leads:undefined}}:options;
+  return planWallFinish(options,openDomain(proof,clearance),rough=>
+   planPlanarRoughing({...options,p:rough,wallAllowance:p.allowance}),[noEntry,noCoverage]);
+ }
+ // A point in one pocket must not disable an automatic stock-edge entry in
+ // another. Explicit dimensions still require the original approach/exit proof.
+ if(options.region.helixPick===null){
+  if(!customAdaptiveShape(p)){
+   const automatic={...p};
+   delete automatic.leads;
+   const region={...options.region};
+   delete region.helixPick;
+   const result=planPlanarRoughing({...options,p:automatic,region});
+   result.p.leads=p.leads;
+   result.leadMarkers=[];
+   return result;
+  }
+ }
  const open=openDomain(options,clearance);
  // A rejected opening must not change the original target, entry, stock
  // or candidate selection. Rebuild everything for the closed region.
@@ -68,10 +145,23 @@ export function planPlanarRoughing(options){
   const result=planRegion(options,clearance,open);
   if(result)return result;
  }
- return planRegion(options,clearance,null);
+ if(!options.region.helixPick)return planRegion(options,clearance,null);
+ const retryable=error=>[noEntry,noCoverage].includes(error.message)||adaptiveApproachRefused(p.adaptive2dStrategy,error);
+ return planPickedHelix({...options,retryable},(region,fallback)=>{
+  // If a preference fails and there are no link shapes, let the original
+  // planner use a verified open edge, as it would in an unmarked pocket.
+  if(fallback&&!customAdaptiveShape(p)){
+   const job=planPlanarRoughing({...options,region:{...region,helixPick:null}});
+   if(job.adaptive2d.entryMode!=='stock-edge')verifyAdaptiveRamps(job,options.top);
+   if(!job.leadMarkers.length)job.leadMarkers.push({role:'entry'});
+   return job;
+  }
+  return planRegion({...options,region},clearance,null);
+ });
 }
 
-function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false},clearance,open){
+function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false,
+ compareLinks},clearance,open){
  const radius=p.diameter/2,machine=linkTiming.machine;
  const {boundary}=open??region;
  const motion=p.adaptive2dMotion??'hybrid',hybrid=motion==='hybrid',continuous=motion==='continuous';
@@ -90,13 +180,21 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  const requested={center:region.seed,radius:radius+orbit*Math.cos(Math.PI/adaptive2DHelixSteps)-.002,rampAngle};
  const entry=open?{...requested,stockBounds:bounds}:fitAdaptive2DHelix(requested,radius,p.allowance+.005,origin.position,region.bounds,
   point=>room(...point),{tolerance,layerDepth:Math.min(stepdown,top-bottom)});
+ checkAdaptiveCenter(region,entry,requested);
  if(!entry||p.adaptive2dHelixDiameter!==undefined&&entry.radius<requested.radius-1e-9)throw Error(noEntry);
  const diameter=entry.radius===requested.radius?orbit*2:2*adaptive2DHelixOrbit(entry,radius,origin.position);
  const center=entry.center.map((v,i)=>origin.position[i]+Math.round((v-origin.position[i])*1000)/1000);
  progress({message:checking,fraction:0});
  const grid=planarCoverageGrid((open??region).bounds,room,entry,radius,clearance,tolerance,origin.position);
  if(open&&!grid)return null;
+ // A straight, constant-Z transfer is certifiable with the swept flute
+ // only if all non-cutting components stay above the original blank.
+ const proposals=new WeakMap();
+ const enabled=!continuous&&!open&&!p.leads&&!hasFixtures&&compareLinks&&p.rotaryAngle===undefined&&
+  !limits.assumesClearedAbove&&p.tool==='flat'&&p.flute>=top-bottom+tolerance&&p.reach>=p.flute&&
+  (p.shankDiameter??p.diameter)<=p.diameter&&!p.holderDiameter&&!p.holderLength&&!machine.holderDiameter&&!machine.holderLength;
  const candidate=(strategy,layout,report,repair)=>{
+  const longLinks=enabled?new Set():null;
   const params={...p,safe,adaptiveMotion:motion,adaptiveStrategy:strategy==='engagement'?undefined:strategy,
    adaptiveHelixDiameter:diameter,adaptiveRampAngle:rampAngle,adaptiveLoad:p.step,meshMode:'adaptive',meshTolerance:tolerance};
   const paths=[],pathFeeds=[],pathEntryHeights=[],pathContinuations=[],pathRampEnds=[],pathSegmentFeeds=[],pathExactStops=[],hybridLinks=[];
@@ -108,7 +206,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
    pathSegmentFeeds.push(new Array(row.length).fill(feed));
   };
   const engagement=createEngagementRoughing({model,p:params,top,origin,bounds,grid,append,addSweep:()=>0,linkTiming,
-   retractHeight:()=>safe,mainCount:1,planar:{layout,openSlot:open?.slot,
+   retractHeight:()=>safe,mainCount:1,planar:{layout,longLinks,openSlot:open?.slot,
     repairBounds:coverage=>!open&&repair&&incomplete(coverage)&&region.bounds,
     open:open&&openSlotEntry(open.slot,{radius,orbit,clearance,radialEngagement:p.step}),
     slot:layout==='slot-turns'?args=>planAdaptiveSlotTurns({...args,region}):null}});
@@ -134,6 +232,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
     smallerEntry:entry.radius<requested.radius,entryOrbitDiameter:open?0:diameter,...(open?{entryMode:'stock-edge'}:{}),
     floorZ:region.floorZ,effectiveBottom:bottom,
     geometrySource:region.source,reachableArea:coverage.reachableArea,remainingArea:coverage.remainingArea,remainingBeyondTolerance:coverage.remainingBeyondTolerance}};
+  if(longLinks?.size)proposals.set(result,{p:params,links:longLinks,n:paths.length,linkSegments:engagement.linkSegments});
   repeatLevels(result,layers,top,continuous);
   return result;
  };
@@ -187,6 +286,8 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  }
  if(!best&&open)return null;
  if(!best)throw failure??Error(noCoverage);
+ best=compareTransfers(best,proposals.get(best),{bounds,machine,safeModel});
+ if(region.helixPick)verifyAdaptiveRamps(best,top);
  if(p.leads)addAdaptiveLeads(best,bounds,safeModel);
  best.adaptive2d.layoutsCompared=compared;
  progress({message:layersMessage,fraction:1});

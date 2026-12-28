@@ -219,15 +219,27 @@ export const operationChapters = [
   id:'adaptativo-2d', title:`2B Adaptif Kaba İşleme (deneysel)`,
   summary:`Amaç, açık alanda ve dar köşelerde talaş genişliğini denetlemektir. Hedef, fiziksel kesme kuvvetinin ölçümü değildir.`,
   html:`
+<p><strong>Geometri sekmesinde tek cep seçme.</strong> STEP veya STEP verisi olan bağlı katılarda <strong>Yüze Göre
+Seç</strong> ile görünen düz tabana tıklayın. Ağda <strong>Ceple sınırla</strong> ile üst görünümde açıklığın içine
+tıklayın. DXF veya SVG için <strong>Vektör profillerini seç</strong> ile kapalı profilin içine tıklayın. Yeni bir
+adaptif seçim doğrudan içteki konturları ada olarak korur. Eski projelerde ilk seçim
+korunur.</p>
+<p>Mavi kullanılabilir konturları, sarı işaretçinin altındaki cebi, pembe seçili alanı, kesikli yeşil çizgiler
+adaları gösterir. Seçim sayısını ve biliniyorsa taban Z değerini kontrol edin. Ağda ve çizimde başka bir cebe
+tıklayarak ekleyin veya yeniden tıklayarak kaldırın. Seçim belirsizse yakınlaştırıp duvarlardan ve adalardan uzağa
+tıklayın. Hesaplamadan önce kesişen veya birbirine değen konturları düzeltin.</p>
+<p>Ağda mavi çizgiler seçim yüksekliğindeki kapalı açıklıkları gösterir. Bir tıklama başka bir seviyedeki veya yanı
+açık bir cebi de bulabilir. Çizimde başka profilleri içeren dış profili seçmek için kenarına
+tıklayın.</p>
 <h2 id="adaptativo-2d-programar">Programlama</h2>
 <p>2B Kaba İşleme içinde adaptif stratejiyi ve düz parmak frezeyi seçin. STEP tabanı, STL cebi veya DXF profili kullanın. Radyal kavramayı çapın %1,1–50 aralığında ayarlayın. İlk öneri %25'tir. Örneğin Ø4 mm frezede 1,2 mm %30'dur. Düşey adım, işleme payı ve sınırları ayrı kontrol edin. CAD ve ağ modellerinde işleme payı cep tabanını korur ve kesim alt Z sınırını aşmaz. Sabit derinlikli DXF profillerinde eksenel pay programlanan derinliği değiştirmez.</p>
 <p>Izgara sınırı geometriye ve toleransa bağlıdır. Strateji değişikliği gerektiren sabit bir ölçü yoktur. Sınır aşılırsa seçimi daraltın veya parça izin veriyorsa toleransı artırın. Erişilebilir alanın tamamını kapsamayan takım yolları reddedilir.</p>
 <p>Köşelerde malzeme kalırsa program takım yolunu reddetmeden önce duvarlar arasında kısa geçişler deneyebilir.
 Simülasyonda duvar boyunca kalan malzemeyi kontrol edin. Yuvarlak freze keskin bir iç köşenin ucuna
 ulaşamaz.</p>
-<h2 id="adaptativo-2d-entrada">Helis girişi</h2>
+<p><strong>Finiş pasosu.</strong> Pasolar sekmesinde seçeneği açın ve inçli projelerde bile payı mm cinsinden girin. Alan başlangıçta boştur. 0,001 mm ile radyal kavrama değeri arasındaki bu geçici pay sadece duvar ve adalara uygulanır. Hesaplamadan önce her iki değeri kontrol edin. 0,2 mm finiş payı ve 0,5 mm son pay ile duvarda kaba işlemeden sonra 0,7 mm, finişten sonra 0,5 mm kalır. Kaba işleme tabanı belirtilen payla son Z seviyesine getirir. DXF/SVG için çizim derinliği geçerlidir. Tabana finiş pasosu uygulanmaz. Her cebin kaba işlemesinden sonra aynı düz parmak freze duvarları son Z seviyesine kadar kademeli olarak işler. Tek XYZ parçası, düz taban ve hibrit veya hassas mod kullanın. Açık kanallarda otomatik girişi tercih edin. Boşluk, erişim, kavrama veya kapsama doğrulanamıyorsa takımı veya payı kontrol edin. Pay otomatik olarak azaltılmaz.</p><h2 id="adaptativo-2d-entrada">Helis girişi</h2><p>Bağlantılar bölümünde giriş ve çıkışı özelleştirin. Girişi işaretleyin veya parça sıfırına göre XY girin. Nokta merkezi, kesikli çizgi yörüngeyi, dış daire takımın süpürdüğü alanı gösterir. Tercih edilen konumda kullanılan merkezi veya serbest kenar girişini kontrol edin. Her cep için tek bir zorunlu nokta seçin. Helis sığmazsa hesaplama durur. Nokta seçmeden helis istemek için Otomatik merkezli zorunlu helis seçeneğini kullanın. Erişim ve boşlukları kontrol edin. Bağlama elemanları varsa sap ve tutucu ölçülerini girin. Parça sıfırı değişmez.</p>
 <p>Otomatik seçim için helis çapını boş bırakın veya takım çapının en çok %80'i kadar pozitif merkez yolu çapı girin. İlk açı 4°'dir. Aralık 0° üzerinde ve en çok 10°'dir. Helis sığmazsa takım çapını, payı ve cep açıklığını inceleyin. Uygun eski işlemlerde açılmış alandaki bağlantı iyileştirmesi başlangıçta kapalıdır.</p>
-<h2 id="adaptativo-2d-mach3">Mach3 hareketi</h2>
+<h2 id="adaptativo-2d-mach3">Mach3 hareketi</h2><p>Hibrit veya tam duruş modunda 2B adaptif kaba işleme, aynı derinlikteki daha uzun doğrudan bağlantıları da karşılaştırır. Takım yalnızca tüm yol açıksa ve çevrim kısalıyorsa aşağıda kalır. Cepler arasında veya boşluk belirsizse geri çekilir.</p>
 <p>Karma mod doğrulanmış alanlarda G64 ve kritik noktalarda G61 kullanır. G64 daha akıcıdır ancak köşelerde yükü artırabilir. Mach3 CV ayarlarını denetleyin. G61 her harekette tam duruş istediği için genellikle daha yavaştır.</p>
 `
  },

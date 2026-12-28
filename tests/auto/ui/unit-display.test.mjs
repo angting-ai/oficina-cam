@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {translateDOM,getLanguage,setLanguage,INTERFACE_LANGUAGES} from '../../../src/i18n/i18n.js';
+import {pointAtOrigin} from '../../../src/ui/origin-picker.js';
+import {translateDOM,translateText,getLanguage,setLanguage,INTERFACE_LANGUAGES} from '../../../src/i18n/i18n.js';
 import {setProjectUnit} from '../../../src/ui/units.js';
 import {CAM_HELP,CAM_COMMAND_HELP} from '../../../src/ui/help-content.js';
 import {installUnitDisplay,refreshUnitDisplay,setMeasureReadout,displayLength,drawingLength,reportMillimeters} from '../../../src/ui/unit-display.js';
@@ -16,6 +17,29 @@ const read=(text,options)=>display(text,options).read();
 const change=unit=>{setProjectUnit(unit);refreshUnitDisplay();};
 setProjectUnit('in');installUnitDisplay();
 setLanguage('pt',{persist:false});
+
+test('zero picker translates the final preview and converts its exact XY only once',()=>{
+ const before=getLanguage(),point={kind:'midpoint',center:[35,8],z:0,key:'#12',support:[30,8,40,8]};
+ try{
+  for(const lang of INTERFACE_LANGUAGES){
+   setLanguage(lang,{persist:false});change('in');
+   const live=display('',{id:'zero-pick-message'});
+   Object.defineProperty(live.el,'textContent',{set(value){live.node.nodeValue=value;}});
+   const state={},fields={'zero-pick-message':live.el,originX:{},originY:{},originRef:{},'pick-zero':{focus(){}}};
+   const ui={get:id=>fields[id],resolve(){},draw(){},accept(){}};
+   pointAtOrigin(state,[point],false,ui);
+   const label=translateText('Ponto médio da aresta'),hint=translateText('Confira os eixos e clique para confirmar XY.');
+   const decimal=n=>n.toLocaleString(lang,{maximumFractionDigits:6});
+   const expected=label+' · X '+decimal(35/25.4)+' / Y '+decimal(8/25.4)+' in · '+hint;
+   assert.equal(live.read(),expected,lang);
+   assert.equal(live.read(),expected,lang+' repeated translation');
+   change('mm');assert.match(live.read(),/· X 35 \/ Y 8 (?:mm|мм) ·/u,lang);
+   change('in');assert.equal(live.read(),expected,lang+' unit switch');
+   pointAtOrigin(state,[point],true,ui);
+   assert.deepEqual([fields.originX.value,fields.originY.value],['35','8']);
+  }
+ }finally{setLanguage(before,{persist:false});change('in');}
+});
 
 test('calculation reports keep exact 0.001 inch and sub-micron tolerances across language and unit switches',()=>{
  const before=getLanguage();

@@ -1,5 +1,67 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "Dla DXF/SVG obróbka zgrubna zachowuje głębokość rysunku bez dodawania naddatku na dnie. Dno nie jest wykańczane.",
+ "Passe de acabamento":
+  "Przejście wykańczające",
+ "Reserva para acabamento · mm":
+  "Zapas na wykończenie · mm",
+ "Reserva nas paredes e ilhas":
+  "Zapas na ścianach i wyspach",
+ "Sobremetal final da parede":
+  "Końcowy naddatek na ścianie",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Obróbka zgrubna doprowadza dno do końcowej pozycji Z z podanym naddatkiem. Dno nie jest wykańczane.",
+ "Área residual estimada por camada":
+  "Szacowane pole resztek na warstwę",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Podaj zapas co najmniej 0,001 w jednostce pola, nie większy niż zaangażowanie promieniowe.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Wykańczanie wymaga płaskiej kieszeni XYZ, frezu płaskiego i trybu hybrydowego lub dokładnego. Sprawdź wybór i połączenia.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Zapas blokuje przejście lub pozostawia materiał poza tolerancją. Sprawdź zapas i narzędzie.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Nie udało się potwierdzić obciążenia lub prześwitu podczas wykańczania. Sprawdź zapas i geometrię.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Sprawdź głębokość, długość ostrza i zasięg narzędzia do wykańczania ścian.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Ścieżka wykańczająca uległa zmianie. Przelicz przed eksportem.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Podaj zasięg, wymiary chwytu i oprawki, aby sprawdzić wykańczanie przy mocowaniach.",
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Aby sprawdzić helisę przy mocowaniach, podaj wysięg i wymiary chwytu oraz oprawki.",
+ "Hélice obrigatória com centro automático":
+  "Wymagana helisa z automatycznym środkiem",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Punkt wyznacza środek helisy. Podgląd pokazuje orbitę i całkowitą średnicę skrawania. Pozycja wymagana jest stała.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Helisa nie mieści się w wymaganym punkcie. Sprawdź pozycję, średnicę, naddatek i wyspy.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Nie można zweryfikować helisy na każdym poziomie. Sprawdź długość ostrza, wysięg i luzy.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Zaznacz tylko jeden wymagany środek na kieszeń. Sprawdź punkty nakładające się lub poza zaznaczeniem.",
+ "Centro da hélice usada":
+  "Użyty środek helisy",
+ "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
+  "Przed wybraniem kieszeni zamknij wewnętrzne ścieżki jako oddzielne profile.",
+ "Separe as ramificações do desenho antes de selecionar o bolsão.":
+  "Przed wybraniem kieszeni rozdziel rozgałęzione ścieżki na rysunku.",
+ "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":
+  "Ten profil zawiera inne profile. Kliknij zewnętrzną krawędź, aby go wybrać, lub kliknij wewnątrz kieszeni.",
+ "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":
+  "Użyj opcji Wybierz profile wektorowe i kliknij wewnątrz zamkniętego profilu. Wewnętrzne kontury pozostaną wyspami.",
+ "Use Limitar por faces e clique no fundo plano visível do bolsão.":
+  "Użyj opcji Ogranicz według ścian i kliknij widoczne płaskie dno kieszeni.",
+ "Use Limitar por cavidade e clique dentro da abertura na vista superior.":
+  "Użyj opcji Ogranicz według kieszeni i kliknij wewnątrz otworu w widoku z góry.",
+ "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":
+  "Wybierz zamknięty profil bez przecięć ani styków. Kliknij z dala od wysp.",
+ "Bolsões selecionados":
+  "Wybrane kieszenie",
+ "Z do fundo":
+  "Z dna",
+ "Simplifique o desenho para identificar as ilhas com segurança.":
+  "Uprość rysunek, aby bezpiecznie rozpoznać wyspy.",
  "Não foi possível importar o STL:":
   "Nie udało się zaimportować pliku STL:",
  "Não foi possível atualizar o STL:":
@@ -9,6 +71,30 @@ export const I18N_PL = {
  "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
   "Plik STL przekracza {limit} MiB. Wyeksportuj binarny plik STL lub użyj formatu STEP.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Nie udało się pobrać tego języka. Sprawdź połączenie i spróbuj ponownie.",
+ "Vértice STEP":
+  "Wierzchołek STEP",
+ "Ponto médio da aresta":
+  "Środek krawędzi",
+ "Extremidade do segmento":
+  "Koniec odcinka",
+ "Ponto do desenho":
+  "Punkt rysunku",
+ "Centro do furo":
+  "Środek otworu",
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":
+  "Wybierz półfabrykat dla XYZ. Wskaż koniec, środek krawędzi lub środek okręgu, aby ustawić tylko XY.",
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":
+  "Ustawiono zero XY. Zachowano odniesienie Z. Przelicz ścieżki.",
+ "Confira os eixos e clique para confirmar XY.":
+  "Sprawdź osie i kliknij, aby potwierdzić XY.",
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":
+  "Niejednoznaczny wybór. Powiększ lub obróć widok, aby rozdzielić punkty.",
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":
+  "Brak widocznego punktu. Wpisz XY w polu Pozycja niestandardowa.",
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":
+  "Punkt zerowy zmienił położenie lub nie można go potwierdzić. Wybierz zero ponownie lub zmień XY.",
+ "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":
+  "Półfabrykat wyznacza XYZ. W trybie trójosiowym wskaż punkt aktywnej części lub krawędź otworu. Przed kliknięciem sprawdź XY i osie. Esc anuluje wybór.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Wskaż górę (●) lub spód (◆) półfabrykatu, aby ustawić XYZ. Aby ustawić tylko XY, wskaż wyróżnioną krawędź otworu.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Sprawdź środek i osie. Kliknij krawędź otworu, aby zatwierdzić XY i zachować odniesienie Z.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"Zero XY ustawiono w środku otworu. Odniesienie Z pozostało bez zmian. Przelicz ścieżki.",
@@ -2382,7 +2468,6 @@ export const I18N_PL = {
  "Restaurar orientação original":"Przywróć oryginalną orientację",
  "Volta aos ângulos zero do STL importado, mesmo com operações salvas. Todos os percursos ficam pendentes; confira as seleções, o zero e as alturas e use Recalcular operações.":"Przywraca zerowe kąty zaimportowanego STL, także przy zapisanych operacjach. Wszystkie ścieżki narzędzia oczekują na przeliczenie; sprawdź wybory, zero i wysokości, a następnie użyj Przelicz operacje ponownie.",
  "Escolher o zero na peça":"Wybierz zero na części",
- "Os pontos no topo e na base do bloco definem XYZ. Em três eixos, a borda destacada de um furo circular no topo da peça permite definir só XY pelo centro. Confira os eixos antes de clicar.":"Punkty na górze i spodzie półfabrykatu wyznaczają zero XYZ. W trybie trójosiowym użyj wyróżnionej krawędzi okrągłego otworu na górnej powierzchni części, aby ustawić w jego środku tylko XY. Przed kliknięciem sprawdź osie.",
  "Referência XY do zero":"Odniesienie XY zera",
  "Escolhe se os pontos do zero XY seguem os limites do bloco (padrão), os limites do STL ou uma posição digitada. A escolha muda as coordenadas exportadas, sem deslocar o corte em relação à peça.":"Określa, czy punkty zera XY odpowiadają granicom półfabrykatu (domyślnie), granicom STL czy wpisanemu położeniu. Wybór zmienia eksportowane współrzędne, nie przesuwając skrawania względem części.",
  "Posição XY do zero":"Położenie XY punktu zerowego",
@@ -2591,7 +2676,6 @@ export const I18N_PL = {
  "Limitar por cavidade":"Ogranicz według kieszeni",
  "Na aba Geometria da operação, ative este botão e clique dentro de cada abertura para acrescentar seu contorno. As ilhas internas são preservadas. Clique novamente na mesma cavidade para retirá-la; Concluir ou Esc encerra a seleção.":"Na karcie Geometria operacji włącz ten przycisk i kliknij wewnątrz każdego otwarcia, aby dodać jego kontur. Wewnętrzne wyspy są zachowywane. Kliknij ponownie tę samą kieszeń, aby ją usunąć; Zakończ lub Esc kończy wybór.",
  "Selecionar zero na vista":"Wybierz punkt zerowy w widoku",
- "Clique em um ponto do bloco para definir XYZ. Para manter Z, aponte para a borda destacada de um furo no topo da peça. Confira o centro e clique na borda para definir XY. Esc cancela.":"Kliknij punkt półfabrykatu, aby ustawić XYZ. Aby zachować Z, wskaż wyróżnioną krawędź otworu na górnej powierzchni części. Sprawdź środek i kliknij krawędź, aby ustawić XY. Naciśnij Esc, aby anulować.",
  "3D":"3D",
  "Vista isométrica":"Widok izometryczny",
  "Mostra a peça em perspectiva inclinada para enxergar topo e laterais. Muda somente a câmera, sem alterar a orientação de usinagem.":"Pokazuje część w pochylonej perspektywie, aby widać było górę i boki. Zmienia tylko kamerę, bez zmiany orientacji obróbki.",

@@ -57,14 +57,14 @@ function meshHoles(model,plane=0){
 
 // Work in the same oriented millimetre frame as resolveOrigin. STEP evidence
 // takes precedence: unsupported CAD never becomes a guessed mesh circle.
-export function originHoles(source,original,model,layout){
+export function originHoles(source,original,model,layout,instanceId=layout?.selectedId){
  if(model.dxf||model.assemblyLimited||model.assemblyIssues?.overlaps.length||model.assemblyIssues?.outside.length)return [];
  const topRims=(profiles,top)=>profiles.filter(p=>Math.abs(p.z-top)<1e-5).map(({circle,z})=>({...circle,z}));
  if(!model.assemblyParts&&source?.format!=='step'&&!source?.step)return meshHoles(model);
  try{
   if(!model.assemblyParts)return topRims(stepHolesForModel(source,original,model),0);
   const cad=assemblyCAD(layout,model);
-  return model.assemblyParts.flatMap(({id,step,max,start,count})=>step
+  return model.assemblyParts.filter(part=>part.id===instanceId).flatMap(({id,step,max,start,count})=>step
    ?topRims(cad.profiles([id],true),max[2])
    :meshHoles({triangles:model.triangles.slice(start,start+count)},max[2]));
  }catch{

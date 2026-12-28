@@ -1,5 +1,47 @@
 // Russian UI strings, keyed by the same authored phrases as the other catalogs.
 export const I18N_RU = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
+  "Для DXF/SVG черновая обработка идёт на глубину чертежа без добавления припуска на дно. Чистовой проход по дну не выполняется.",
+ "Passe de acabamento":
+  "Чистовой проход",
+ "Reserva para acabamento · mm":
+  "Запас на чистовую обработку · мм",
+ "Reserva nas paredes e ilhas":
+  "Запас на стенках и островках",
+ "Sobremetal final da parede":
+  "Конечный припуск на стенку",
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
+  "Черновая обработка выводит дно на конечную отметку Z с заданным припуском. Чистовой проход по дну не выполняется.",
+ "Área residual estimada por camada":
+  "Расчётная площадь остатка на слой",
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
+  "Введите запас не менее 0,001 в единицах поля, не превышая радиальное врезание.",
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
+  "Для чистовой обработки нужны плоский карман XYZ, плоская концевая фреза и гибридный или точный режим. Проверьте выбор и переходы.",
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
+  "Запас мешает проходу или оставляет материал за пределами допуска. Проверьте запас и инструмент.",
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
+  "Не удалось проверить нагрузку или зазор при чистовой обработке. Проверьте запас и геометрию.",
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
+  "Проверьте глубину, длину режущей части и вылет инструмента для чистовой обработки стенок.",
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":
+  "Чистовая траектория изменилась. Пересчитайте перед экспортом.",
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
+  "Укажите вылет, размеры хвостовика и оправки для проверки чистовой обработки рядом с креплениями.",
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
+  "Чтобы проверить спираль у креплений, укажите вылет, хвостовик и державку.",
+ "Hélice obrigatória com centro automático":
+  "Обязательная спираль с автоматическим центром",
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
+  "Точка задаёт центр спирали. В предпросмотре видны орбита и полный диаметр обработки. Обязательная точка не смещается.",
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
+  "Спираль не помещается в заданной точке. Проверьте положение, диаметр, припуск и островки.",
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
+  "Не удалось проверить спираль на всех уровнях. Проверьте длину режущей части, вылет и зазоры.",
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
+  "Укажите один обязательный центр на карман. Проверьте наложенные точки и точки за пределами выделения.",
+ "Centro da hélice usada":
+  "Фактический центр спирали",
  "Não foi possível importar o STL:":
   "Не удалось импортировать STL:",
  "Não foi possível atualizar o STL:":
@@ -9,6 +51,30 @@ export const I18N_RU = {
  "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
   "Размер STL превышает {limit} МиБ. Экспортируйте в двоичный STL или используйте STEP.",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"Не удалось загрузить этот язык. Проверьте соединение и повторите попытку.",
+ "Vértice STEP":
+  "Вершина STEP",
+ "Ponto médio da aresta":
+  "Середина ребра",
+ "Extremidade do segmento":
+  "Конец отрезка",
+ "Ponto do desenho":
+  "Точка чертежа",
+ "Centro do furo":
+  "Центр отверстия",
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":
+  "Выберите заготовку для XYZ. Укажите конец, середину ребра или центр, чтобы задать только XY.",
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":
+  "Ноль XY задан. Отсчёт Z сохранён. Пересчитайте траектории.",
+ "Confira os eixos e clique para confirmar XY.":
+  "Проверьте оси и щёлкните для подтверждения XY.",
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":
+  "Неоднозначный выбор. Увеличьте или поверните вид, чтобы разделить точки.",
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":
+  "Нет видимых точек. Введите XY в режиме «Своя позиция».",
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":
+  "Нулевая точка сместилась или не подтверждена. Выберите ноль заново или измените XY.",
+ "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":
+  "Заготовка задаёт XYZ. В трёхосевом режиме укажите точку активной детали или кромку отверстия. Перед щелчком проверьте XY и оси. Esc отменяет выбор.",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"Для XYZ выберите верх (●) или низ (◆) заготовки. Чтобы задать только XY, укажите подсвеченную кромку отверстия.",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"Проверьте центр и оси. Щёлкните по кромке отверстия, чтобы подтвердить XY и сохранить отсчёт Z.",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"Ноль XY задан по центру отверстия. Отсчёт Z сохранён. Пересчитайте траектории.",
@@ -2760,7 +2826,6 @@ export const I18N_RU = {
  "Aplica os três ângulos ao STL e ajusta o bloco mantendo as margens. Todos os percursos ficam pendentes. Preserva seleções reconhecidas; as demais exigem revisão em Geometria. Confira zero e alturas antes de recalcular.": "Применяет все три угла к STL и подгоняет заготовку, сохраняя припуски. Все траектории требуют пересчёта. Распознанные области сохраняются, остальные проверьте на вкладке «Геометрия». Перед пересчётом проверьте ноль и высоты.",
  "Volta aos ângulos zero do STL importado, mesmo com operações salvas. Todos os percursos ficam pendentes; confira as seleções, o zero e as alturas e use Recalcular operações.": "Сбрасывает углы до исходной ориентации импортированного STL даже при наличии сохранённых операций. Все траектории требуют пересчёта. Проверьте выбор геометрии, ноль и высоты, затем нажмите «Пересчитать операции».",
  "Escolher o zero na peça": "Выбрать ноль на детали",
- "Os pontos no topo e na base do bloco definem XYZ. Em três eixos, a borda destacada de um furo circular no topo da peça permite definir só XY pelo centro. Confira os eixos antes de clicar.":"Точки на верхней и нижней гранях заготовки задают XYZ. В трёхосевом режиме выберите подсвеченную кромку круглого отверстия на верхней грани детали, чтобы задать только XY по его центру. Перед щелчком проверьте оси.",
  "Referência XY do zero": "Привязка нуля по XY",
  "Escolhe se os pontos do zero XY seguem os limites do bloco (padrão), os limites do STL ou uma posição digitada. A escolha muda as coordenadas exportadas, sem deslocar o corte em relação à peça.": "Выберите привязку нуля XY к границам заготовки (по умолчанию), границам STL или введённым координатам. Меняются координаты в программе, положение реза относительно детали сохраняется.",
  "Escolha um canto, meio de borda ou centro na referência selecionada. Esse será o ponto X0 Y0 do programa G54.": "Выберите угол, середину ребра или центр на заданном объекте привязки. Эта точка станет X0 Y0 в системе G54 программы.",
@@ -2951,7 +3016,6 @@ export const I18N_RU = {
  "Define a mudança máxima de direção entre triângulos vizinhos da cadeia: de 1° a 60°, com padrão de 20°. Vale para a seleção de faces planas e curvas. Diminua se a seleção passar para uma superfície vizinha; aumente se parar no meio da curva. A alteração vale para os próximos cliques e preserva as regiões já escolhidas. Esse ângulo não altera o STL nem a tolerância do percurso.": "Максимальный угол между соседними треугольниками цепочки для плоских и криволинейных граней. Диапазон от 1° до 60°, по умолчанию 20°. Уменьшите угол, если выделение захватывает соседнюю поверхность. Увеличьте, если оно прерывается на изгибе. Изменение действует при следующих щелчках и сохраняет выбранные области, STL и допуск траектории.",
  "Na aba Geometria da operação, ative este botão e clique dentro de cada abertura para acrescentar seu contorno. As ilhas internas são preservadas. Clique novamente na mesma cavidade para retirá-la; Concluir ou Esc encerra a seleção.": "На вкладке «Геометрия» нажмите эту кнопку и щёлкните внутри каждого кармана для добавления контура. Внутренние островки сохраняются. Повторный щелчок исключает карман. Для завершения нажмите «Готово» или Esc.",
  "Selecionar zero na vista": "Выбрать ноль в окне модели",
- "Clique em um ponto do bloco para definir XYZ. Para manter Z, aponte para a borda destacada de um furo no topo da peça. Confira o centro e clique na borda para definir XY. Esc cancela.":"Щёлкните по точке заготовки, чтобы задать XYZ. Чтобы сохранить Z, наведите указатель на подсвеченную кромку отверстия на верхней грани детали. Проверьте центр и щёлкните по кромке, чтобы задать XY. Для отмены нажмите Esc.",
  "Mostra a peça em perspectiva inclinada para enxergar topo e laterais. Muda somente a câmera, sem alterar a orientação de usinagem.": "Показывает деталь под углом, чтобы видеть верх и боковые стороны. Перемещается только камера, ориентация обработки сохраняется.",
  "Olha a peça de cima para conferir contornos, cavidades e direções XY. A montagem e as coordenadas do programa permanecem iguais.": "Вид сверху для проверки контуров, карманов и направлений XY. Установка и координаты программы сохраняются.",
  "Vista lateral": "Вид сбоку",

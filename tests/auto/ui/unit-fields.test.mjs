@@ -8,7 +8,8 @@ test('operation UI classifies numeric fields without converting angles, counts, 
  const html=fs.readFileSync(new URL('../../../src/index.html',import.meta.url),'utf8');
  const ids=[...html.matchAll(/<input\b[^>]*\btype="number"[^>]*>/g)].map(m=>m[0].match(/\bid="([^"]+)"/)?.[1]);
  assert.deepEqual(ids.filter(id=>!kind(id)).sort(),[
-  'rotate-x','rotate-y','rotate-z','parallelAngle','adaptive2dRampAngle','profileRampAngle','adaptiveRampAngle',
+  // The wall finishing reserve has a permanent mm label, even in an inch setup.
+  'adaptive2dReserve','rotate-x','rotate-y','rotate-z','parallelAngle','adaptive2dRampAngle','profileRampAngle','adaptiveRampAngle',
   'drillDwell','faceExtraPasses','zSlopeMin','zSlopeMax','faceAngle','profileTabCount','profileFinishTurns','leadAngle','dovetailAngle',
   'vAngle','taperAngle','drillAngle','drillPilotAngle','flutes','rpm','tool-number'
  ].sort());

@@ -1,3 +1,5 @@
+import * as originGeometry from '../../src/geometry/origin-geometry.js';
+import * as originPicker from '../../src/ui/origin-picker.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -61,7 +63,8 @@ export function provideAppModules(context){
   saveRecovery:record=>context.saveProjectRecovery(record),
   onRecovery:record=>context.showProjectRecovery?.(record)
  });
- const provided={...operationReport,...modelIdentity,projectToolKey,savedProjectMessage,persistProjectSnapshot};
+ const provided={rotary:null,camWorkspace:null,...originGeometry,...originPicker,...operationReport,...modelIdentity,
+  projectToolKey,savedProjectMessage,persistProjectSnapshot};
  for(const [name,value] of Object.entries(provided))if(!Object.hasOwn(context,name))context[name]=value;
  return context;
 }

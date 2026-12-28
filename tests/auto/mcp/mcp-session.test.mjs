@@ -228,6 +228,34 @@ for(const newProject of [false,true])for(const fail of ['serialize','observer',n
  assert.throws(()=>c.mcpCommitOperations([],()=>false),/expired/);assert.equal(c.entries.length,1);assert.equal(count(h,'dirty'),2);
 }
 
+// MCP may rotate a workpiece but cannot approve an operator's geometry
+// datum by replacing it with stock coordinates or rewriting its XY.
+{
+ const h=harness(),{c,$}=h,api=createMCPApplication(h.ports),context={allowChanges:true,isCurrent:()=>true};
+ const ref={kind:'hole',key:'rim',point:[2,4,0],support:[1]};
+ $('originRef').geometry=ref;
+ c.captureSharedSetup=()=>({...h.setup,originRef:'custom',originX:2,originY:4,originGeometry:$('originRef').geometry});
+ const request=(name,params)=>api.call(name,{projectId:'active',expectedRevision:c.projectRevision,...params},context);
+ for(const setup of [{originRef:'stock'},{originX:9},{originY:7}]){
+  const denied=await request('update_setup',{setup});
+  assert.equal(denied.isError,true);
+  assert.equal(c.projectRevision,3);
+  assert.equal($('originRef').geometry,ref);
+ }
+ c.entries=[{id:1,name:'Test',toolNumber:1,parameters:{...base},result:{paths:[[[0,0,-1],[1,0,-1]]]}}];
+ const rotated=await request('update_setup',{rotation:[0,0,90]});
+ assert.equal(rotated.isError,undefined,rotated.content?.[0].text);
+ assert.equal(c.mcpProjectState('active').setup.originGeometry.stale,true);
+ assert.equal($('originX').value,'2');
+ assert.equal($('originY').value,'4');
+ assert.equal(c.entries[0].result,null);
+ const denied=await request('calculate_operations',{});
+ assert.equal(denied.isError,true);
+ assert.equal(h.workers.length,0);
+ assert.equal((await request('update_setup',{setup:{originX:2,originY:4}})).isError,true);
+ assert.equal(c.mcpProjectState('active').setup.originGeometry.stale,true);
+}
+
 // The adapter applies already validated dependency updates atomically. Machine
 // changes keep paths; a setup change receives invalidated entries from the API.
 {

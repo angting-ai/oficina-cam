@@ -213,15 +213,27 @@ export const operationChapters = [
   id:'adaptativo-2d', title:`Adaptacyjna 2D (eksperymentalna)`,
   summary:`Celem jest kontrola szerokości skrawania na otwartym obszarze i w ciasnych narożach. Wartość docelowa nie jest pomiarem fizycznej siły skrawania.`,
   html:`
+<p><strong>Wybór jednej kieszeni w zakładce Geometria.</strong> Dla STEP lub powiązanej bryły z danymi STEP użyj
+opcji <strong>Ogranicz według ścian</strong> i kliknij widoczne płaskie dno. Dla siatki użyj opcji <strong>Ogranicz
+według kieszeni</strong> i kliknij wewnątrz otworu w widoku z góry. Dla DXF lub SVG użyj opcji <strong>Wybierz
+profile wektorowe</strong> i kliknij wewnątrz zamkniętego profilu. Nowy wybór adaptacyjny zachowuje bezpośrednio
+zawarte kontury jako wyspy. Starsze projekty zachowują pierwotny wybór.</p>
+<p>Niebieski oznacza dostępne kontury, żółty kieszeń pod kursorem, różowy zaznaczony obszar, a zielona linia
+przerywana wyspy. Sprawdź liczbę kieszeni i Z dna, jeśli jest znane. Na siatce i rysunku kliknij kolejną kieszeń,
+aby ją dodać, lub kliknij ponownie, aby ją usunąć. W razie wątpliwości powiększ widok i kliknij z dala od ścian i
+wysp. Przed obliczeniem popraw przecinające się lub stykające się kontury.</p>
+<p>Na siatce niebieski kolor wskazuje zamknięte otwory na wysokości wyboru. Kliknięcie może też wykryć kieszeń na
+innym poziomie lub z otwartym bokiem. Aby wybrać obrys zawierający inne profile na rysunku, kliknij jego
+krawędź.</p>
 <h2 id="adaptativo-2d-programar">Programowanie</h2>
 <p>W operacji Obróbka zgrubna 2D wybierz strategię adaptacyjną i frez walcowo-czołowy. Użyj dna STEP, kieszeni STL lub profilu DXF. Obciążenie promieniowe ustaw w zakresie 1,1–50% średnicy. Pierwsza propozycja to 25%. Na przykład dla frezu Ø4 mm wartość 1,2 mm to 30%. Krok pionowy, naddatek i granice sprawdź osobno. W modelach CAD i siatkach naddatek chroni dno kieszeni, a narzędzie nie schodzi poniżej dolnej granicy Z. W przypadku profilu DXF o stałej głębokości naddatek osiowy nie zmienia zaprogramowanej głębokości.</p>
 <p>Limit siatki obliczeniowej zależy od geometrii i tolerancji. Nie ma stałego wymiaru, przy którym trzeba zmienić strategię. Po przekroczeniu limitu zmniejsz zaznaczony obszar lub zwiększ tolerancję, jeśli pozwala na to wymagana dokładność. Program odrzuca ścieżki, które nie pokrywają całego dostępnego obszaru.</p>
 <p>Jeśli w narożach pozostanie materiał, przed odrzuceniem ścieżki program może spróbować krótkich przejść między
 ściankami. Sprawdź w symulacji pozostałości wzdłuż ścianek. Okrągły frez nie dotrze do wierzchołka ostrego
 naroża.</p>
-<h2 id="adaptativo-2d-entrada">Wejście spiralne</h2>
+<p><strong>Przejście wykańczające.</strong> W zakładce przejść włącz opcję i podaj zapas w mm, również w projekcie w calach. Pole jest początkowo puste. Tymczasowy zapas od 0,001 mm do wartości zaangażowania promieniowego dotyczy tylko ścian i wysp. Sprawdź obie wartości przed obliczeniem. Przy zapasie 0,2 mm i naddatku końcowym 0,5 mm na ścianie pozostaje 0,7 mm po obróbce zgrubnej i 0,5 mm po wykończeniu. Obróbka zgrubna osiąga końcową głębokość Z dna z podanym naddatkiem. Dla DXF/SVG obowiązuje głębokość rysunku. Dno nie jest wykańczane. Po obróbce zgrubnej każdej kieszeni ten sam frez płaski wykańcza ściany poziomami do końcowego Z. Użyj pojedynczej części XYZ z płaskim dnem i trybu hybrydowego lub dokładnego. Dla otwartych rowków zalecane jest automatyczne wejście. Jeżeli nie można potwierdzić prześwitu, zasięgu, obciążenia lub pokrycia, sprawdź narzędzie i zapas. Zapas nigdy nie zmniejsza się automatycznie.</p><h2 id="adaptativo-2d-entrada">Wejście spiralne</h2><p>W Połączeniach włącz własne wejście i wyjście. Wskaż wejście lub wpisz XY względem zera detalu. Punkt określa środek, linia przerywana pokazuje orbitę, a większy okrąg uwzględnia frez. Przy preferowanym wejściu sprawdź użyty środek lub wejście przez otwartą krawędź. Wskaż tylko jeden wymagany punkt na kieszeń. Jeśli helisa się nie mieści, obliczenia zostaną zatrzymane. Wybierz Wymagana helisa z automatycznym środkiem, aby wymusić helisę bez wskazywania punktu. Sprawdź wysięg i luzy. Przy mocowaniach podaj wymiary chwytu i oprawki. Zero pozostaje bez zmian.</p>
 <p>Aby wybór był automatyczny, zostaw średnicę spirali pustą albo wpisz dodatnią średnicę toru środka nie większą niż 80% średnicy narzędzia. Początkowy kąt to 4°. Zakres: powyżej 0° i najwyżej 10°. Jeśli spirala się nie mieści, sprawdź średnicę narzędzia, naddatek i szerokość kieszeni. W starszych operacjach, które na to pozwalają, optymalizacja połączeń w otwartym obszarze jest początkowo wyłączona.</p>
-<h2 id="adaptativo-2d-mach3">Ruch w Mach3</h2>
+<h2 id="adaptativo-2d-mach3">Ruch w Mach3</h2><p>W trybie hybrydowym lub dokładnym obróbka adaptacyjna 2D porównuje także dłuższe połączenia na tej samej głębokości. Frez pozostaje na dole tylko wtedy, gdy cała droga jest wolna i cykl jest krótszy. Między kieszeniami albo przy niepewnym prześwicie frez się wycofuje.</p>
 <p>Tryb hybrydowy używa G64 na zweryfikowanych odcinkach i G61 w punktach krytycznych. G64 jest płynniejszy, ale może zwiększać obciążenie w narożach. Sprawdź ustawienia CV w Mach3. G61 żąda dokładnego zatrzymania w każdym ruchu, dlatego zwykle jest wolniejszy.</p>
 `
  },

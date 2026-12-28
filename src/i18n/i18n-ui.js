@@ -1,5 +1,133 @@
 // Authored interface translations. Internal identifiers and user data are never translated.
 export const I18N_UI = {
+ "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":{
+  "en":"For DXF/SVG, roughing follows the drawing depth without adding floor stock. There is no floor finishing pass.",
+  "es":"En DXF/SVG, el desbaste sigue la profundidad del dibujo sin añadir sobrematerial al fondo. No hay acabado del fondo."
+ },
+ "Passe de acabamento":{
+  "en":"Finishing pass",
+  "es":"Pasada de acabado"
+ },
+ "Reserva para acabamento · mm":{
+  "en":"Finishing stock · mm",
+  "es":"Reserva para acabado · mm"
+ },
+ "Reserva nas paredes e ilhas":{
+  "en":"Stock reserved on walls and islands",
+  "es":"Reserva en paredes e islas"
+ },
+ "Sobremetal final da parede":{
+  "en":"Final wall stock to leave",
+  "es":"Sobrematerial final de la pared"
+ },
+ "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":{
+  "en":"Roughing takes the floor to its final Z with the specified allowance. There is no floor finishing pass.",
+  "es":"El desbaste deja el fondo en la Z final con el sobrematerial indicado. El fondo no recibe una pasada de acabado."
+ },
+ "Área residual estimada por camada":{
+  "en":"Estimated residual area per layer",
+  "es":"Área residual estimada por capa"
+ },
+ "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":{
+  "en":"Enter a reserve of at least 0.001 in the indicated unit, up to the radial engagement.",
+  "es":"Indique una reserva mínima de 0,001 en la unidad del campo sin superar la carga radial."
+ },
+ "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":{
+  "en":"Finishing requires a flat XYZ pocket, a flat end mill and hybrid or exact mode. Check the selection and links.",
+  "es":"El acabado requiere una cavidad plana XYZ, una fresa plana y el modo híbrido o exacto. Revise la selección y los enlaces."
+ },
+ "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":{
+  "en":"The reserve blocks the cutter or leaves material outside tolerance. Check the reserve and tool.",
+  "es":"La reserva impide el paso o deja material fuera de tolerancia. Revise la reserva y la herramienta."
+ },
+ "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":{
+  "en":"Could not verify engagement or clearance during finishing. Check the reserve and geometry.",
+  "es":"No se pudo verificar la carga o la holgura en el acabado. Revise la reserva y la geometría."
+ },
+ "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":{
+  "en":"Check depth, flute length and tool reach for wall finishing.",
+  "es":"Revise la profundidad, la longitud de corte y el alcance para el acabado de las paredes."
+ },
+ "O percurso de acabamento mudou. Recalcule antes de exportar.":{
+  "en":"The finishing path changed. Recalculate before exporting.",
+  "es":"La trayectoria de acabado cambió. Vuelva a calcular antes de exportar."
+ },
+ "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":{
+  "en":"Enter tool reach, shank and holder dimensions to check clearance near fixtures during finishing.",
+  "es":"Indique el alcance, el mango y el portaherramientas para verificar el acabado junto a las fijaciones."
+ },
+ "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":{
+  "en":"Enter reach, shank and holder dimensions to check helix clearance near fixtures.",
+  "es":"Indique el alcance, el mango y el portaherramientas para comprobar la hélice cerca de las sujeciones."
+ },
+ "Hélice obrigatória com centro automático":{
+  "en":"Required helix with automatic center",
+  "es":"Hélice obligatoria con centro automático"
+ },
+ "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":{
+  "en":"The point sets the helix center. Preview the orbit and the full swept diameter. A required position stays fixed.",
+  "es":"El punto define el centro de la hélice. La vista previa muestra la órbita y el diámetro de barrido. La posición obligatoria es fija."
+ },
+ "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":{
+  "en":"The helix does not fit at the required point. Check position, diameter, stock to leave and islands.",
+  "es":"La hélice no cabe en el punto obligatorio. Revise la posición, el diámetro, el sobrematerial y las islas."
+ },
+ "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":{
+  "en":"Cannot verify the helix on every layer. Check flute length, reach and clearances.",
+  "es":"No se pudo verificar la hélice en todas las capas. Revise la longitud de corte, el alcance y las holguras."
+ },
+ "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":{
+  "en":"Mark only one required center per pocket. Check for overlapping points or points outside the selection.",
+  "es":"Marque un solo centro obligatorio por cavidad. Revise los puntos superpuestos o fuera de la selección."
+ },
+ "Centro da hélice usada":{
+  "en":"Actual helix center",
+  "es":"Centro de la hélice utilizada"
+ },
+ "Vértice STEP":{
+  "en":"STEP vertex",
+  "es":"Vértice STEP"
+ },
+ "Ponto médio da aresta":{
+  "en":"Edge midpoint",
+  "es":"Punto medio de la arista"
+ },
+ "Extremidade do segmento":{
+  "en":"Segment endpoint",
+  "es":"Extremo del segmento"
+ },
+ "Ponto do desenho":{
+  "en":"Drawing point",
+  "es":"Punto del dibujo"
+ },
+ "Centro do furo":{
+  "en":"Hole center",
+  "es":"Centro del agujero"
+ },
+ "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":{
+  "en":"Pick the stock for XYZ. Point to an endpoint, midpoint or center to set only XY.",
+  "es":"Elija el bloque para XYZ. Apunte a un extremo, punto medio o centro para definir solo XY."
+ },
+ "Zero XY definido. Referência Z mantida. Recalcule os percursos.":{
+  "en":"XY zero set. Z reference unchanged. Recalculate the toolpaths.",
+  "es":"Cero XY definido. Se conserva la referencia Z. Recalcule las trayectorias."
+ },
+ "Confira os eixos e clique para confirmar XY.":{
+  "en":"Check the axes and click to confirm XY.",
+  "es":"Compruebe los ejes y haga clic para confirmar XY."
+ },
+ "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":{
+  "en":"Ambiguous selection. Zoom in or rotate the view to separate the points.",
+  "es":"Selección ambigua. Amplíe o gire la vista para separar los puntos."
+ },
+ "Nenhum ponto visível. Use Posição personalizada para informar XY.":{
+  "en":"No visible point. Use Custom position to enter XY.",
+  "es":"No hay ningún punto visible. Use Posición personalizada para introducir XY."
+ },
+ "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":{
+  "en":"The zero point moved or could not be verified. Pick zero again or edit XY.",
+  "es":"El punto cero se movió o no pudo verificarse. Vuelva a elegir el cero o edite XY."
+ },
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":{"en":"Pick the stock top (●) or bottom (◆) to set XYZ. To set only XY, point to a highlighted hole rim.","es":"Elija la cara superior (●) o inferior (◆) del bloque para definir XYZ. Para definir solo XY, apunte al borde resaltado de un agujero."},
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":{"en":"Check the center and axes. Click the hole rim to confirm XY and keep the Z reference.","es":"Compruebe el centro y los ejes. Haga clic en el borde del agujero para confirmar XY y conservar la referencia Z."},
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":{"en":"XY zero set to the hole center. Z reference unchanged. Recalculate the toolpaths.","es":"Cero XY en el centro del agujero. Se conserva la referencia Z. Recalcule las trayectorias."},

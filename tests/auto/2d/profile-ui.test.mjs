@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {showPocketSelection} from '../../../src/ui/pocket-selection.js';
+import {pointOnFixturePlane} from '../../../src/safety/fixtures-view.js';
 import {CAM_HELP} from '../../../src/ui/help-content.js';
 import {INTERFACE_LANGUAGES,translateText} from '../../../src/i18n/i18n.js';
 import vm from 'node:vm';
+import {readAdaptivePasses} from '../../../src/ui/adaptive-finish-ui.js';
 import {syncAppFunction as appFunction,appSource as source,appParameterIds,strategyBinding,controlBinding} from '../../helpers/app-source.mjs';
 import {profileSilhouetteLoops,selectedCADProfiles,cadProfileParameters} from '../../../src/cam/2d/profile-2d.js';
 import {selectedCavities} from '../../../src/cam/3d/cavity.js';
@@ -23,7 +26,8 @@ const $=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
 const strategies=['parallel','rough','face','contours2d','adaptive2d','adaptive3d','profile2d'].map(op=>({...element(),dataset:{op}}));
 const model={size:[40,30,6],triangles:[[0,0,0,40,0,0,40,30,0],[0,0,0,40,30,0,0,30,0],[0,0,-6,40,30,-6,40,0,-6],[0,0,-6,0,30,-6,40,30,-6]]};
 const base={operation:'profile2d',libraryToolId:'tool-flat',profilePassMode:'multiple',profileWidth:2,profileRampAngle:3,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'manual',profileTabSpacing:32,profileTabCount:4,tool:'flat',diameter:4,flute:15,flutes:2,reach:40,feed:1750,plunge:300,rpm:15000,step:1,depth:2,top:0,allowance:0,areaMode:'silhouette'};
-const c={$,model,projectSource:null,cadProfileSelections:[],cadFaceLoops:[],operation:'profile2d',profileTabPoints:[],pickingProfileTabs:false,profileSilhouetteCache:new WeakMap(),selectedFaces:new Set(),cavitySelections:[],pickingArea:false,pickingZero:false,cavityWorker:null,worker:null,projectIOBusy:false,editingId:null,editingDirty:false,draftPending:false,draftNeedsAreaReview:false,selectedOperationId:null,projectDefaultParameters:base,
+const c={$,model,showPocketSelection,pointOnFixturePlane,projectSource:null,cadProfileSelections:[],cadFaceLoops:[],operation:'profile2d',profileTabPoints:[],pickingProfileTabs:false,profileSilhouetteCache:new WeakMap(),selectedFaces:new Set(),cavitySelections:[],pickingArea:false,pickingZero:false,cavityWorker:null,worker:null,projectIOBusy:false,editingId:null,editingDirty:false,draftPending:false,draftNeedsAreaReview:false,selectedOperationId:null,projectDefaultParameters:base,
+ readAdaptivePasses,
  ids:appParameterIds(),profileSilhouetteLoops,selectedCADProfiles,cadProfileParameters,selectedCavities,structuredClone,Math,Number,Array,Object,Map,Set,WeakMap,
  document:{createElement:element,querySelectorAll:()=>strategies,querySelector:selector=>strategies.find(button=>selector.includes('"'+button.dataset.op+'"')),addEventListener(type,handler){listeners.set(type,handler);}},
  faceProjection:([x,y,z])=>[x*10,y*10,z],pitch:Math.PI/2,yaw:0,roll:0,workAxisAngle:()=>0,
@@ -417,6 +421,19 @@ c.stepPocketFloorsForModel=()=>[secondFloor];
 c.pickCADPocketAt(50,50);c.updateAreaUI();
 assert.deepEqual(plain(c.readParameters().cadPockets),[floor,secondFloor]);
 const multipleFloors=plain(c.readParameters());
+c.operation='adaptive2d';
+c.updateAreaUI();
+assert.deepEqual(plain(c.readParameters().cadPocket),floor);
+assert.equal(c.readParameters().cadPockets,undefined);
+assert.match($('area-summary').textContent,/Bolsões selecionados · 1/);
+$('pick-cavity').dataset.cadPicking='true';
+c.updateAreaUI();
+assert.match($('pick-cavity').textContent,/Concluir \(1\)/);
+$('pick-cavity').dataset.cadPicking='false';
+c.operation='contours2d';
+c.updateAreaUI();
+assert.deepEqual(plain(c.readParameters().cadPockets),[floor,secondFloor]);
+assert.match($('area-summary').textContent,/Bolsões selecionados · 2/);
 c.pickCADPocketAt(50,50);
 assert.equal(c.readParameters().cadPockets,undefined);
 assert.deepEqual(plain(c.readParameters().cadPocket),floor);
@@ -454,6 +471,10 @@ assert.equal(c.pitch,Math.PI/2,'cavity picking still opens in Top view');
 assert.equal(c.pickingArea,true);
 assert.equal($('pick-cavity').attributes['aria-pressed'],'true');
 assert.equal($('pick-curved-boundary').attributes['aria-pressed'],'false');
+c.pitch=-Math.PI/2;
+c.pickCADPocketAt(50,50);
+assert.equal(c.readParameters().cadPocket,undefined,'the bottom view cannot select a STEP opening');
+c.pitch=Math.PI/2;
 c.pickCADPocketAt(30,30);
 assert.equal(c.readParameters().cadPocket,undefined,'invalid STEP floors do not turn into a mesh cavity');
 c.pickCADPocketAt(50,50);
