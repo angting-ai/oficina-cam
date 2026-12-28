@@ -57,7 +57,10 @@ function assertProfileProtection(result,model){
    maxGap=Math.max(maxGap,z-protectedZ);
   }
  }
- assert.ok(checked>10);return {checked,maxGap};
+ assert.ok(checked>10);
+ // Keep each measurement as a scalar. Under Node 24 optimization a subsequent
+ // call could overwrite the previous result object's floating-point field.
+ return maxGap;
 }
 function lengths(result){let min=Infinity,max=0;for(const row of result.paths)for(let i=1;i<row.length;i++){const d=Math.hypot(...row[i].map((v,k)=>v-row[i-1][k]));if(d>1e-7){min=Math.min(min,d);max=Math.max(max,d);}}return {min,max};}
 function meshContract(result){assert.equal(result.mesh?.mode,'adaptive');assert.equal(result.mesh.tolerance,result.p.meshTolerance??.1);assert.ok(result.paths.length&&count(result)>1);assert.ok(result.paths.every(row=>row.length>1&&row.every(point=>point.every(Number.isFinite))));}
@@ -157,12 +160,14 @@ else{
  for(const tool of ['flat','ball','tapered-ball']){
   const p={...base,...adaptive,tool,...(tool==='tapered-ball'?{diameter:1,taperAngle:20,step:.7}:{}),originAxis:'x+'};
   const before=structuredClone(p),fixed=generate(plane,{...p,meshMode:'fixed'}),result=generate(plane,p);meshContract(result);assert.deepEqual(p,before);assert.deepEqual(result.p,before,'tolerance must not silently change requested step, depth, feeds or resolution');
-  const fine=assertProfileProtection(result,plane),coarse=assertProfileProtection(fixed,plane);
-  assert.ok(fine.maxGap<coarse.maxGap-.015,
+  const fineGap=assertProfileProtection(result,plane);
+  assert.ok(fineGap<=p.meshTolerance, `${tool}: planar gap ${fineGap} exceeds requested tolerance ${p.meshTolerance}`);
+  const coarseGap=assertProfileProtection(fixed,plane);
+  assert.ok(fineGap<coarseGap-.015,
    `${tool}: tolerance must improve actual planar height, not only remove points: `+
-   JSON.stringify({fine,coarse,points:count(result),fixedPoints:count(fixed)}));
+   JSON.stringify({fineGap,coarseGap,points:count(result),fixedPoints:count(fixed)}));
   assert.ok(lengths(result).max>3,'a planar region should retain long certified spans');
-  summary[tool]={points:count(result),fixedPoints:count(fixed),fineGap:fine.maxGap,coarseGap:coarse.maxGap};
+  summary[tool]={points:count(result),fixedPoints:count(fixed),fineGap,coarseGap};
   const ridge=generate(spike,{...p,meshTolerance:.06});meshContract(ridge);assertProfileProtection(ridge,spike);
   const wall=generate(verticalWall,{...p,meshTolerance:.06});meshContract(wall);assertProfileProtection(wall,verticalWall);
  }
