@@ -825,6 +825,63 @@
       }
     },
     {
+      "name": "list_cad_bodies",
+      "description": "List ready bodies in the active local SolidCraft document. Returns short-lived session references, never file paths.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "link_cad_body",
+      "description": "Link the exact SolidCraft body from list_cad_bodies into an empty project, or refresh that same link. Refetch after changing CAD. Automatic updates use the existing SolidCraft integration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "bodyRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "automatic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision",
+          "bodyRef"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "receive_model",
       "description": "Import directly into an empty live tab. Prefer format blank for plates or flanges. Set blank width and height OR diameter, thickness, pocket centers x,y with radius and through hole centers x,y in mm from lower left. For step, dxf or svg send dataBase64 and file name, plus stock thickness for vectors. Never send paths. Use replaceExisting only to intentionally update this same model. For STL use import_stl.",
       "inputSchema": {

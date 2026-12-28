@@ -58,6 +58,10 @@ export const MCP_TOOLS=[
  tool('get_operation_schema','Get supported parameters, units and defaults for a strategy. Existing strategy types cannot be changed.',{operation:choice(...MCP_STRATEGIES)},['operation']),
  tool('create_project','Create an independent unsaved project tab. Never replaces a project containing work.',{name:string()},['name'],false),
  tool('activate_project','Explicitly activate an existing tab; pending library edits or calculations prevent switching.',mutation,['projectId','expectedRevision'],false),
+ tool('list_cad_bodies','List ready bodies in the active local SolidCraft document. Returns short-lived session references, never file paths.'),
+ tool('link_cad_body','Link the exact SolidCraft body from list_cad_bodies into an empty project, or refresh that same link. '+
+  'Refetch after changing CAD. Automatic updates use the existing SolidCraft integration.',
+  {...mutation,bodyRef:string(100),automatic:bool},['projectId','expectedRevision','bodyRef'],false),
  tool('receive_model','Import directly into an empty live tab. Prefer format blank for plates or flanges. '+
   'Set blank width and height OR diameter, thickness, pocket centers x,y with radius and through hole centers x,y in mm from lower left. '+
   'For step, dxf or svg send dataBase64 and file name, plus stock thickness for vectors. Never send paths. '+

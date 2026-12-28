@@ -52,6 +52,7 @@ const artifactErrors={
 // UI integration is a narrow adapter. Geometry/planning/export still use the
 // exact same validators and post-processor as manual programming.
 export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now(),...tabs}={}){
+ const bodies=new Map();
  const undo=createChatUndo(ports,tabs);
  let mutating=false,confirming=false,artifactGeneration=0,artifactSession,artifactPolicy;
  const jobs=ports.jobs??createCalculationJobs({uuid,now}),artifacts=new Map();
@@ -150,6 +151,22 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
    drafts:'Optional isolated v2 workflow. A draft cannot export NC or grant live access.'
   };
+  if(name==='list_cad_bodies'){
+   const controller=ports.solidCraft?.();
+   mcpAssert(context.owner&&controller&&await controller.refresh(),'CAD_UNAVAILABLE','Open the SolidCraft desktop and retry.');
+   ensure(context);
+   const docs=controller.getState().documents.filter(d=>d.active&&!d.inProgress);
+   mcpAssert(docs.length===1,'CAD_UNAVAILABLE','Activate one ready document in SolidCraft.');
+   const [doc]=docs;
+   for(const [key,ref] of bodies)if(ref.until<=now()||ref.owner===context.owner)bodies.delete(key);
+   mcpAssert(doc.bodies.length+bodies.size<=2000,'LIMIT_REACHED','Too many body references.');
+   return {revision:doc.revision,bodies:doc.bodies.map(body=>{
+    const bodyRef=uuid();
+    bodies.set(bodyRef,{owner:context.owner,session:context.session,until:now()+120000,
+     documentId:doc.id,documentKey:doc.documentKey,bodyId:body.id,revision:doc.revision});
+    return {bodyRef,name:body.name.slice(0,160)};
+   })};
+  }
   if(name==='get_status')return {ready:true,activeProjectId:ports.activeProjectId(),busy:ports.busy({simulation:true})||null,softwareOnly:true};
   if(name==='list_projects')return {projects:ports.projects().map(({projectId,revision,name,active,operations,pendingEdits})=>
    ({projectId,revision,name:projectLabel(name),active,operations,pendingEdits}))};
@@ -177,6 +194,19 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='create_project'){idle();ensure(context);const ok=await ports.newProject(args.name,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not create the project. Check pending work.');return describeMCPProject(state(ports.activeProjectId()));}
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
+  if(name==='link_cad_body'){
+   const ref=bodies.get(args.bodyRef),controller=ports.solidCraft?.();
+   mcpAssert(ref&&ref.owner===context.owner&&ref.session===context.session&&now()<ref.until&&controller,
+    'BODY_EXPIRED','Refresh list_cad_bodies.');
+   const old=s.source?.solidcraft;
+   const same=old&&old.bodyId===ref.bodyId&&(old.documentKey?old.documentKey===ref.documentKey:old.documentId===ref.documentId);
+   mcpAssert(same||!s.source&&!s.model.dxf&&!s.entries.length&&!s.assembly,'MODEL_EXISTS','Use an empty tab or the same linked body.');
+   const guard=()=>current(context)&&ports.activeProjectId()===s.id&&ports.state(s.id)?.revision===args.expectedRevision;
+   const ok=await controller.connect(ref.documentId,ref.bodyId,{automatic:args.automatic??old?.automatic??true,expected:ref,guard});
+   mcpAssert(ok,'CAD_CHANGED','Check the active SolidCraft document, finish editing and refresh list_cad_bodies.');
+   const updated=state(s.id);
+   return {...describeMCPProject(updated),linkedRevision:ref.revision,format:updated.source?.step?'step':'stl'};
+  }
   if(name==='receive_model'){
    const existing=!!(s.source||s.entries.length||s.model.dxf||s.assembly);
    mcpAssert(!existing||args.replaceExisting===true&&!s.model.dxf&&!s.assembly&&!s.source?.solidcraft&&
