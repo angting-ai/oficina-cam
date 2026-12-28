@@ -219,7 +219,7 @@ export function createDesktopBridge(host){
   agentSend:(chatId,text)=>invoke('agent_send',{chatId,text}),
   /** Ends the current turn. The chat stays open. @param {string} chatId */
   agentStop:chatId=>invoke('agent_stop',{chatId}),
-  /** @param {string} chatId @param {'read'|'ask'|'edits'} mode */
+  /** @param {string} chatId @param {'read'|'ask'|'edits'|'full'} mode */
   agentSetMode:(chatId,mode)=>invoke('agent_set_mode',{chatId,mode}),
   agentApprove:(chatId,approvalId,allow)=>invoke('agent_approve',{chatId,approvalId,allow}),
   agentClose(chatId){

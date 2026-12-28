@@ -1,4 +1,5 @@
 // @ts-check
+import {bindChatMenu} from './ai-chat-menu.js';
 import {aiPanels} from './ai-settings.js';
 import {agentManager} from './ai-agents.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
@@ -152,6 +153,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   if(kind==='command')return custom.open();
   await editor.open(profile);
  }}):null;
+ const menu=manager?bindChatMenu({doc,manager,bar,picker,access,button,session}):null;
  const configure=make('option');
  configure.value='command';
  top.append(editor.box,custom.box);
@@ -325,6 +327,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   context.textContent=chat?attachment(chat.project):'';
   privacy.textContent=agent?.profile?(agent.profile.local?labels.local:labels.online):labels.privacy;
   privacy.hidden=!!chat?.entries.some(item=>item.kind==='user');
+  menu?.sync();
   transcript(chat);
   if(chat&&input.value!==chat.draft)input.value=chat.draft;
   const code=state.error||chat?.error;
@@ -396,6 +399,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  fresh.onclick=()=>{
   custom.close();
   editor.close();
+  menu?.archive();
   session.reset();
   input.focus();
  };
@@ -411,7 +415,8 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   }
   custom.close();
   editor.close();
-  session.select(picker.value);
+  if(menu)menu.select(picker.value);
+  else session.select(picker.value);
  };
  access.onchange=()=>session.mode(access.value);
  input.oninput=()=>{
@@ -433,6 +438,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   observer?.disconnect();
   if(frame)doc.defaultView?.cancelAnimationFrame(frame);
   clearInterval(timer);
+  menu?.destroy();
   session.destroy();
   panel.remove();
   toggle.remove();

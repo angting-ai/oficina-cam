@@ -43,7 +43,7 @@ function contextOf(project,summary){
  * @typedef {{kind:'user',project:Project,text:string,ticket?:Ticket,undo?:string}} Message
  * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
  * Message|{kind:'reply',text:string}} Entry
- * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask'|'edits',id:string,sequence:number,
+ * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask'|'edits'|'full',id:string,sequence:number,
  * turn:null|{sent:boolean,cancelled:boolean,ticket?:Ticket},changing:boolean,failed:boolean,error:string,draft:string,
  * entries:Entry[],approvals:Map<string,Approval>}} Chat
  * @typedef {Pick<Bridge,'agentList'|'agentOpen'|'agentClose'|'agentSend'|'agentStop'|'agentSetMode'|
@@ -276,8 +276,10 @@ export function createChatSession(desktop,changed,now=Date.now){
   publish();
  }
  async function mode(value){
-  const chat=state.active;
-  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask','edits'].includes(value))return;
+  return lower(state.active,value);
+ }
+ async function lower(chat,value){
+  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask','edits','full'].includes(value))return;
   if(value==='edits'&&!desktop.getMCPHandlers()?.undo)return;
   if(chat.turn&&!chat.turn.sent)return;
   revoke(chat);
@@ -432,5 +434,5 @@ export function createChatSession(desktop,changed,now=Date.now){
   for(const chat of tabs.values())discard(chat);
   tabs.clear();
  }
- return {state,undo,setCommand,commandBusy,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
+ return {state,sessions:()=>tabs.values(),lower,undo,setCommand,commandBusy,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
 }
