@@ -1,5 +1,8 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "O sentido do spindle mudou. Recalcule o Contorno 2D.":"Zmienił się kierunek obrotów wrzeciona. Przelicz kontur 2D.",
+ "Confira a direção de corte do Contorno 2D.":"Sprawdź kierunek frezowania konturu 2D.",
+ "Original (G1)":"Pierwotny (G1)",
  "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
   "Dla DXF/SVG obróbka zgrubna zachowuje głębokość rysunku bez dodawania naddatku na dnie. Dno nie jest wykańczane.",
  "Passe de acabamento":

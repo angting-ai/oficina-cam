@@ -44,7 +44,10 @@ G1 X5.000 Y4.000 Z-1.000 F600.000</code></pre>
    <p>${rich(d.files)}</p><p class="note">${rich(d.backup)}</p>
    <p>${d.examples}</p>
    <ul><li><a download="fanuc-0i-mf-plus.ofpost" href="{{example:fanuc}}">FANUC 0i-MF Plus · XYZ (.ofpost)</a> — ${d.fanuc}</li>
-   <li><a download="sinumerik-828d.ofpost" href="{{example:siemens}}">Siemens SINUMERIK 828D · XYZ (.ofpost)</a> — ${d.siemens}</li></ul>
+   <li><a download="sinumerik-828d.ofpost" href="{{example:siemens}}">Siemens SINUMERIK 828D · XYZ (.ofpost)</a> — ${d.siemens}</li>
+   <li><a download="adtech-4646.ofpost" href="{{example:adtech}}">ADTECH 4646 · XYZ (.ofpost)</a></li>
+   <li><a download="szgh-1000.ofpost" href="{{example:szgh}}">SZGH 1000 · XYZ (.ofpost)</a></li></ul>
+   <p class="warning">ADTECH 4646 / SZGH 1000 — ${d.trial}</p>
    <p>${rich(d.check)}</p>
    ${postCpsSections(lang)}
    ${section('erros',5)}${table(d.faultHead,d.faults,d.fixes)}`
@@ -53,6 +56,7 @@ G1 X5.000 Y4.000 Z-1.000 F600.000</code></pre>
 
 const copy={
  tr:{
+  trial:'Simülasyon için deneysel kullanıcı profilleri. G54 ve takım başına bir dosya kullanın. M6, G43 ve tam duruş desteklenmez. Her makinede etkin birimi, takım ucu sıfırını ve I/J helis desteğini kontrol edin.',
   tutorial:'Adım adım FANUC',
   summary:'Özel bir post işlemci oluşturun, önizlemede komutları karşılaştırın ve her projede kullanılan sürümü saklayın.',
   intro:'%post → %title yolunu izleyin. CAM takım yolunu hesaplar. Post işlemci, hareketlerden, takım değişimlerinden ve tezgâh durumlarından kontrol ünitesinin biçiminde bir program üretir. Simülasyon hesaplanan yolu gösterir. Çıktı dosyasını ayrıca kontrol edin.',
@@ -111,6 +115,7 @@ const copy={
   fixes:['Düzenleyicinin ürettiği <code>oficina-cam-post</code> biçiminde sürüm 1 (şablon) veya 2 (CPS) .ofpost kullanın. NC dosyası veya yedek yeniden adlandırılarak profile dönüştürülemez.','Tam daire için IJK merkezi ve 360° açı gerekir. A ekseni için ilerlemede en az 3, eş zamanlı kesimde açıda en az 5 ondalık basamak ayarlayın.','Doğru olayda %variables açın. Büyük ve küçük harfleri, adları ve sonraki takımı kontrol edin.','Düzlemi, merkez modunu, açı sınırını ve tolerans içinde doğrusallaştırmayı kontrol edin.','Kurulum sıfırını, değişim modunu, takım adlarını ve ayrı telafileri doğrulayın.','Uyumlu bir post işlemci seçin. Özel profillerde rijit kılavuz çekme kapalıdır.']
  },
  pl:{
+  trial:'Eksperymentalne profile użytkownika do symulacji. Użyj G54 i osobnego pliku dla każdego narzędzia. Bez M6, G43 i dokładnego zatrzymania. Na każdej maszynie sprawdź aktywną jednostkę, zero końcówki narzędzia i obsługę helis I/J.',
   tutorial:'FANUC krok po kroku',
   summary:'Utwórz własny postprocesor, porównaj polecenia w podglądzie i zachowaj wersję użytą w każdym projekcie.',
   intro:'Przejdź ścieżką %post → %title. CAM oblicza ścieżkę narzędzia. Postprocesor tworzy z ruchów, wymian narzędzia i stanów maszyny program w formacie sterownika. Symulacja pokazuje obliczoną ścieżkę. Plik wyjściowy sprawdź osobno.',
@@ -169,6 +174,7 @@ const copy={
   fixes:['Użyj pliku .ofpost w formacie <code>oficina-cam-post</code> utworzonego przez edytor, w wersji 1 (szablon) lub 2 (CPS). Pliku NC ani kopii zapasowej nie da się zamienić w profil przez zmianę nazwy.','Pełny okrąg wymaga środka IJK i kąta 360°. Dla osi A ustaw co najmniej 3 miejsca dziesiętne posuwu, a przy skrawaniu symultanicznym co najmniej 5 miejsc dziesiętnych kąta.','Otwórz %variables we właściwym zdarzeniu. Sprawdź wielkie i małe litery, nazwy i następne narzędzie.','Sprawdź płaszczyznę, tryb środka, limit kąta i linearyzację w granicach tolerancji.','Sprawdź bazę konfiguracji, tryb wymiany, nazwy narzędzi i osobne korekcje.','Wybierz zgodny postprocesor. W profilach niestandardowych gwintowanie sztywne jest wyłączone.']
  },
  pt:{
+  trial:'Cadastros personalizados experimentais para simulação. Use G54 e um arquivo por ferramenta. Não há M6, G43 nem parada exata. Confira a unidade ativa, o zero da ponta e o suporte a hélices com I/J em cada máquina.',
   tutorial:'FANUC passo a passo',
   summary:'Crie um pós personalizado, compare os comandos na prévia e guarde a revisão usada em cada projeto.',
   intro:'Abra %post → %title. O CAM calcula o percurso. O pós recebe os movimentos, as trocas e os estados da máquina e escreve um programa no formato do controlador. A simulação mostra o percurso calculado. Confira também o arquivo exportado.',
@@ -227,6 +233,7 @@ const copy={
   fixes:['Use o .ofpost exportado pelo editor, no formato <code>oficina-cam-post</code>, versão 1 (modelos) ou 2 (CPS). Renomear um arquivo NC ou o backup geral não o converte em perfil.','Para círculos completos, use centros IJK e ângulo máximo de 360°. Para o eixo A, use ao menos 3 casas no avanço e, no corte simultâneo, ao menos 5 no ângulo.','Abra %variables no evento certo. Confira maiúsculas, nomes e presença da próxima ferramenta.','Confira plano, modo do centro, limite angular e conversão em retas dentro da tolerância.','Verifique a origem da montagem, o modo de troca, os nomes e os corretores distintos.','Escolha um pós que atenda à exigência. O rosqueamento rígido com macho está bloqueado nos pós personalizados.']
  },
  en:{
+  trial:'Experimental user profiles for simulation. Use G54 and one file per tool. No M6, G43 or exact stop. Check the active units, tool tip zero and helical I/J support on each machine.',
   tutorial:'FANUC step by step',
   summary:'Create a custom post, compare commands in the preview and keep the exact revision used by each project.',
   intro:'Open %post → %title. CAM calculates the toolpath. The post receives motion, tool changes and machine states and writes a program for the controller. Simulation shows the planned path. Inspect the exported file as well.',
@@ -285,6 +292,7 @@ const copy={
   fixes:['Use an .ofpost file exported by the editor in <code>oficina-cam-post</code> format, version 1 (templates) or 2 (CPS). Renaming an NC file or settings backup cannot convert it into a profile.','Full circles require IJK centers and a maximum sweep of 360°. For the A axis, use at least 3 feed decimal places and, for simultaneous cutting, at least 5 angle decimal places.','Open %variables for the correct event. Check capitalization, names and whether there is a next tool.','Check plane, center mode, sweep limit and conversion to lines within tolerance.','Check the setup work offset, tool change mode, names and distinct tool offsets.','Select a post that meets the requirement. Custom posts block rigid tapping.']
  },
  es:{
+  trial:'Perfiles personalizados experimentales para simulación. Usa G54 y un archivo por herramienta. Sin M6, G43 ni parada exacta. Comprueba en cada máquina las unidades activas, el cero de la punta y la compatibilidad con hélices I/J.',
   tutorial:'FANUC paso a paso',
   summary:'Cree un posprocesador personalizado, compare los comandos en la vista previa y conserve la revisión utilizada en cada proyecto.',
   intro:'Abra %post → %title. El CAM calcula la trayectoria. El posprocesador recibe los movimientos, los cambios de herramienta y los estados de la máquina y escribe el programa para el controlador. La simulación muestra la trayectoria calculada. Revise también el archivo exportado.',
@@ -343,6 +351,7 @@ const copy={
   fixes:['Use el .ofpost exportado por el editor en formato <code>oficina-cam-post</code>, versión 1 (plantillas) o 2 (CPS). Cambiar el nombre de un archivo NC o de la copia general no lo convierte en perfil.','Para círculos completos use centros IJK y un ángulo máximo de 360°. Para el eje A, use al menos 3 decimales de avance y, en corte simultáneo, al menos 5 de ángulo.','Abra %variables en el evento correcto. Revise mayúsculas, nombres y la existencia de una herramienta siguiente.','Revise plano, modo del centro, límite angular y conversión en rectas dentro de la tolerancia.','Revise el origen del montaje, el modo de cambio, los nombres y los correctores distintos.','Elija un posprocesador que cumpla el requisito. Los personalizados bloquean el roscado rígido con macho.']
  },
  de:{
+  trial:'Experimentelle Benutzerprofile für die Simulation. G54 und eine Datei pro Werkzeug verwenden. Kein M6, G43 oder Genauhalt. Aktive Einheit, Nullpunkt der Werkzeugspitze und Unterstützung für Helixbahnen mit I/J an jeder Maschine prüfen.',
   tutorial:'FANUC Schritt für Schritt',
   summary:'Erstellen Sie einen eigenen Postprozessor, vergleichen Sie die Befehle in der Vorschau und sichern Sie den verwendeten Stand im Projekt.',
   intro:'Öffnen Sie %post → %title. Das CAM berechnet die Werkzeugbahn. Der Postprozessor erhält Bewegungen, Werkzeugwechsel und Maschinenzustände und schreibt daraus das Programm für die Steuerung. Die Simulation zeigt die berechnete Bahn. Prüfen Sie auch die exportierte Datei.',
@@ -401,6 +410,7 @@ const copy={
   fixes:['Verwenden Sie die vom Editor exportierte .ofpost-Datei im Format <code>oficina-cam-post</code>, Version 1 (Vorlagen) oder 2 (CPS). Das Umbenennen einer NC-Datei oder einer Einstellungssicherung erzeugt kein Profil.','Vollkreise erfordern IJK-Mittelpunkte und einen Maximalwinkel von 360°. Verwenden Sie bei der A-Achse mindestens 3 Nachkommastellen für den Vorschub und beim Simultanfräsen mindestens 5 für den Winkel.','%variables für das richtige Ereignis öffnen. Großschreibung, Namen und Folgewerkzeug prüfen.','Ebene, Mittelpunktmodus, Winkelgrenze und Umwandlung in Geraden innerhalb der Toleranz prüfen.','Nullpunkt der Aufspannung, Wechselmodus, Namen und getrennte Werkzeugkorrekturen prüfen.','Passenden Postprozessor wählen. Starres Gewindebohren ist bei eigenen Postprozessoren gesperrt.']
  },
  it:{
+  trial:'Profili utente sperimentali per la simulazione. Usa G54 e un file per utensile. Senza M6, G43 o arresto esatto. Verifica su ogni macchina le unità attive, lo zero della punta e il supporto per eliche I/J.',
   tutorial:'FANUC passo per passo',
   summary:'Crea un post-processore personalizzato, confronta i comandi in anteprima e conserva la revisione usata nel progetto.',
   intro:'Apri %post → %title. Il CAM calcola il percorso. Il post-processore riceve i movimenti, i cambi utensile e gli stati macchina e scrive un programma per il controllo. La simulazione mostra il percorso calcolato. Verifica anche il file esportato.',
@@ -459,6 +469,7 @@ const copy={
   fixes:['Usa il file .ofpost esportato dall’editor nel formato <code>oficina-cam-post</code>, versione 1 (modelli) o 2 (CPS). Rinominare un file NC o il backup generale non lo converte in un profilo.','Per i cerchi completi usa centri IJK e un angolo massimo di 360°. Per l’asse A usa almeno 3 decimali per l’avanzamento e, nel taglio simultaneo, almeno 5 per l’angolo.','Apri %variables per l’evento corretto. Controlla maiuscole, nomi e presenza dell’utensile successivo.','Controlla piano, modalità del centro, limite angolare e conversione in rette entro la tolleranza.','Controlla origine del piazzamento, modalità di cambio, nomi e correttori distinti.','Scegli un post-processore compatibile. La maschiatura rigida è bloccata nei profili personalizzati.']
  },
  fr:{
+  trial:'Profils utilisateur expérimentaux pour la simulation. Utilisez G54 et un fichier par outil. Pas de M6, de G43 ni d’arrêt exact. Vérifiez sur chaque machine les unités actives, le zéro de la pointe et la prise en charge des hélices I/J.',
   tutorial:'FANUC pas à pas',
   summary:'Créez un post-processeur personnalisé, comparez les commandes dans l’aperçu et conservez la révision utilisée dans chaque projet.',
   intro:'Ouvrez %post → %title. La FAO calcule le parcours. Le post-processeur reçoit les mouvements, les changements d’outil et les états de la machine et rédige le programme pour la commande numérique. La simulation montre le parcours calculé. Vérifiez aussi le fichier exporté.',

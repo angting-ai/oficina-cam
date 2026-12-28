@@ -145,7 +145,9 @@ export function linuxCncBlendTolerance(p){
 // operation's blend tolerance, so it uses its own XYZ writer.
 export function ncMotionComment(key,options,p){
  const post=getPostProcessor(options.indexedPost??options.postProcessor);
- if(key==='arc2'||key==='arc3'){
+ if(key==='helicalXY'){
+  if(!helixPostEnabled(post.id)||options.linearArcs)key='linearXYZ';
+ }else if(key==='arc2'||key==='arc3'){
   if(p.operation==='bore'||p.operation==='thread'||p.operation==='screwSeat')key=helixPostEnabled(post.id)&&!options.linearArcs?'helicalXY':'linearXYZ';
   else if(post.ddcs)return '';
   else if(post.id==='estlcam')key='arc2';

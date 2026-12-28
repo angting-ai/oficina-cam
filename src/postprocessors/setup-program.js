@@ -1,3 +1,4 @@
+import {verifyContourSpindle} from '../cam/2d/profile-entry.js';
 import {customProgramLines,cpsJobLines} from './custom-program.js';
 import {extraPositioning} from './safe-retract.js';
 import {programDwellUnit,programGcodeLines,requiresToolChange,validateControllerProgram,massoToolChange} from './program.js';
@@ -78,6 +79,7 @@ function setupCheck(jobs,post,manual,language,managed,estlcamChange){
  }
  // A boundary does not override the controller's tool-change restrictions.
  if(!post.custom&&(post.id!=='mach3'||manual))validateControllerProgram({operations},post,manual,managed,estlcamChange);
+ if(!post.custom)for(const {result} of operations)verifyContourSpindle(result);
 }
 
 function* setupChange(previous,first,wcs,safe,post,manual,language,format){

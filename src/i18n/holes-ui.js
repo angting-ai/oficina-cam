@@ -1,4 +1,7 @@
 export const I18N_HOLES_UI=Object.fromEntries([
+ ["O sentido do spindle mudou. Recalcule o Contorno 2D.","Spindle direction changed. Recalculate 2D Contour.","Cambió el sentido del husillo. Vuelve a calcular el Contorno 2D.","Spindeldrehrichtung geändert. 2D-Kontur neu berechnen.","Il senso del mandrino è cambiato. Ricalcola il Contorno 2D.","Le sens de la broche a changé. Recalculez le contour 2D.","Направление вращения шпинделя изменилось. Пересчитайте 2D-контур."],
+ ["Confira a direção de corte do Contorno 2D.","Check the 2D Contour cutting direction.","Comprueba la dirección de corte del Contorno 2D.","Schnittrichtung der 2D-Kontur prüfen.","Verifica la direzione di taglio del Contorno 2D.","Vérifiez le sens de coupe du contour 2D.","Проверьте направление резания 2D-контура."],
+ ["Original (G1)","Original (G1)","Original (G1)","Ursprünglich (G1)","Originale (G1)","Origine (G1)","Исходный (G1)"],
  ["Fios por polegada · TPI","Threads per inch · TPI","Hilos por pulgada · TPI","Gänge pro Zoll · TPI","Filetti per pollice · TPI","Filets par pouce · TPI","Витков на дюйм · TPI"],
  ["TPI mínimo","Minimum TPI","TPI mínimo","Minimale TPI","TPI minimo","TPI minimum","Минимум TPI"],
  ["TPI máximo","Maximum TPI","TPI máximo","Maximale TPI","TPI massimo","TPI maximum","Максимум TPI"],

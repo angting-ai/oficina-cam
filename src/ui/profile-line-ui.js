@@ -156,3 +156,23 @@ export function drawContourLines(ctx,view,options,project,line,picking,selected,
  ctx.restore();
  return placed;
 }
+
+export function syncContourPasses($,area,xyz){
+ const vertical=$('profilePassMode').value==='vertical';
+ const mode=$('profilePassMode').value,continuous=mode==='continuous';
+ const compatible=area.value!=='model-lines'&&['flat','bull','tapered-flat'].includes($('tool').value);
+ $('profile-direction-field').hidden=!compatible;
+ $('profile-direction-legacy').hidden=$('profileDirection').value!=='legacy';
+ $('profile-ramp-option').disabled=!compatible;
+ const closed=['silhouette','faces','cavity','cad-profile','dxf-profile'].includes(area.value);
+ $('profile-vertical-option').disabled=!xyz||!closed||$('tool').value!=='flat'||$('profileWidth').valueAsNumber!==0||!!$('lead-enabled')?.checked;
+ $('profile-vertical-note').hidden=!vertical;
+ $('profile-vertical-feed-note').hidden=Number($('plunge').value)>0;
+ $('profile-angle-field').hidden=vertical;
+ $('profileWidth').readOnly=vertical&&$('profileWidth').valueAsNumber===0;
+ $('profile-ramp-fields').hidden=!continuous||!compatible;
+ $('profile-ramp-incompatible').hidden=compatible||!continuous;
+ $('profile-angle-caption').textContent=continuous?'Ângulo máximo da rampa · °':'Ângulo da rampa · °';
+ $('depthlabel').style.display=mode==='multiple'||vertical?'block':'none';
+ $('step-field').hidden=!(Number($('profileWidth').value)>0);
+}

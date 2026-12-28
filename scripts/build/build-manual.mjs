@@ -36,6 +36,7 @@ import {BRAND_ICON_DATA_URI} from '../../src/app/brand.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const postExample=name=>fs.readFileSync(path.join(root,'examples/postprocessors',name+'.ofpost'));
 const fanuc=postExample('fanuc-0i-mf-plus'),siemens=postExample('sinumerik-828d');
+const adtech=postExample('adtech-4646'),szgh=postExample('szgh-1000');
 const exampleDXF=fs.readFileSync(path.join(root,'docs/manual/examples','Rosette.dxf')).toString('base64');
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const referenceEntries=(language='pt')=>{
@@ -82,7 +83,9 @@ export function renderManual(language='pt'){
  postChapters[0]={...postChapters[0],html:rotaryMountingNote(language,'pos-processadores')+postChapters[0].html};
  const all=[...source,unitChapter(language),...rotary,...postChapters,newsChapters[language],referenceChapter(language,[...source,...rotary,...postChapters])],byId=new Map(all.map(chapter=>[chapter.id,chapter]));
  if(byId.size!==all.length||byId.size!==order.length||order.some(id=>!byId.has(id)))throw Error('Incomplete or repeated manual chapters');
- const expand=html=>html.replaceAll('{{example:fanuc}}','data:application/json;base64,'+fanuc.toString('base64')).replaceAll('{{example:siemens}}','data:application/json;base64,'+siemens.toString('base64')).replaceAll('{{rotary-zero}}',()=>rotaryDatum(language)).replaceAll('{{example:rosette}}','data:application/dxf;base64,'+exampleDXF).replace(/\{\{diagram:([\w-]+)\}\}/g,(_,id)=>localizeManualText(manualFigure(id),language,edition?.diagrams??(language==='en'?enDiagrams:esDiagrams))).replace(/\{\{screenshot:([\w-]+)\}\}/g,(_,id)=>{
+ const expand=html=>html.replaceAll('{{example:adtech}}','data:application/json;base64,'+adtech.toString('base64'))
+  .replaceAll('{{example:szgh}}','data:application/json;base64,'+szgh.toString('base64'))
+  .replaceAll('{{example:fanuc}}','data:application/json;base64,'+fanuc.toString('base64')).replaceAll('{{example:siemens}}','data:application/json;base64,'+siemens.toString('base64')).replaceAll('{{rotary-zero}}',()=>rotaryDatum(language)).replaceAll('{{example:rosette}}','data:application/dxf;base64,'+exampleDXF).replace(/\{\{diagram:([\w-]+)\}\}/g,(_,id)=>localizeManualText(manualFigure(id),language,edition?.diagrams??(language==='en'?enDiagrams:esDiagrams))).replace(/\{\{screenshot:([\w-]+)\}\}/g,(_,id)=>{
   const caption=(pictureCaptions[id]??linkingCaptions[id])?.[language];
   if(!caption)throw Error('Unknown manual screenshot: '+id+' / '+language);
   // Historical comparisons retain the original captures and measured paths.

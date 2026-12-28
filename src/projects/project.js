@@ -87,6 +87,10 @@ const projectVectorPocketVersion=49;
 // Wrap the complete prior format. Older readers must not discard a review
 // flag and recalculate a stale geometric datum as ordinary manual XY.
 const projectOriginVersion=50;
+// Older readers would silently drop the operator's choice of milling direction.
+const projectContourVersion=52;
+const usesContourDirection=doc=>projectInputs(doc.draft)?.profileDirection!==undefined||
+ Array.isArray(doc.operations)&&doc.operations.some(item=>projectInputs(item)?.profileDirection!==undefined);
 // A reader unaware of the wall reserve would silently rough up to the wall.
 const projectWallVersion=51;
 const usesWallFinish=doc=>projectInputs(doc.draft)?.adaptive2dFinish===true||
@@ -272,7 +276,7 @@ const projectMaxTriangles=MODEL_MAX_TRIANGLES,projectMaxOperations=20,projectMax
 const projectPocketOperations=new Set(['contours2d','adaptive2d']);
 const projectDXFProfileOperations=new Set(['vcarve','trace','chamfer','profile2d',...projectPocketOperations]);
 const projectNumericParameters=['seatDiameter','seatDepth','seatAngle','seatPilotDepth','seatTipOffset','chamferWidth','chamferDepth','chamferTipOffset','chamferPasses','boreDiameter','pilotDiameter','finishPasses','axialAllowance','radialCorrection','tapLeadLength','threadPitch','threadDiameter','threadMinorDiameter','threadStarts','threadPasses','threadAngle','threadTeeth','threadPitchMin','threadPitchMax','holeClearance','formRoughStepdown','formRoughAllowance','formFinishNumber','barrelRadius','cornerRadius','leadAngle','bodyDiameter','bodyLength','slotWidth','jointClearance','jointBand','jointStepover','jointStepdown','jointFinishNumber','dovetailAngle','neckDiameter','neckLength','scallopHeight','zSlopeMin','zSlopeMax','vAngle','tipDiameter','drillAngle','drillPeck','drillRetract','drillChipLift','drillDwell','drillTipDiameter','drillPilotAngle','drillPilotLength','drillPilotDepth','contourDepth','profileOffset','smoothingTolerance','parallelAngle','profileWidth','profileRampAngle','profileRampStep','profileRampFeed','profileFinishTurns','profileTabWidth','profileTabHeight','profileTabSpacing','profileTabCount','meshTolerance','adaptiveLoad','adaptiveFineStep','adaptiveHelixDiameter','adaptiveRampAngle','adaptive2dRampAngle','adaptive2dHelixDiameter','taperAngle','diameter','step','resolution','feed','plunge','rpm','safe','depth','flute','reach','shankDiameter','holderDiameter','holderLength','allowance','margin','marginX','marginY','top','bottomMargin','originPoint','originX','originY','originZValue','faceZ','faceExtension','faceMarginX','faceMarginY','faceExtraPasses','limitTopOffset','limitBottomOffset','cavityHeight','faceAngle'];
-const projectParameterEnums={seatType:['countersink','counterbore','spotface'],chamferMode:['sharp','existing'],chamferDimension:['width','depth'],millDirection:['climb','conventional'],boreMode:['helical','circular'],threadStandard:['iso','fine','unc','unf','custom'],tapKind:['cut','form'],threadHand:['right','left'],threadSide:['internal','external'],slotMode:['side','hanger'],jointType:['male','female'],jointRoughing:['full','limited','none'],profileLineSide:['center','left','right'],drillCycle:['simple','peck','chipBreak','dwell','center','ream','countersink'],drillKind:['twist','center','countersink','reamer'],drillDwellUnit:['seconds','milliseconds'],silhouetteSide:['inside','outside'],operation:['chamfer','scallop','zContour','vcarve','photo','trace','parallel','rough','face','contours2d','profile2d','adaptive3d','adaptive2d','drill','bore','thread','screwSeat','tap'],profilePassMode:['single','multiple','continuous','vertical'],profileTabShape:['rectangular','triangular'],profileTabPosition:['distance','count','manual'],pathControl:['continuous','exact'],meshMode:['fixed','adaptive'],contourHeight:['previous','surface','lower'],contourOrder:['cavity','layer'],contourDepthMode:['fixed','model'],originAxis:['x+','x-','y+','y-'],tool:['tap','threadMill','flat','ball','tapered-ball','drill','vbit','dovetail','t-slot','keyhole','bull','tapered-flat','face-mill','roundover','barrel','form'],direction:['x','y'],originRef:['model','stock','custom'],originZ:['model-top','stock-top','bottom','stock-bottom','custom'],faceZRef:['stock-top'],facePattern:['zigzag','oneway'],limitTopRef:['stock-top','model-top','model-bottom','custom'],limitBottomRef:['stock-top','model-top','model-bottom','stock-bottom','custom','spoilboard'],areaMode:['stock','silhouette','faces','cavity','cad-profile','dxf-profile','cad-pocket','model-lines'],cavityHeightMode:['auto','manual'],faceSelectionMode:['planar','curved']};
+const projectParameterEnums={profileDirection:['auto','climb','conventional'],seatType:['countersink','counterbore','spotface'],chamferMode:['sharp','existing'],chamferDimension:['width','depth'],millDirection:['climb','conventional'],boreMode:['helical','circular'],threadStandard:['iso','fine','unc','unf','custom'],tapKind:['cut','form'],threadHand:['right','left'],threadSide:['internal','external'],slotMode:['side','hanger'],jointType:['male','female'],jointRoughing:['full','limited','none'],profileLineSide:['center','left','right'],drillCycle:['simple','peck','chipBreak','dwell','center','ream','countersink'],drillKind:['twist','center','countersink','reamer'],drillDwellUnit:['seconds','milliseconds'],silhouetteSide:['inside','outside'],operation:['chamfer','scallop','zContour','vcarve','photo','trace','parallel','rough','face','contours2d','profile2d','adaptive3d','adaptive2d','drill','bore','thread','screwSeat','tap'],profilePassMode:['single','multiple','continuous','vertical'],profileTabShape:['rectangular','triangular'],profileTabPosition:['distance','count','manual'],pathControl:['continuous','exact'],meshMode:['fixed','adaptive'],contourHeight:['previous','surface','lower'],contourOrder:['cavity','layer'],contourDepthMode:['fixed','model'],originAxis:['x+','x-','y+','y-'],tool:['tap','threadMill','flat','ball','tapered-ball','drill','vbit','dovetail','t-slot','keyhole','bull','tapered-flat','face-mill','roundover','barrel','form'],direction:['x','y'],originRef:['model','stock','custom'],originZ:['model-top','stock-top','bottom','stock-bottom','custom'],faceZRef:['stock-top'],facePattern:['zigzag','oneway'],limitTopRef:['stock-top','model-top','model-bottom','custom'],limitBottomRef:['stock-top','model-top','model-bottom','stock-bottom','custom','spoilboard'],areaMode:['stock','silhouette','faces','cavity','cad-profile','dxf-profile','cad-pocket','model-lines'],cavityHeightMode:['auto','manual'],faceSelectionMode:['planar','curved']};
 const projectSetupKeys=['originAxis','margin','marginX','marginY','top','bottomMargin','originRef','originPoint','originZ','originX','originY','originZValue'];
 
 function projectObject(value,label){if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))throw Error(label+' inválido.');return value;}
@@ -752,6 +756,7 @@ function projectParameters(input,triangleCount,budget,{setup=false,draft=false}=
  if(input.chamferSides!==undefined)out.chamferSides=projectChamferSides(out,input.chamferSides,budget);
  if(out.operation==='adaptive3d'&&out.leads)validateSpatialLeadOptions(out);
  if(isFinishingLeadOperation(out.operation)&&out.leads)validateFinishingLeadOptions(out);
+ if(out.profileDirection!==undefined&&out.operation!=='profile2d')throw Error('Confira a direção de corte do Contorno 2D.');
  if(out.profilePassMode==='vertical'){
   validateVerticalProfileIntent(out,draft);
   if(!draft)validateToolReachParameters(out);
@@ -1104,6 +1109,11 @@ function projectCheckMachining(entries){
  return used;
 }
 function projectConfigurationVersionValid(state){
+ if(state.version===projectContourVersion){
+  const base=state.contourBaseVersion;
+  if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectContourVersion)return false;
+  state={...state,version:base};
+ }
  if(state.version===projectWallVersion){
   const base=state.wallBaseVersion;
   if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectWallVersion)return false;
@@ -1499,6 +1509,10 @@ function projectFileData(input,encodeMesh=projectEncodeModel){
   protection.wallBaseVersion=protection.version??fileVersion.version;
   protection.version=projectWallVersion;
  }
+ if(usesContourDirection(state)){
+  protection.contourBaseVersion=protection.version??fileVersion.version;
+  protection.version=projectContourVersion;
+ }
  return {format:PROJECT_FORMAT,...fileVersion,...protection,...metadata,model:encoded,...(drawing?{drawing}:{})};
 }
 // Legacy readers must reject assisted files instead of silently opening
@@ -1547,6 +1561,14 @@ export function parseProject(raw,{lazyConfigurations=false,externalTransfer=fals
  return {...projectReadData(data),...units};
 }
 function projectReadData(data,drawingModel){
+ const contour=data.version===projectContourVersion;
+ if(contour!==usesContourDirection(data)||contour!==Object.hasOwn(data,'contourBaseVersion')||
+    contour&&(!Number.isInteger(data.contourBaseVersion)||data.contourBaseVersion<PROJECT_VERSION||data.contourBaseVersion>=projectContourVersion))
+  throw Error('Formato ou versão de projeto não reconhecido.');
+ if(contour){
+  data.version=data.contourBaseVersion;
+  delete data.contourBaseVersion;
+ }
  const walls=data.version===projectWallVersion;
  if(walls!==usesWallFinish(data)||walls!==Object.hasOwn(data,'wallBaseVersion')||
     walls&&(!Number.isInteger(data.wallBaseVersion)||data.wallBaseVersion<PROJECT_VERSION||data.wallBaseVersion>=projectWallVersion))
