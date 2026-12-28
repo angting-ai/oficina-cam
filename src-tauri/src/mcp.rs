@@ -47,6 +47,7 @@ pub struct ToolRequest {
     pub(crate) request_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     chat_id: Option<String>,
+    cancelled: bool,
     owner: Option<u64>,
     session_expires_at: Option<u64>,
     generation: u64,
@@ -77,7 +78,7 @@ pub struct Status {
     last_request: Option<Activity>,
 }
 
-struct Pending { sender: mpsc::Sender<Value>, generation: u64, claimed: bool, deadline: Instant }
+struct Pending { rpc: Option<(u64, Value)>, sender: mpsc::Sender<Value>, generation: u64, claimed: bool, deadline: Instant }
 // Session secrets remain at the HTTP boundary. Only a non-secret owner and
 // a fixed deadline cross the native event bridge.
 #[derive(Clone, Copy)]
@@ -266,7 +267,30 @@ impl Core {
         // Both MCP representations must describe the same checked response.
         json!({"content":[{"type":"text","text":safe.to_string()}],"structuredContent":safe})
     }
+    fn interrupt(&self, owner: u64, id: Option<&Value>, dispatch: &Dispatch) {
+        let mut pending = self.pending.lock().unwrap();
+        let keys: Vec<_> = pending.iter().filter_map(|(key, p)| {
+            p.rpc.as_ref().filter(|(o,i)| *o == owner && id.is_none_or(|wanted| wanted == i)).map(|_| key.clone())
+        }).collect();
+        for key in keys {
+            if let Some(call) = pending.remove(&key) {
+                let _ = call.sender.send(tool_error("Request cancelled. Refresh the project before retrying."));
+                if call.claimed {
+                    let chat_id = match &self.policy { Policy::External => None, Policy::Panel(g) => Some(g.id.clone()) };
+                    let _ = dispatch(ToolRequest {
+                        request_id:key, chat_id, generation:call.generation, cancelled:true,
+                        owner:Some(owner), session_expires_at:None, name:String::new(),
+                        arguments:Value::Null, allow_changes:false, expires_at:now(),
+                    });
+                }
+            }
+        }
+    }
     fn call(&self, generation: u64, client: Option<Client>, dispatch: &Dispatch, name: &str, arguments: Value, timeout: Duration) -> Value {
+        self.rpc_call(generation, client, dispatch, name, arguments, timeout, None)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn rpc_call(&self, generation: u64, client: Option<Client>, dispatch: &Dispatch, name: &str, arguments: Value, timeout: Duration, id: Option<Value>) -> Value {
         let tools = self.tools();
         let Some(tool) = tools.iter().find(|tool| tool["name"].as_str() == Some(name)) else { return tool_error("Unknown CAM tool."); };
         if !arguments.is_object() { return tool_error("Tool arguments must be an object."); }
@@ -311,11 +335,15 @@ impl Core {
                 }
             }
             if pending.len() >= MAX_CONNECTIONS { return tool_error("MCP request queue is full. Try again after the current requests finish."); }
-            pending.insert(request_id.clone(), Pending { sender, generation, claimed: false, deadline });
+            let rpc = owner.zip(id);
+            if rpc.is_some() && pending.values().any(|p| p.rpc == rpc) {
+                return tool_error("Duplicate pending request ID.");
+            }
+            pending.insert(request_id.clone(), Pending { rpc, sender, generation, claimed: false, deadline });
         }
         self.activity(name, "running");
         let request = ToolRequest {
-            request_id: request_id.clone(),
+            request_id: request_id.clone(), cancelled:false,
             chat_id,
             generation,
             owner,
@@ -487,7 +515,11 @@ fn check_headers(method: &str, path: &str, headers: &HashMap<String,String>, cor
     }
     if headers.get("mcp-protocol-version").is_some_and(|version| !PROTOCOLS.contains(&version.as_str())) { return Err(header_error(400, "Unsupported MCP protocol version.")); }
     if headers.contains_key("transfer-encoding") || headers.contains_key("expect") { return Err(header_error(400, "Unsupported HTTP request framing.")); }
-    if method != "POST" { let mut response = Response::empty(405); response.extra = "Allow: POST\r\n".into(); return Err(response); }
+    if method == "DELETE" {
+        if headers.get("content-length").is_some_and(|s| s != "0") { return Err(header_error(400, "Unexpected body.")); }
+        return Ok(0);
+    }
+    if method != "POST" { let mut response = Response::empty(405); response.extra = "Allow: POST, DELETE\r\n".into(); return Err(response); }
     if !headers.get("content-type").is_some_and(|value| value.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json")) { return Err(header_error(415, "Content-Type must be application/json.")); }
     let media: Vec<&str> = headers.get("accept").map(|value| value.split(',').map(|part| part.split(';').next().unwrap_or("").trim()).collect()).unwrap_or_default();
     if !media.contains(&"application/json") || !media.contains(&"text/event-stream") { return Err(header_error(406, "Accept must include application/json and text/event-stream.")); }
@@ -595,6 +627,12 @@ pub(crate) fn invalid_request(input: &Value) -> bool {
 }
 fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dispatch) -> Response {
     if !core.running.load(Ordering::SeqCst) || core.generation.load(Ordering::SeqCst) != generation { return Response::message(503, "MCP is stopped or reconfigured."); }
+    if request.method == "DELETE" {
+        let Some(client) = request.client else { return Response::message(400, "Mcp-Session-Id required."); };
+        core.clients.lock().unwrap().retain(|_,c| c.owner != client.owner);
+        core.interrupt(client.owner, None, dispatch);
+        return Response::empty(204);
+    }
     if request.method != "POST" { return Response::empty(405); }
     let input: Value = match serde_json::from_slice(&request.body) { Ok(input) => input, Err(_) => return rpc_error(Value::Null, -32700, "Parse error") };
     if invalid_request(&input) {
@@ -604,7 +642,14 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
     if request.local && request.client.is_none() && method != "initialize" {
         return Response::message(400, "Initialize first and send Mcp-Session-Id.");
     }
-    if !input.as_object().unwrap().contains_key("id") { return Response::empty(202); }
+    if !input.as_object().unwrap().contains_key("id") {
+        if method == "notifications/cancelled" {
+            if let (Some(c), Some(id)) = (request.client, input["params"].get("requestId")) {
+                core.interrupt(c.owner, Some(id), dispatch);
+            }
+        }
+        return Response::empty(202);
+    }
     let id = input["id"].clone(); let params = &input["params"];
     let mut session_header = String::new();
     let mut progress = None;
@@ -648,18 +693,22 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
                 }
                 progress = Some(token);
             }
-            let reply = core.call(generation, request.client, dispatch, name, args, CALL_TIMEOUT);
+            let reply = core.rpc_call(generation, request.client, dispatch, name, args, CALL_TIMEOUT, Some(id.clone()));
             if reply["protocolError"] == true { return rpc_error(id, -32602, "Invalid tool arguments"); }
             reply
         }
         _ => return rpc_error(id, -32601, "Method not found"),
     };
+    let mut result = result;
+    let job = result.get("structuredContent").filter(|d| d["jobId"].is_string()).map(|d| d["progress"].clone());
+    if method == "tools/call" && core.configuration.lock().unwrap().compact {
+        compact_reply(&mut result);
+    }
     let mut response = Response::json(200, json!({"jsonrpc":"2.0","id":id,"result":result}));
     response.extra = session_header;
     // Acknowledge job submission (or a poll) on this request only. Subsequent
     // work has its own lifecycle and is never tied to the HTTP connection.
-    if let Some(token) = progress.filter(|_| result["structuredContent"]["jobId"].is_string()) {
-        let info = &result["structuredContent"]["progress"];
+    if let (Some(token), Some(info)) = (progress, job) {
         let mut params = json!({"progressToken":token,"progress":info["completed"].as_u64().unwrap_or(0)});
         if let Some(total) = info["total"].as_u64().filter(|t| *t > 0) { params["total"] = json!(total); }
         let notice = json!({"jsonrpc":"2.0","method":"notifications/progress","params":params});
@@ -668,11 +717,21 @@ fn handle_request(request: Request, core: &Core, generation: u64, dispatch: &Dis
     }
     response
 }
+// Retain the full textual result for older clients. Never drop an independent
+// summary, image, warning or a typed error.
+fn compact_reply(result: &mut Value) {
+    if result["isError"] == true { return; }
+    let Some(data) = result.get("structuredContent") else { return; };
+    if result["content"].as_array().is_some_and(|a| a.len() == 1 && a[0]["type"] == "text"
+        && a[0]["text"].as_str().is_some_and(|s| serde_json::from_str::<Value>(s).as_ref().ok() == Some(data))) {
+        result.as_object_mut().unwrap().remove("structuredContent");
+    }
+}
 fn send_response(stream: &mut TcpStream, response: Response) -> std::io::Result<()> {
     write_response(stream, response, "close")
 }
 fn write_response(stream: &mut TcpStream, response: Response, connection: &str) -> std::io::Result<()> {
-    let reason = match response.status { 200=>"OK",202=>"Accepted",400=>"Bad Request",401=>"Unauthorized",403=>"Forbidden",404=>"Not Found",405=>"Method Not Allowed",406=>"Not Acceptable",408=>"Request Timeout",411=>"Length Required",413=>"Content Too Large",415=>"Unsupported Media Type",431=>"Request Header Fields Too Large",503=>"Service Unavailable",_=>"Error" };
+    let reason = match response.status { 200=>"OK",202=>"Accepted",204=>"No Content",400=>"Bad Request",401=>"Unauthorized",403=>"Forbidden",404=>"Not Found",405=>"Method Not Allowed",406=>"Not Acceptable",408=>"Request Timeout",411=>"Length Required",413=>"Content Too Large",415=>"Unsupported Media Type",431=>"Request Header Fields Too Large",503=>"Service Unavailable",_=>"Error" };
     let content_type = if response.events { "text/event-stream" } else { "application/json" };
     write!(stream, "HTTP/1.1 {} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
         Cache-Control: no-store\r\nConnection: {connection}\r\n{}\r\n", response.status, response.body.len(), response.extra)?;
@@ -804,6 +863,22 @@ mod tests {
         assert!(exchange(port,local(&list,&header)).1["result"]["tools"].is_array());
         let change=json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":write_tool()}});
         assert_eq!(exchange(port,local(&change,&header)).1["result"]["isError"],true);
+        let delete=request_text(port,"bad","DELETE","",&header).replace("Authorization: Bearer bad\r\n","");
+        assert_eq!(exchange(port,delete).0,204);
+        assert_eq!(exchange(port,local(&list,&header)).0,404);
+    }
+
+    #[test]
+    fn compact_only_strips_duplicate_data() {
+        let data=json!({"units":"mm","revision":7,"warnings":["fixture"]});
+        let mut r=json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data});
+        let before=r.to_string().len();
+        compact_reply(&mut r);
+        assert!(r.to_string().len()<before);
+        assert_eq!(serde_json::from_str::<Value>(r["content"][0]["text"].as_str().unwrap()).unwrap(),data);
+        r["structuredContent"]=json!({"revision":8});
+        compact_reply(&mut r);
+        assert_eq!(r["structuredContent"]["revision"],8);
     }
 
     #[test]
@@ -1029,7 +1104,7 @@ mod tests {
     #[test]
     fn reply_requires_single_claim_and_has_bounded_content() {
         let (_root,state)=fixture();state.core.running.store(true,Ordering::SeqCst);let generation=state.core.generation.load(Ordering::SeqCst);let (tx,rx)=mpsc::channel();
-        state.core.pending.lock().unwrap().insert("test".into(),Pending{sender:tx,generation,claimed:false,deadline:Instant::now()+Duration::from_secs(5)});
+        state.core.pending.lock().unwrap().insert("test".into(),Pending{rpc:None,sender:tx,generation,claimed:false,deadline:Instant::now()+Duration::from_secs(5)});
         assert!(!state.core.complete("test",json!({"content":[]})).unwrap());assert!(state.core.claim("test"));assert!(!state.core.claim("test"));
         assert!(state.core.complete("test",json!({"unexpected":[]})).is_err());
         assert!(state.core.complete("test",json!({"content":[{"type":"text","text":"x".repeat(MAX_RESULT)}]})).unwrap());

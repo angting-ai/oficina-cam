@@ -147,7 +147,7 @@ export function createMCPController({
  status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,onChange=()=>{},now=()=>Date.now(),turnForChat
 }){
  let state={native:null,busy:false,mode:'loading',error:null,notice:null,lastCall:null},started=false,destroyed=false,epoch=0,unlisten=null;
- const seen=new Set(),inflight=new Set();let session={},lifetime=new AbortController();
+ const seen=new Set(),inflight=new Set(),cancelled=new Set();let session={},lifetime=new AbortController();
  function revoke(){
   epoch++;lifetime.abort();session={};lifetime=new AbortController();
  }
@@ -173,9 +173,13 @@ export function createMCPController({
    const token=turnForChat?.(chatId);
    return panels.get(chatId).receive(envelope,()=>token===turnForChat?.(chatId));
   }
+  if(request?.cancelled){
+   if(inflight.has(request.requestId))cancelled.add(request.requestId);
+   return;
+  }
   if(destroyed||state.mode==='saving'||!request||typeof request.requestId!=='string'||!request.requestId||request.requestId.length>160||seen.has(request.requestId)||!Number.isSafeInteger(request.expiresAt)||request.expiresAt<=now())return;
   const id=request.requestId,currentEpoch=epoch;seen.add(id);if(seen.size>512){for(const old of seen)if(!inflight.has(old)){seen.delete(old);if(seen.size<=256)break;}}inflight.add(id);
-  const isCurrent=()=>!destroyed&&epoch===currentEpoch&&now()<request.expiresAt;
+  const isCurrent=()=>!destroyed&&epoch===currentEpoch&&!cancelled.has(id)&&now()<request.expiresAt;
   let acknowledge,accepted=false;
   try{
    if(!await claim(id)||!isCurrent()||!sameTurn())return;
@@ -195,7 +199,7 @@ export function createMCPController({
    accepted=!result.isError&&epoch===currentEpoch&&!destroyed;
    publish({lastCall:{name:request.name,state:result.isError?'failed':'done'}});
   }catch(error){if(isCurrent())publish({error:message(error),lastCall:state.lastCall?.name===request.name?{name:request.name,state:'failed'}:state.lastCall});}
-  finally{inflight.delete(id);acknowledge?.(accepted);}
+  finally{inflight.delete(id);cancelled.delete(id);acknowledge?.(accepted);}
  }
  async function syncNative(){
   const value=mcpStatus(await status()),last=state.native;
