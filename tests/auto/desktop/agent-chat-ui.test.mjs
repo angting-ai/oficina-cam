@@ -1,5 +1,6 @@
 // @ts-check
 import test from 'node:test';
+import {createDesktopBridge} from '../../../src/desktop/desktop.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {modelBridge} from '../../../src/desktop/agent-chat-models.js';
@@ -64,7 +65,8 @@ test('lazy discovery, ready first, mode before prompt, fresh project selection, 
  const {session,active,projects,calls,event,send}=fixture();
  assert.deepEqual(calls,[]);
  await session.open();
- assert.equal(session.state.agents.length,9);
+ assert.equal(session.state.agents.length,10);
+ assert.ok(session.state.agents.some(a=>a.id==='gemini'));
  assert.equal(active().agent,'claude');
  assert.equal(active().mode,'read');
  session.select('codex');
@@ -636,5 +638,127 @@ test('approval cards name the catalog fields and preserve machining units in all
   assert.match(row('setup.originZValue'),/G54 Z  2 mm$/);
   assert.match(row('setup.originPoint'),/  2$/);
   assert.notEqual(row('fixtures[1].depth').split(' › ').at(-1),row('parameters.depth').split(' › ').at(-1));
+ }
+});
+
+test('New conversation discovers a newly installed Claude adapter without reconnecting or sending a draft',async()=>{
+ const {bridge,session,active,calls}=fixture();
+ let state='adapterMissing';
+ bridge.agentList=async()=>[{id:'claude',state,isolation:'unverified'}];
+ await session.open();
+ active().draft='Check this sample';
+ assert.equal(session.canSend(),false);
+ state='ready';
+ await session.reset();
+ assert.equal(active().agent,'claude');
+ assert.equal(active().draft,'Check this sample');
+ assert.equal(session.canSend(),true);
+ assert.equal(calls.some(c=>['open','send'].includes(c[0])),false);
+ session.destroy();
+});
+
+test('discovery errors can be retried with a fresh conversation and a settings refresh can unblock chat',async()=>{
+ const {bridge,session,active}=fixture();
+ const list=bridge.agentList;
+ bridge.agentList=async()=>{throw Error('busy');};
+ await session.open();
+ assert.equal(session.state.error,'busy');
+ bridge.agentList=list;
+ await session.reset();
+ assert.equal(session.canSend(),true);
+ session.select('codex');
+ active().draft='A';
+ const identity=active();
+ assert.equal(session.needsScan(),true);
+ session.updateAgents([{id:'codex',state:'ready',isolation:'verified'}]);
+ assert.equal(session.needsScan(),false);
+ assert.equal(session.canSend(),true);
+ assert.equal(active(),identity);
+ assert.equal(active().draft,'A');
+ session.destroy();
+});
+
+test('chat and settings share only in-flight desktop discovery, including failed scans',async()=>{
+ let count=0;
+ const bridge=createDesktopBridge({__TAURI__:{core:{invoke:async command=>{
+  assert.equal(command,'agent_list');
+  if(++count===1)throw Error('busy');
+  return [{id:'claude',state:count===2?'adapterMissing':'ready'}];
+ }}}});
+ const first=await Promise.allSettled([bridge.agentList(),bridge.agentList()]);
+ assert.deepEqual(first.map(s=>s.status),['rejected','rejected']);
+ assert.equal(count,1);
+ const second=await Promise.all([bridge.agentList(),bridge.agentList()]);
+ assert.equal(second[1][0].state,'adapterMissing');
+ assert.equal(count,2);
+ assert.equal((await bridge.agentList())[0].state,'ready');
+});
+
+test('returning from the terminal scans only a blocked chat and leaves the draft for the operator',async()=>{
+ const doc=fakeDocument();
+ doc.defaultView=new EventTarget();
+ const {bridge,calls}=fixture();
+ let installed=false;
+ let scans=0;
+ bridge.agentList=async()=>{
+  scans++;
+  return [{id:'claude',state:installed?'ready':'adapterMissing',isolation:'unverified'}];
+ };
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ await view.show();
+ const input=doc.elements.find(n=>n.tag==='textarea');
+ const send=doc.elements.find(n=>n.className==='chat-send');
+ const focus=async()=>{
+  doc.defaultView.dispatchEvent(new Event('focus'));
+  await new Promise(resolve=>setImmediate(resolve));
+ };
+ input.value='Check the clamps';
+ input.oninput();
+ assert.equal(send.disabled,true);
+ view.hide();
+ installed=true;
+ await focus();
+ assert.equal(scans,1);
+ installed=false;
+ await view.show();
+ installed=true;
+ await focus();
+ assert.equal(send.disabled,false);
+ assert.equal(input.value,'Check the clamps');
+ assert.ok(!calls.some(c=>['open','send'].includes(c[0])));
+ await focus();
+ assert.equal(scans,3);
+ await send.onclick();
+ assert.ok(calls.some(c=>c[0]==='open'&&c[1]==='claude'));
+ assert.equal(calls.filter(c=>c[0]==='send').length,1);
+ view.destroy();
+});
+
+test('tightening the policy while connecting cancels a pending prompt and its old grant',async()=>{
+ for(const phase of ['open','grant','context']){
+  const {session,bridge,active,calls,send}=fixture();
+  await session.open();
+  await session.mode('full');
+  const pending=Promise.withResolvers();
+  const started=Promise.withResolvers();
+  const block=async()=>{started.resolve();await pending.promise;};
+  if(phase==='open')bridge.agentOpen=async()=>{await block();return 'pending';};
+  if(phase==='grant')bridge.agentSetMode=block;
+  if(phase==='context'){
+   const {call}=bridge.getMCPHandlers();
+   bridge.getMCPHandlers=()=>({call:async(...args)=>{await block();return call(...args);}});
+  }
+  const sent=send('Review before applying');
+  await started.promise;
+  await session.lower(active(),'read');
+  pending.resolve();
+  await sent;
+  assert.equal(active().mode,'read',phase);
+  assert.equal(active().id,'',phase);
+  assert.equal(active().draft,'Review before applying');
+  assert.ok(!calls.some(c=>c[0]==='send'),phase);
+  assert.ok(calls.some(c=>c[0]==='close'),phase);
+  assert.equal(session.canSend(),true);
+  session.destroy();
  }
 });

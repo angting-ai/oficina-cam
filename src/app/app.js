@@ -41,7 +41,7 @@ import {initHelpMenu} from '../ui/help-menu.js';
 import {initSpaceMouseAutoConnect} from '../ui/spacemouse-auto.js';
 import {initStartupUI} from './startup.js';
 import {setupStockSeed} from '../projects/configuration-stock.js';
-import {updatedSetupBook,configurationWorkMessage,setupHistory,projectStockStamp,markSetupResult,invalidateStockSessions} from '../projects/configuration-work.js';
+import {updatedSetupBook,configurationWorkMessage,setupHistory,projectStockStamp,resolveProjectSetup,markSetupResult,invalidateStockSessions} from '../projects/configuration-work.js';
 import {initConfigurationMachining} from '../ui/configuration-machining.js';
 import {initConfigurationTree} from '../ui/configuration-tree.js';
 import {externalDependency} from '../projects/plugin-recipe.js';
@@ -3951,18 +3951,10 @@ if(getDesktop()){
 
 globalThis.oficinaBoot?.ready();
 
-// MCP shares the live application transactions. It never evaluates arbitrary
-// JavaScript, trusts imported paths, or silently switches the destination tab.
+// MCP works on the requested live tab through the same guarded actions as the UI.
 function mcpProjectState(id,requestedSetup){
  const tab=projectTabs.find(item=>item.id===id);if(!tab)return null;
- const book=tab.configurationBook,activeSetupId=book?.activeId??id,setupId=requestedSetup??activeSetupId;
- const row=book?.items.find(item=>item.id===setupId);
- if(book?.items.some(item=>item.externalOperation))
-  throw Object.assign(Error('Plugins · MCP 🔒'),{code:'NC_ACCESS_DENIED'});
- if(book?!row:setupId!==id)throw Object.assign(Error('Unknown setup. Refresh the project.'),{code:'SETUP_NOT_FOUND'});
- const pending=draft=>!!(draft?.editingDirty||draft?.pending||draft?.rotationPending);
- const common={id,setupId,activeSetupId,assisted:!!book?.assisted,identity:book??tab,setups:book?.items,workOffset:row?.workOffset??'G54',
-  projectPending:book?.items.some(item=>pending(item.state?.draft))};
+ const {book,row,activeSetupId,setupId,common,pending}=resolveProjectSetup(tab,id,requestedSetup);
  if(book){
   const live=id===activeProjectTabId,activeEntries=live?entries:tab.snapshot.entries;
   const activeDocument=live?{originalModel,source:projectSource,rotation:appliedRotation,setup:captureSharedSetup(),
@@ -3988,7 +3980,7 @@ function mcpProjectState(id,requestedSetup){
 function mcpBusy({simulation=false,owned=null}={}){
  if(typeof rotary!=='undefined'&&rotary)return rotaryUI.tr('restricted');
  if(typeof assembly!=='undefined'&&assembly)return assemblyText('stage');
- if(projectTabsBusy||projectRestoring||projectIOBusy||worker||cavityWorker||recalculationRun&&recalculationRun!==owned||toolReachUI?.isBusy?.())return 'Finish or cancel the current calculation, file operation or tab change.';
+ if(projectTabsBusy||projectRestoring||projectIOBusy||fixtureManager?.isBusy?.()||worker||cavityWorker||recalculationRun&&recalculationRun!==owned||toolReachUI?.isBusy?.())return 'Finish or cancel the current calculation, file operation or tab change.';
  if(startupUI?.isOpen())return 'Choose a project in the startup dialog first.';
  if(editingDirty||draftPending||rotationPending||pickingArea||pickingZero||pickingProfileTabs||typeof leadUI!=='undefined'&&leadUI?.picking())return 'Save or discard pending operation edits, orientation or geometry selection in the interface.';
  if(toolLibrary.hasUnsavedChanges()||presetLibraryUI?.hasUnsavedChanges()||settingsBackupUI?.hasPendingImport())return 'Save or discard pending library/settings edits first.';
@@ -4017,15 +4009,17 @@ function mcpCommitSetup(change){
   for(const [id,value]of Object.entries(change.setup))if(id!=='originGeometry'&&$(id))$(id).value=value===null?'':String(value);
   if(change.setup.originGeometry)$('originRef').geometry=structuredClone(change.setup.originGeometry);
   rotationIds.forEach((id,index)=>$(id).value=String(appliedRotation[index]));
+  if(change.fixtures)fixtureManager.restore(change.fixtures);
   if(change.geometryChanged){mcpSyncEditor();invalidate({operationChanged:false});recalculationProgress=null;toolReachUI?.cancel?.();}
   else clearSimulation();
   machineLibraryUI?.resetToProject();updateModelLabels(currentModelName());updateOriginPreview();updateLimitsPreview();
  }finally{projectRestoring=false;}
  markProjectChanged();renderProgram();draw();
 }
-function mcpImportModel(next,name,size,replacing,isCurrent=()=>true){
- const source={key:crypto.randomUUID(),name,lastModified:0,size};
- if(replacing&&!projectSource?.step&&sameSTLGeometry(originalModel,next)){
+function mcpImportModel(next,name,size,replacing,isCurrent=()=>true,metadata={},drawing){
+ if(drawing){const title=$('project-name').value;commitVectorDrawing(drawing);$('project-name').value=title;return;}
+ const source={key:crypto.randomUUID(),name,lastModified:0,size,...metadata};
+ if(replacing&&!source.step&&!projectSource?.step&&sameSTLGeometry(originalModel,next)){
   if(typeof shareModelRevision==='function')shareModelRevision(originalModel,source,null);
   projectSource=source;linkedSTLHandle=null;updateModelLabels(name);markProjectChanged();}
  else if(replacing)replaceProjectModel(next,name,source,null,{isCurrent});
@@ -4034,7 +4028,7 @@ function mcpImportModel(next,name,size,replacing,isCurrent=()=>true){
 }
 function mcpCalculate(operationId,control){
  const projectId=activeProjectTabId,s=mcpProjectState(projectId);
- const run={control,cancelled:false,reject:null,currentId:null};
+ const run={control,external:!control.chat,cancelled:false,reject:null,currentId:null};
  const total=operationId==null?s.entries.length:1;
  const history=currentSetupHistory();
  function state(id,setupId){
@@ -4045,8 +4039,7 @@ function mcpCalculate(operationId,control){
  function publish(next,impact){
   const editing=next.find(e=>e.id===editingId);
   const preview=editing?editing.result:usesMachiningDependencies(readParameters())?null:result;
-  // The editor and recovery see exactly one revision. Preserve independent
-  // previews and editor inputs. No UI reset, mesh swap or manual invalidation.
+  // One revision for the editor and recovery, preserving independent previews and inputs.
   control.publish(impact,()=>{
    const current=state(projectId,s.setupId);
    if(current.identity!==s.identity||current.documentGeneration!==s.documentGeneration||current.revision!==s.revision||
@@ -4060,8 +4053,7 @@ function mcpCalculate(operationId,control){
   if(recalculationRun!==run)return;
   recalculationRun=null;
   recalculationProgress={...recalculationProgress,state,message};
-  // Publication has already settled. Try each observer independently so a
-  // failed autosave or display update cannot turn success into a rollback.
+  // Publication has settled. An observer failure cannot roll back a committed result.
   let warning=false;
   function notify(action){try{action();}catch{warning=true;}}
   if(state==='done'){
@@ -4108,7 +4100,7 @@ function mcpCalculate(operationId,control){
    finish('error',calculationNotice('failed',getLanguage()));
    throw error;
   }finally{run.entries=null;}
-  finish('done','Percursos atualizados. Confira a simulação antes de exportar.');
+  finish('done',calculationNotice('done',getLanguage()));
  }
  return {completion:calculate(),cancel};
 }
@@ -4151,8 +4143,7 @@ function mcpPublishDraft({document:data,model:oriented,entries:calculated,newPro
   restoreProjectTabState(rollback);
   throw Object.assign(Error(),{code:'COMMIT_FAILED'});
  }finally{projectTabsBusy=false;}
- // Observer failures must never turn a published revision into a failed
- // transaction or cause a client retry to insert another project.
+ // Observer failures must not cause retries of an already published project.
  const receipt={projectId:target.id,setupId:target.configurationBook?.activeId??target.id,revision:projectRevision};
  const notify=action=>{try{action();}catch{receipt.warning='REFRESH_OR_AUTOSAVE_FAILED';}};
  notify(syncProjectTabs);
@@ -4162,19 +4153,20 @@ function mcpPublishDraft({document:data,model:oriented,entries:calculated,newPro
  return receipt;
 }
 function mcpApplicationPorts(){
- return {
-  xyzCandidate:{
+ return {xyzCandidate:{
    read:()=>pluginProject.cuts.read(),context:()=>pluginProject.cuts.context(),
    get engine(){return {resolveOrigin,simulationMotionSegments,validateFixtures,createFixtureCollisionQuery};}
   },
+  acceptFixtureReview:value=>fixtureManager?.acceptResult(value),
+  saveAs:guard=>saveProjectFile({saveAs:true,guard}),
   flushDraft:()=>flushProjectTab(),publishDraft:value=>mcpPublishDraft(value),
   releaseState:()=>localOutputState(),
   jobs:calculationJobs,activeProjectId:()=>activeProjectTabId,state:mcpProjectState,busy:mcpBusy,getLanguage,
   projects:()=>projectTabs.filter(tab=>!tab.configurationBook?.items.some(item=>item.externalOperation)).map(tab=>{const s=mcpProjectState(tab.id);return {projectId:s.id,revision:s.revision,name:s.name,active:s.active,operations:s.entries.length,pendingEdits:s.pendingEdits};}),
   libraries:()=>({tools:readToolLibrary(appStorage()),presets:readPresetLibrary(appStorage()),machines:readMachineLibrary(appStorage())}),
-  newProject:async(name,isCurrent)=>{const id=activeProjectTabId,revision=projectRevision,guard=()=>isCurrent()&&activeProjectTabId===id&&projectRevision===revision;const ok=await newProjectTab({isCurrent:guard});if(ok&&isCurrent()){$('project-name').value=name;markProjectChanged();}return ok;},
+  newProject:async(name,isCurrent)=>{const id=activeProjectTabId,revision=projectRevision,guard=()=>isCurrent()&&activeProjectTabId===id&&projectRevision===revision;const ok=await newProjectTab({isCurrent:guard});if(ok&&isCurrent()){$('project-name').value=name;markProjectChanged();activeProjectTab().emptyAIRevision=projectRevision;}return ok;},
   activate:(id,isCurrent)=>{const from=activeProjectTabId,revision=projectRevision,targetRevision=mcpProjectState(id)?.revision;return activateProjectTab(id,{isCurrent:()=>isCurrent()&&activeProjectTabId===from&&projectRevision===revision&&mcpProjectState(id)?.revision===targetRevision});},
-  commitOperations:mcpCommitOperations,commitSetup:mcpCommitSetup,importModel:mcpImportModel,calculate:mcpCalculate,
+  solidCraft:()=>getDesktop()?.getSolidCraftController?.(),commitOperations:mcpCommitOperations,commitSetup:mcpCommitSetup,importModel:mcpImportModel,calculate:mcpCalculate,
   commitSelection:ids=>{entries=entries.map(entry=>({...entry,selected:ids.includes(entry.id)}));clearSimulation();markProjectChanged();renderProgram();draw();},
   projectDocument:id=>id===activeProjectTabId?captureProjectState():projectTabs.find(tab=>tab.id===id).snapshot.document,
   captureView:()=>{draw();return canvas.toDataURL('image/png');},
@@ -4189,6 +4181,9 @@ function activeProjectTab(){return projectTabs.find(tab=>tab.id===activeProjectT
 function projectTabHasWork(forImport=false){
  const book=activeProjectTab()?.configurationBook;
  const configured=typeof hasNamedConfigurations==='function'&&hasNamedConfigurations(book);
+ if(forImport&&!configured&&Number.isSafeInteger(activeProjectTab()?.emptyAIRevision)&&
+    activeProjectTab().emptyAIRevision===projectRevision&&!assembly&&!projectSource&&!projectFileHandle&&!projectAutosaveEnabled&&
+    !originalModel.dxf&&!entries.length&&!editingDirty&&!draftPending&&!rotationPending)return false;
  if(configured&&(!forImport||book.items.some(item=>item.id===book.activeId&&item.externalOperation)))return true;
  if(configured&&forImport&&!assembly&&!projectSource&&!originalModel.dxf&&!entries.length&&!editingDirty&&!draftPending&&!rotationPending&&
     (currentModelName()==='Superfície de exemplo'||originalModel===rotaryExample))return false;
@@ -5427,14 +5422,15 @@ async function autosaveProject(token){
  projectSaveStatus(savedProjectMessage(outcome,true),outcome.fileError?'warning':'success');
 }
 function downloadProject(raw,name){const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function saveProjectFile({saveAs=false}={}){
+async function saveProjectFile({saveAs=false,guard=null}={}){
  if(projectIOBusy)return {ok:false,message:'Aguarde a operação de arquivo em andamento.'};const session=projectSessionVersion;projectIOBusy=true;updateProjectUI();
  let suspended=false;
  try{
-  // Invoke the picker directly from the click; no asynchronous work precedes it.
+  if(guard&&(!saveAs||!guard()||!getDesktop()))return {ok:false};
   let handle=projectFileHandle,filename=projectDocumentName(),name;const previousTitle=$('project-name').value;
   if((saveAs||!handle)&&canPickProjectSave())try{handle=await showProjectSavePicker(projectSuggestedFilename($('project-name').value.trim()||translateText('Projeto CAM')));}catch(error){if(!['NotSupportedError','SecurityError'].includes(error.name))throw error;handle=null;}
   else if(saveAs)handle=null;
+  if(guard&&(!handle||!guard()))return {ok:false};
   if(handle)filename=handle.name||filename;
   else if((saveAs||!$('project-name').dataset.fileName)&&typeof window.prompt==='function'){
    const entered=window.prompt('Nome do projeto',previousTitle.trim()||'Projeto CAM');if(entered===null)return {ok:false,cancelled:true};
@@ -5442,8 +5438,9 @@ async function saveProjectFile({saveAs=false}={}){
   }
   if(session!==projectSessionVersion)return {ok:false,message:'O projeto mudou durante o salvamento.'};
   if(handle&&typeof projectTabUI!=='undefined'&&projectTabUI){const other=await findProjectTabForHandle(handle,activeProjectTabId);if(other){projectMessage('Este arquivo já está aberto em outra aba. Salve com outro nome para manter os projetos independentes.','error');return {ok:false,message:'Arquivo aberto em outra aba.'};}if(session!==projectSessionVersion)return {ok:false,message:'O projeto mudou durante o salvamento.'};}
+  if(guard&&!guard())return {ok:false};
   projectAutosave?.reset();suspended=projectAutosaveEnabled;projectAutosaveEnabled=false;
-  const revision=projectRevision,snapshot=projectSnapshot(handle,filename,name),current=()=>session===projectSessionVersion;
+  const revision=projectRevision,snapshot=projectSnapshot(handle,filename,name),current=()=>session===projectSessionVersion&&(!guard||guard());
   projectSaveStatus('Salvando projeto…');
   if(!handle)downloadProject(snapshot.raw,snapshot.name);
   const outcome=await persistProjectSnapshot(snapshot,{interactive:true,isCurrent:current});if(!current()||!outcome)return {ok:false,message:'O projeto mudou durante o salvamento.'};

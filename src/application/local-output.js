@@ -268,9 +268,10 @@ export function localReviewPlan(read){
   state??=current;
   return current;
  },{},undefined,true);
- verifyOutput(plan,inspectFixtures(plan));
+ const fixtureCheck=inspectFixtures(plan);
+ verifyOutput(plan,fixtureCheck);
  plan.check();
- return {...plan,state};
+ return {...plan,state,fixtureCheck};
 }
 function outputFailure(plan,error){
  plan.record(error.fixtureReport?'fixtures':'output','failed',error.code??error.message);

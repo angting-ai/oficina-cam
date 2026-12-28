@@ -282,3 +282,16 @@ export function setupOutputJobs(book,live,ids,postProcessor,machine){
  if(jobs.length!==selection.size)fail('sameMachine');
  return jobs;
 }
+
+// Resolve the exact setup before looking at a live editor or detached tab.
+export function resolveProjectSetup(tab,id,requestedSetup){
+ const book=tab.configurationBook,activeSetupId=book?.activeId??id,setupId=requestedSetup??activeSetupId;
+ const row=book?.items.find(item=>item.id===setupId);
+ if(book?.items.some(item=>item.externalOperation))
+  throw Object.assign(Error('Plugins · MCP 🔒'),{code:'NC_ACCESS_DENIED'});
+ if(book?!row:setupId!==id)throw Object.assign(Error('Unknown setup. Refresh the project.'),{code:'SETUP_NOT_FOUND'});
+ const pending=draft=>!!(draft?.editingDirty||draft?.pending||draft?.rotationPending);
+ const common={id,setupId,activeSetupId,assisted:!!book?.assisted,identity:book??tab,setups:book?.items,workOffset:row?.workOffset??'G54',
+  projectPending:book?.items.some(item=>pending(item.state?.draft))};
+ return {book,row,activeSetupId,setupId,common,pending};
+}

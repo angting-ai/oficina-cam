@@ -43,10 +43,24 @@ function assertProfileProtection(result,model){
   for(let n=0;n<=parts;n++){
    const t=n/parts,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;
    if(y<radius||y>model.size[1]-radius||x<radius||x>model.size[0]-radius)continue;
-   const protectedZ=sectionHeight(model,result.p,x);assert.ok(z>=protectedZ-.0001,`rounded ${result.p.tool}/${result.p.operation} cutter invaded source section by ${protectedZ-z} at ${x},${y},${z}`);checked++;maxGap=Math.max(maxGap,z-protectedZ);
+   const protectedZ=sectionHeight(model,result.p,x);
+   if(model===plane){
+    // The 1:4 plane touches the spherical tip of both ball tools, below the taper.
+    const support=result.p.diameter/2*(result.p.tool==='flat' ? .25 : Math.hypot(1,.25)-1);
+    const exact=-8+x/4+result.p.allowance+support;
+    assert.ok(Math.abs(protectedZ-exact)<1e-8,
+     `Plane contact mismatch for ${result.p.tool} at x=${x}: section=${protectedZ}, analytic=${exact}`);
+   }
+   assert.ok(z>=protectedZ-.0001,
+    `rounded ${result.p.tool}/${result.p.operation} cutter invaded source section by ${protectedZ-z} at ${x},${y},${z}`);
+   checked++;
+   maxGap=Math.max(maxGap,z-protectedZ);
   }
  }
- assert.ok(checked>10);return {checked,maxGap};
+ assert.ok(checked>10);
+ // Keep each measurement as a scalar. Under Node 24 optimization a subsequent
+ // call could overwrite the previous result object's floating-point field.
+ return maxGap;
 }
 function lengths(result){let min=Infinity,max=0;for(const row of result.paths)for(let i=1;i<row.length;i++){const d=Math.hypot(...row[i].map((v,k)=>v-row[i-1][k]));if(d>1e-7){min=Math.min(min,d);max=Math.max(max,d);}}return {min,max};}
 function meshContract(result){assert.equal(result.mesh?.mode,'adaptive');assert.equal(result.mesh.tolerance,result.p.meshTolerance??.1);assert.ok(result.paths.length&&count(result)>1);assert.ok(result.paths.every(row=>row.length>1&&row.every(point=>point.every(Number.isFinite))));}
@@ -146,10 +160,14 @@ else{
  for(const tool of ['flat','ball','tapered-ball']){
   const p={...base,...adaptive,tool,...(tool==='tapered-ball'?{diameter:1,taperAngle:20,step:.7}:{}),originAxis:'x+'};
   const before=structuredClone(p),fixed=generate(plane,{...p,meshMode:'fixed'}),result=generate(plane,p);meshContract(result);assert.deepEqual(p,before);assert.deepEqual(result.p,before,'tolerance must not silently change requested step, depth, feeds or resolution');
-  const fine=assertProfileProtection(result,plane),coarse=assertProfileProtection(fixed,plane);
-  assert.ok(fine.maxGap<coarse.maxGap-.015,'tolerance must improve actual planar height, not only remove points');
+  const fineGap=assertProfileProtection(result,plane);
+  assert.ok(fineGap<=p.meshTolerance, `${tool}: planar gap ${fineGap} exceeds requested tolerance ${p.meshTolerance}`);
+  const coarseGap=assertProfileProtection(fixed,plane);
+  assert.ok(fineGap<coarseGap-.015,
+   `${tool}: tolerance must improve actual planar height, not only remove points: `+
+   JSON.stringify({fineGap,coarseGap,points:count(result),fixedPoints:count(fixed)}));
   assert.ok(lengths(result).max>3,'a planar region should retain long certified spans');
-  summary[tool]={points:count(result),fixedPoints:count(fixed),fineGap:fine.maxGap,coarseGap:coarse.maxGap};
+  summary[tool]={points:count(result),fixedPoints:count(fixed),fineGap,coarseGap};
   const ridge=generate(spike,{...p,meshTolerance:.06});meshContract(ridge);assertProfileProtection(ridge,spike);
   const wall=generate(verticalWall,{...p,meshTolerance:.06});meshContract(wall);assertProfileProtection(wall,verticalWall);
  }

@@ -13,6 +13,7 @@ const out=process.argv[2];if(!out)throw Error('Passe o diretório de saída');fs
 const compact=process.argv.includes('--minify')?minify:source=>source;
 // The MCP settings panel is loaded by desktop-bootstrap only.
 const desktopOnly=new Set([
+ 'ai-chat-menu.js','ai-agents.js','ai-labels.js','ai-settings.js','ai-settings.css','mcp-geometry.js',
  'agent-chat.js',
  'agent-chat-undo.js',
  'agent-chat-command.js',
@@ -22,6 +23,7 @@ const desktopOnly=new Set([
  'agent-chat-messages.js',
  'agent-chat.css',
  'mcp-desktop.js',
+ 'mcp-workholding.js',
  'mcp-clients.js',
 ]);
 // New feature modules retain their private scope in the standalone bundle.

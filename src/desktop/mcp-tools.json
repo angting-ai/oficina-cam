@@ -17,6 +17,65 @@
       }
     },
     {
+      "name": "get_capabilities",
+      "description": "Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts. V2: Negotiate contract 2 for this authenticated session. Use the returned policyId for draft changes. Only listed candidates are available for private XYZ calculation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "read",
+              "prepare"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 2
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "prepare"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "scope"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "list_projects",
       "description": "List independent open CAM project tabs and their revision numbers.",
       "inputSchema": {
@@ -441,7 +500,9 @@
                   "adaptive3d",
                   "contours2d",
                   "profile2d",
-                  "parallel"
+                  "parallel",
+                  "adaptive2d",
+                  "drill"
                 ]
               },
               {
@@ -572,7 +633,9 @@
                   "adaptive3d",
                   "contours2d",
                   "profile2d",
-                  "parallel"
+                  "parallel",
+                  "adaptive2d",
+                  "drill"
                 ]
               }
             },
@@ -761,6 +824,329 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_machining_features",
+      "description": "Inspect XY openings, island counts, candidate centers, bounds and horizontal levels. Mesh estimates only. Coordinates are model XY in mm, top Z=0.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "z": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 0,
+            "description": "Optional section height in model Z, mm"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "check_machining",
+      "description": "Check calculated paths, fixtures and mounted tools. Only missingMeasurements identifies absent dimensions. An unlocated holder may lack reach. No physical approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_cad_bodies",
+      "description": "List ready bodies in the active local SolidCraft document. Returns short-lived session references, never file paths.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "link_cad_body",
+      "description": "Link the exact SolidCraft body from list_cad_bodies into an empty project, or refresh that same link. Refetch after changing CAD. Automatic updates use the existing SolidCraft integration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "bodyRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "automatic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision",
+          "bodyRef"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "receive_model",
+      "description": "Import directly into an empty live tab. Prefer format blank for plates or flanges. Set blank width and height OR diameter, thickness, pocket centers x,y with radius and through hole centers x,y in mm from lower left. For step, dxf or svg send dataBase64 and file name, plus stock thickness for vectors. Never send paths. Use replaceExisting only to intentionally update this same model. For STL use import_stl.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "blank",
+              "step",
+              "svg",
+              "dxf"
+            ]
+          },
+          "blank": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 10000,
+                "description": "mm"
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 10000,
+                "description": "mm"
+              },
+              "diameter": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 10000,
+                "description": "mm"
+              },
+              "thickness": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 10000,
+                "description": "mm"
+              },
+              "pockets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000,
+                      "description": "mm from lower left"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000,
+                      "description": "mm from lower left"
+                    },
+                    "width": {
+                      "type": "number",
+                      "minimum": 0.001,
+                      "maximum": 10000,
+                      "description": "mm"
+                    },
+                    "height": {
+                      "type": "number",
+                      "minimum": 0.001,
+                      "maximum": 10000,
+                      "description": "mm"
+                    },
+                    "depth": {
+                      "type": "number",
+                      "minimum": 0.001,
+                      "maximum": 10000,
+                      "description": "mm"
+                    },
+                    "radius": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000,
+                      "description": "corner radius"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height",
+                    "depth"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "holes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000,
+                      "description": "mm from lower left"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000,
+                      "description": "mm from lower left"
+                    },
+                    "diameter": {
+                      "type": "number",
+                      "minimum": 0.001,
+                      "maximum": 10000,
+                      "description": "mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "diameter"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 64,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "thickness"
+            ],
+            "additionalProperties": false
+          },
+          "dataBase64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 34952536
+          },
+          "thickness": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 10000,
+            "description": "mm"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "mm",
+              "in"
+            ]
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 0.00001,
+            "maximum": 10000,
+            "description": "SVG scale"
+          },
+          "replaceExisting": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision",
+          "name",
+          "format"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1415,8 +1801,190 @@
       }
     },
     {
+      "name": "update_workholding",
+      "description": "Edit live XYZ project fixtures and/or its machine holder. Never invent measurements. Read get_project first. Supply frame model for fixtures. XY center from oriented model lower left, bottom Z from model top. All dimensions and clearance in mm. Boxes need width and depth, cylinders diameter. IDs use letters, digits, _ or -. Default add preserves all existing fixtures. Explicit edit replaces only matching IDs. Supply both holder dimensions together. Tool stickout (reach) and shankDiameter belong to update_operation. Recalculate after changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "add",
+              "edit"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "model"
+            ]
+          },
+          "fixtures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "box",
+                    "cylinder"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Center X, oriented model mm"
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Center Y, oriented model mm"
+                },
+                "z": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Bottom Z relative to model top, mm"
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "depth": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "diameter": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "rotation": {
+                  "type": "number",
+                  "minimum": -360000,
+                  "maximum": 360000,
+                  "description": "Rotation about +Z in degrees, default 0"
+                },
+                "clearance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000,
+                  "description": "Required safety gap, mm"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type",
+                "x",
+                "y",
+                "z",
+                "height",
+                "clearance"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 6,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "holderDiameter": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 2000,
+            "description": "Measured holder diameter, mm"
+          },
+          "holderLength": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 2000,
+            "description": "Measured holder length, mm"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_project_as",
+      "description": "Request a local .ofcam Save As dialog for the active project. Only the operator can choose the file. No path or file contents are sent to the agent. Wait for saved=true. Never retry a cancelled save automatically.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "add_operation",
-      "description": "Add a validated operation with pending toolpath. Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.",
+      "description": "Add one pending path. contours2d: use parameters.cavitySeeds [{x,y}], contourMultiLayer true, limitBottomRef custom and negative limitBottomOffset. drill: specify a library drill toolId, parameters.centers [{x,y}] and explicit tip depth (no automatic breakthrough). Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1440,7 +2008,9 @@
               "adaptive3d",
               "contours2d",
               "profile2d",
-              "parallel"
+              "parallel",
+              "adaptive2d",
+              "drill"
             ]
           },
           "name": {
@@ -1671,9 +2241,9 @@
               },
               "adaptiveLoad": {
                 "type": "number",
-                "minimum": 0.000001,
+                "minimum": 0.001,
                 "maximum": 1000000,
-                "description": "Optimal radial load, mm"
+                "description": "Radial load, mm"
               },
               "adaptiveFineStep": {
                 "type": "number",
@@ -1689,11 +2259,104 @@
               },
               "adaptiveRampAngle": {
                 "type": "number",
-                "minimum": 0.001,
+                "minimum": 0.1,
                 "maximum": 45,
-                "description": "Ramp angle, degrees"
+                "description": "Ramp angle"
               },
               "restMachining": {
+                "type": "boolean"
+              },
+              "drillCycle": {
+                "type": "string",
+                "enum": [
+                  "simple",
+                  "peck"
+                ]
+              },
+              "drillRetract": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Retract above the hole in mm"
+              },
+              "drillPeck": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Maximum peck in mm"
+              },
+              "centers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "cavitySeeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "adaptive2dHelixDiameter": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Helix diameter"
+              },
+              "adaptive2dFinish": {
+                "type": "boolean"
+              },
+              "adaptive2dReserve": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Wall reserve mm"
+              },
+              "contourMultiLayer": {
                 "type": "boolean"
               },
               "contourHeight": {
@@ -2076,9 +2739,9 @@
               },
               "adaptiveLoad": {
                 "type": "number",
-                "minimum": 0.000001,
+                "minimum": 0.001,
                 "maximum": 1000000,
-                "description": "Optimal radial load, mm"
+                "description": "Radial load, mm"
               },
               "adaptiveFineStep": {
                 "type": "number",
@@ -2094,11 +2757,104 @@
               },
               "adaptiveRampAngle": {
                 "type": "number",
-                "minimum": 0.001,
+                "minimum": 0.1,
                 "maximum": 45,
-                "description": "Ramp angle, degrees"
+                "description": "Ramp angle"
               },
               "restMachining": {
+                "type": "boolean"
+              },
+              "drillCycle": {
+                "type": "string",
+                "enum": [
+                  "simple",
+                  "peck"
+                ]
+              },
+              "drillRetract": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Retract above the hole in mm"
+              },
+              "drillPeck": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000,
+                "description": "Maximum peck in mm"
+              },
+              "centers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "cavitySeeds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model X in mm"
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Model Y in mm"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 128,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "adaptive2dHelixDiameter": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Helix diameter"
+              },
+              "adaptive2dFinish": {
+                "type": "boolean"
+              },
+              "adaptive2dReserve": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 1000000,
+                "description": "Wall reserve mm"
+              },
+              "contourMultiLayer": {
                 "type": "boolean"
               },
               "contourHeight": {
@@ -3223,38 +3979,6 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_capabilities",
-      "description": "Negotiate contract 2 for this authenticated session. Use the returned policyId for draft changes. Only listed candidates are available for private XYZ calculation.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "contractVersion": {
-            "type": "integer",
-            "minimum": 2,
-            "maximum": 2
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "read",
-              "prepare"
-            ]
-          }
-        },
-        "required": [
-          "contractVersion",
-          "scope"
-        ],
-        "additionalProperties": false
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
         "openWorldHint": false
       }
     },

@@ -29,6 +29,7 @@ pub(super) const AGENTS: &[Agent] = &[
     Agent { id: "vibe", program: "vibe-acp", args: &[], minimum: None },
     Agent { id: "grok", program: "grok", args: &["agent", "stdio"], minimum: None },
     Agent { id: "copilot", program: "copilot", args: &["--acp"], minimum: None },
+    Agent { id: "gemini", program: "gemini", args: &["--acp"], minimum: None },
     Agent { id: "qwen", program: "qwen", args: &["--acp"], minimum: None },
     Agent { id: "goose", program: "goose", args: &["acp"], minimum: None },
 ];
@@ -244,7 +245,8 @@ mod tests {
 
     #[test]
     fn isolation_and_version_floors() {
-        assert_eq!(AGENTS.len(), 9);
+        assert_eq!(AGENTS.len(), 10);
+        assert!(AGENTS.iter().any(|a| a.id == "gemini" && a.args == ["--acp"]));
         assert_eq!(AGENTS.iter().filter(|a| a.minimum.is_some()).count(), 2);
         assert!(version("0.120.0") < version("0.120.1"));
         assert!(version("0.120.1-rc").is_none());

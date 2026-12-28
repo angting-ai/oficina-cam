@@ -396,3 +396,26 @@ for(const phase of ['picker','read']){
 }
 
 console.log('File session: unchanged/changed STL refresh, regular import, I/O races, debounced autosave, destination isolation and recovery OK.');
+
+// A save requested by the assistant always needs an operator-selected file.
+// An expired request or a changed tab while the picker is open cannot write.
+{
+ const h=harness(persistenceHandlers),c=h.c;
+ c.getDesktop=()=>({});
+ const previous={kind:'file',name:'untouched.ofcam'};
+ const other={kind:'file',name:'sample.ofcam'};
+ c.projectFileHandle=previous;
+ let allowed=true;
+ c.showProjectSavePicker=async()=>{allowed=false;return other;};
+ assert.equal((await c.saveProjectFile({saveAs:true,guard:()=>allowed})).ok,false);
+ assert.equal(h.writes.length,0);
+ assert.equal(c.projectFileHandle,previous);
+ c.showProjectSavePicker=async()=>{throw Object.assign(Error(),{name:'AbortError'});};
+ assert.equal((await c.saveProjectFile({saveAs:true,guard:()=>true})).cancelled,true);
+ assert.equal(h.writes.length,0);
+ c.showProjectSavePicker=async()=>other;
+ assert.equal((await c.saveProjectFile({saveAs:true,guard:()=>true})).fileSaved,true);
+ assert.equal(h.writes.length,1);
+ assert.equal(h.writes[0].handle,other);
+ assert.equal(c.projectFileHandle,other);
+}

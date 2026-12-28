@@ -23,7 +23,7 @@ export function modelBridge(host){
  };
 }
 
-const brands={ollama:'Ollama',studio:'LM Studio',openai:'OpenAI',anthropic:'Anthropic',router:'OpenRouter'};
+const brands={ollama:'Ollama',studio:'LM Studio',openai:'OpenAI',anthropic:'Anthropic',router:'OpenRouter',gemini:'Google Gemini',deepseek:'DeepSeek'};
 
 export function modelTitle(profile){
  const {model,service}=profile;

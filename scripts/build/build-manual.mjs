@@ -1,3 +1,4 @@
+import {aiWorkspace,aiCaptions} from '../../docs/manual/shared/ai-workspace.mjs';
 import {mcpDraftGuide} from '../../docs/manual/shared/mcp-drafts.mjs';
 import {unitChapter,unitNote} from '../../docs/manual/shared/units.mjs';
 import {chamferGuide} from '../../docs/manual/shared/chamfer.mjs';
@@ -68,7 +69,7 @@ export function renderManual(language='pt'){
  const source=base.map(chapter=>{
   const chamfer=chapter.id==='contorno-externo'?chamferGuide(language):'';
   let html=chapter.html+chamfer+(links[chapter.id]??'');
-  if(chapter.id==='mcp-desktop')html+=mcpDraftGuide(language);
+  if(chapter.id==='mcp-desktop')html=aiWorkspace(language,html)+mcpDraftGuide(language);
   if(['maquinas','gcode'].includes(chapter.id))html=rotaryMountingNote(language,chapter.id)+html;
   if(chapter.id==='interface'){
    const row='<tr><td>'+translateText('Ligações',language)+'</td><td><a href="#operacoes-ligacoes">'+linkingCopy[language].guide+'</a> · <a href="#operacoes-entre-passadas">'+translateText('Entre passadas',language)+'</a></td></tr>';
@@ -86,7 +87,7 @@ export function renderManual(language='pt'){
  const expand=html=>html.replaceAll('{{example:adtech}}','data:application/json;base64,'+adtech.toString('base64'))
   .replaceAll('{{example:szgh}}','data:application/json;base64,'+szgh.toString('base64'))
   .replaceAll('{{example:fanuc}}','data:application/json;base64,'+fanuc.toString('base64')).replaceAll('{{example:siemens}}','data:application/json;base64,'+siemens.toString('base64')).replaceAll('{{rotary-zero}}',()=>rotaryDatum(language)).replaceAll('{{example:rosette}}','data:application/dxf;base64,'+exampleDXF).replace(/\{\{diagram:([\w-]+)\}\}/g,(_,id)=>localizeManualText(manualFigure(id),language,edition?.diagrams??(language==='en'?enDiagrams:esDiagrams))).replace(/\{\{screenshot:([\w-]+)\}\}/g,(_,id)=>{
-  const caption=(pictureCaptions[id]??linkingCaptions[id])?.[language];
+  const caption=id==='ai-workspace'?aiCaptions[language]:(pictureCaptions[id]??linkingCaptions[id])?.[language];
   if(!caption)throw Error('Unknown manual screenshot: '+id+' / '+language);
   // Historical comparisons retain the original captures and measured paths.
   // Polish reuses the English capture where no Polish one has been recorded yet.

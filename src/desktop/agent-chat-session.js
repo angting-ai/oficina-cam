@@ -3,7 +3,7 @@ import {chatMessages} from './agent-chat-messages.js';
 
 export const assistants={
  codex:'Codex',claude:'Claude Code',antigravity:'Antigravity',opencode:'OpenCode',vibe:'Mistral Vibe',
- grok:'Grok',copilot:'GitHub Copilot',qwen:'Qwen Code',goose:'Goose'
+ grok:'Grok',copilot:'GitHub Copilot',qwen:'Qwen Code',gemini:'Gemini CLI',goose:'Goose'
 };
 
 const failures=new Set([
@@ -43,7 +43,7 @@ function contextOf(project,summary){
  * @typedef {{kind:'user',project:Project,text:string,ticket?:Ticket,undo?:string}} Message
  * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
  * Message|{kind:'reply',text:string}} Entry
- * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask'|'edits',id:string,sequence:number,
+ * @typedef {{project:Project,agent:string,keepAgent?:boolean,names:Map<number,string>,mode:'read'|'ask'|'edits'|'full',id:string,sequence:number,
  * turn:null|{sent:boolean,cancelled:boolean,ticket?:Ticket},changing:boolean,failed:boolean,error:string,draft:string,
  * entries:Entry[],approvals:Map<string,Approval>}} Chat
  * @typedef {Pick<Bridge,'agentList'|'agentOpen'|'agentClose'|'agentSend'|'agentStop'|'agentSetMode'|
@@ -129,14 +129,46 @@ export function createChatSession(desktop,changed,now=Date.now){
   release(chat);
   finish(chat);
  }
+ function needsScan(){
+  const chat=state.active;
+  return !disposed&&!state.checking&&!opening&&!!chat&&!chat.turn&&!chat.id&&!chat.failed&&
+   Object.hasOwn(assistants,chat.agent)&&!state.agents.some(a=>a.id===chat.agent&&a.state==='ready');
+ }
+ function updateAgents(agents){
+  if(disposed||!unsubscribe)return;
+  const extra=state.agents.filter(a=>a.custom||a.profile);
+  setReports([...agents,...extra]);
+  if(state.active&&!state.active.id)state.error='';
+  publish();
+ }
+ async function rescan(){
+  if(disposed||state.checking||opening)return;
+  if(!state.active||!state.agents.length)return open();
+  if(!needsScan())return;
+  state.checking=true;
+  state.error='';
+  publish();
+  try{
+   updateAgents(await desktop.agentList());
+  }catch(error){
+   state.error=diagnostic(error);
+  }finally{
+   state.checking=false;
+   publish();
+  }
+ }
  function reset(){
   const chat=state.active;
-  if(!chat)return;
+  if(!chat)return open();
+  const retry=needsScan();
   revoke(chat);
   discard(chat);
   const next=conversation(chat.project,chat.agent);
+  next.keepAgent=!!chat.agent;
+  if(retry)next.draft=chat.draft;
   tabs.set(chat.project.projectId,next);
   state.active=next;
+  if(retry||!state.agents.length)return rescan();
   publish();
  }
  async function stop(chat=state.active){
@@ -244,7 +276,11 @@ export function createChatSession(desktop,changed,now=Date.now){
  }
  async function open(){
   if(state.checking||disposed)return;
-  if(state.agents.length&&([...tabs.values()].some(c=>c.id||c.turn)||opening))return refresh();
+  if(state.agents.length&&([...tabs.values()].some(c=>c.id||c.turn)||opening)){
+   await refresh();
+   if(needsScan())await rescan();
+   return;
+  }
   state.checking=true;
   state.error='';
   publish();
@@ -258,10 +294,11 @@ export function createChatSession(desktop,changed,now=Date.now){
    setReports(agents);
    setCommand(command);
    setModels(profiles);
-   for(const chat of tabs.values())chat.agent??=state.agents[0]?.id;
+   for(const chat of tabs.values()){
+    if(!chat.agent&&!chat.turn&&!chat.id)chat.agent=state.agents[0]?.id;
+   }
    await refresh();
   }catch(error){
-   state.agents=[];
    state.error=diagnostic(error);
   }finally{
    state.checking=false;
@@ -276,10 +313,23 @@ export function createChatSession(desktop,changed,now=Date.now){
   publish();
  }
  async function mode(value){
-  const chat=state.active;
-  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask','edits'].includes(value))return;
+  return lower(state.active,value);
+ }
+ async function lower(chat,value){
+  const levels=['read','ask','edits','full'];
+  if(!chat||chat.failed||chat.mode===value||!levels.includes(value))return;
   if(value==='edits'&&!desktop.getMCPHandlers()?.undo)return;
-  if(chat.turn&&!chat.turn.sent)return;
+  if(chat.changing||chat.turn&&!chat.turn.sent){
+   if(levels.indexOf(value)>=levels.indexOf(chat.mode))return;
+   // A stricter policy must also reach a hidden tab during the native handshake.
+   chat.mode=value;
+   if(chat.turn)chat.turn.cancelled=true;
+   revoke(chat);
+   release(chat);
+   if(chat.turn?.sent)finish(chat);
+   else publish();
+   return;
+  }
   revoke(chat);
   chat.mode=value;
   if(!chat.id)return publish();
@@ -318,7 +368,11 @@ export function createChatSession(desktop,changed,now=Date.now){
      await Promise.all(closing);
      if(!active())return finish(chat);
      chat.id=await desktop.agentOpen(chat.agent);
-     if(!current())return release(chat);
+     if(!active()){
+      release(chat);
+      if(current())finish(chat);
+      return;
+     }
      if(chat.mode!=='read')await desktop.agentSetMode(chat.id,chat.mode);
     }finally{
      opening=false;
@@ -432,5 +486,5 @@ export function createChatSession(desktop,changed,now=Date.now){
   for(const chat of tabs.values())discard(chat);
   tabs.clear();
  }
- return {state,undo,setCommand,commandBusy,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
+ return {state,sessions:()=>tabs.values(),lower,undo,setCommand,commandBusy,setModels,open,refresh,needsScan,rescan,updateAgents,reset,select,mode,canSend,send,stop,tick,answer,destroy};
 }

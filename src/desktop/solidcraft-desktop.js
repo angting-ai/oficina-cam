@@ -173,13 +173,14 @@ export function createSolidCraftController({status,exportModel,getContext,applyM
   try{const documents=documentsOf(await status());if(!current(key,epoch))return false;publish({documents,mode:live?live.automatic?'linked':'notAutomatic':value.link?savedMode(value.link):'ready'});return true;}
   catch(error){fail(error,key,epoch);return false;}finally{busy=false;settleContext(key,epoch);}
  }
- async function transfer(document,body,{automatic=true,connecting=false}={}){
+ async function transfer(document,body,{automatic=true,connecting=false,guard=()=>true}={}){
   const value=context(),key=value.key,epoch=generation;
   if(value.busy){publish({mode:'pending',error:null});return false;}
   if(!revision(document.revision)||document.inProgress){publish({mode:'pending',error:null});return false;}
   publish({mode:'syncing',error:null});
   const request={documentId:document.id,bodyId:body.id,revision:document.revision,...(document.documentKey?{documentKey:document.documentKey}:{})};
-  const isCurrent=()=>current(key,epoch);
+  const isCurrent=()=>current(key,epoch)&&guard();
+  if(!isCurrent())return false;
   const validateOutput=output=>{
    if(output?.documentId!==request.documentId||output?.bodyId!==request.bodyId||output?.revision!==request.revision||(output?.documentKey??null)!==(request.documentKey??null)||typeof output.bytesBase64!=='string'||!output.bytesBase64||
       (output.format!==undefined&&!['step','stl'].includes(output.format)))throw Error(t('invalid'));
@@ -204,14 +205,15 @@ export function createSolidCraftController({status,exportModel,getContext,applyM
   live=link;contextKey=getContext().key;
   publish({link:{...link},savedLink:{...link},mode:result?.unchanged?'unchanged':automatic?'linked':'notAutomatic',reviewCount:result?.reviewCount??0});return true;
  }
- async function connect(documentId,bodyId,{automatic=true}={}){
+ async function connect(documentId,bodyId,{automatic=true,expected,guard}={}){
   if(busy||destroyed)return false;const value=context(),key=value.key,epoch=generation;if(value.busy){publish({mode:'pending'});return false;}busy=true;
   publish({mode:'checking',error:null});
   try{
    const documents=documentsOf(await status());if(!current(key,epoch))return false;publish({documents});
    const document=documents.find(item=>item.id===documentId),body=document?.bodies.find(item=>item.id===bodyId);
    if(!document||!body){publish({mode:'missing',error:null});return false;}if(!document.active){publish({mode:'inactive',error:null});return false;}
-   return await transfer(document,body,{automatic,connecting:true});
+   if(expected&&(document.revision!==expected.revision||document.documentKey!==expected.documentKey))return false;
+   return await transfer(document,body,{automatic,connecting:true,guard});
   }catch(error){fail(error,key,epoch);return false;}finally{busy=false;settleContext(key,epoch);}
  }
  async function updateNow({force=true}={}){

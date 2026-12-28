@@ -288,5 +288,5 @@ export function createInputDraftHost(ports,{jobs,now,uuid}){
   requireInput(!d.candidate,'POLICY_DENIED');
   return d.handoff(args.expectedRevision,consume);
  }
- return {dispatch,handoff,negotiated:context=>clients.get(context.owner)?.valid()===true};
+ return {dispatch,handoff,hasDraft:context=>!!clients.get(context.owner)?.drafts.size,negotiated:context=>clients.get(context.owner)?.valid()===true};
 }
