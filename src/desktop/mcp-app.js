@@ -1,3 +1,4 @@
+import {reviewOrigin,originReviewMessage} from '../geometry/origin-geometry.js';
 import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
 import {inputFailure} from '../application/input-failure.js';
@@ -182,7 +183,10 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    return {...describeMCPProject(state(s.id)),sourceUnit:'mm',scaleToMm:1};
   }
   if(name==='update_setup'){
+   if(s.setup.originGeometry&&['originRef','originX','originY'].some(k=>Object.hasOwn(args.setup??{},k)))
+    throw failure('APP_BUSY',originReviewMessage);
    const setup={...s.setup,...args.setup},rotation=args.rotation??s.rotation,model=args.rotation?rotateModel(s.originalModel,rotation):s.model;
+   if(args.rotation&&setup.originGeometry)setup.originGeometry=reviewOrigin(setup,s.source,s.originalModel,model).originGeometry;
    resolveOrigin(model.size,setup);const machine=args.machineId?ports.libraries().machines.find(item=>item.id===args.machineId):s.machine;mcpAssert(machine,'MACHINE_NOT_FOUND','Unknown machineId.');const normalizedMachine=validateMachineProfile(machine);
    const geometryChanged=JSON.stringify(setup)!==JSON.stringify(s.setup)||JSON.stringify(rotation)!==JSON.stringify(s.rotation)||machineHolderKey(normalizedMachine)!==machineHolderKey(s.machine);
    const regions=geometryChanged?s.entries.map(entry=>{const region=args.rotation?rotateOperationRegions(s.model,model,entry.parameters):{parameters:entry.parameters,needsAreaReview:false};return {...entry,parameters:updateSetupParameters(region.parameters,setup),result:null,staleReason:'MCP: montagem alterada',needsAreaReview:!!entry.needsAreaReview||!!region.needsAreaReview};}):s.entries;
@@ -208,6 +212,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='reorder_operations'){mcpAssert(args.operationIds.length===s.entries.length&&args.operationIds.every(id=>s.entries.some(entry=>entry.id===id)),'INVALID_ARGUMENT','Supply every operation ID exactly once.');ports.commitOperations(invalidateMachiningDependencies(args.operationIds.map(id=>s.entries.find(entry=>entry.id===id)),s.entries),()=>current(context));return describeMCPProject(state(s.id));}
   if(name==='select_operations'){mcpAssert(args.operationIds.every(id=>s.entries.some(entry=>entry.id===id)),'OPERATION_NOT_FOUND','Unknown operationId.');ports.commitSelection(args.operationIds);return describeMCPProject(state(s.id));}
   if(name==='calculate_operations'){
+   mcpAssert(!s.setup?.originGeometry?.stale,'APP_BUSY',originReviewMessage);
    mcpAssert(s.entries.length,'NO_OPERATIONS','Add an operation first.');if(args.operationId!==undefined)mcpAssert(s.entries.some(entry=>entry.id===args.operationId),'OPERATION_NOT_FOUND','Unknown operationId.');
    mcpAssert(!s.pendingEdits&&!s.projectPending,'APP_BUSY','Finish pending edits first.');
    const {operationId}=args;

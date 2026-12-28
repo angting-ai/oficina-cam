@@ -56,14 +56,16 @@ export function svgPathData(data,matrix,tolerance=.002,allowCircularArcs=true){
  const tokens=svgTokens(data,true),paths=[];let edges=[],i=0,cmd='',last='',p=[0,0],start=null,control=null,count=0,approximated=false;
  const [a,b,c,d,e,f]=matrix,transform=([x,y])=>[a*x+c*y+e,b*x+d*y+f];
  function add(edge){if(++count>40000)throw Error('O vetor excede o limite de segmentos.');edges.push(edge);}
- function line(A,B){if(!same(A,B))add({a:A,b:B});}
+ function line(A,B,approximation=false){
+  if(!same(A,B))add({a:A,b:B,...(approximation?{approximated:true}:{})});
+ }
  function finish(closed){if(edges.length)paths.push({edges,closed,approximated});edges=[];approximated=false;}
  function num(){if(i>=tokens.length||/^[a-z]$/i.test(tokens[i]))throw invalid();return Number(tokens[i++]);}
  function flag(){if(!/^[01]/.test(tokens[i]??''))throw invalid();const t=tokens[i];if(t.length===1)i++;else tokens[i]=t.slice(1);return t[0]==='1';}
  const point=rel=>[num()+(rel?p[0]:0),num()+(rel?p[1]:0)];
  function bez(A,B,C,D,level=0){
   approximated=true;
-  if(Math.max(chordDistance(B,A,D),chordDistance(C,A,D))<=tolerance){line(A,D);return;}
+  if(Math.max(chordDistance(B,A,D),chordDistance(C,A,D))<=tolerance){line(A,D,true);return;}
   if(level>24)throw invalid();const ab=midpoint(A,B),bc=midpoint(B,C),cd=midpoint(C,D),l=midpoint(ab,bc),r=midpoint(bc,cd),mid=midpoint(l,r);
   bez(A,ab,l,mid,level+1);bez(mid,r,cd,D,level+1);
  }
@@ -83,7 +85,12 @@ export function svgPathData(data,matrix,tolerance=.002,allowCircularArcs=true){
   }
   approximated=true;const bound=ru+rv,steps=Math.max(1,Math.ceil(Math.abs(s)/Math.min(Math.PI/2,4*Math.asin(Math.sqrt(Math.min(1,tolerance/(2*bound)))))));
   if(!Number.isFinite(steps)||steps>40000)throw invalid();
-  let prev=A;for(let j=1;j<=steps;j++){const q=t+s*j/steps,next=j===steps?B:center.map((x,h)=>x+U[h]*Math.cos(q)+V[h]*Math.sin(q));line(prev,next);prev=next;}
+  let prev=A;
+  for(let j=1;j<=steps;j++){
+   const q=t+s*j/steps,next=j===steps?B:center.map((x,h)=>x+U[h]*Math.cos(q)+V[h]*Math.sin(q));
+   line(prev,next,true);
+   prev=next;
+  }
  }
  while(i<tokens.length){
   if(/^[a-z]$/i.test(tokens[i]))cmd=tokens[i++];

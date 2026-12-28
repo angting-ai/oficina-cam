@@ -34,7 +34,7 @@ export function readDXF(text,assumedUnit){
   if(!/^\d{1,4}$/.test(key))throw bad();
   if(Number(key)!==999)groups.push([Number(key),value]);
  }
- const segments=[],skipped={},blocks=new Map();let section='',hasEntities=false,unit='',plane=null,i=0,curves=0,references=0;
+ const segments=[],points=[],skipped={},blocks=new Map();let section='',hasEntities=false,unit='',plane=null,i=0,curves=0,references=0;
  const drawn=[];
  const skip=type=>{const label=/^[A-Z][A-Z0-9_]{0,39}$/.test(type)&&!['CONSTRUCTOR','PROTOTYPE','__PROTO__'].includes(type)?type:'OTHER';skipped[label]=(skipped[label]??0)+1;};
  const field=(items,key)=>items.find(pair=>pair[0]===key)?.[1];
@@ -89,7 +89,7 @@ export function readDXF(text,assumedUnit){
   if(ring===undefined&&closePoints(points,epsilon))ring=segments.length;
   for(let j=1;j<points.length;j++){
    if(distance(points[j-1],points[j])===0)continue;
-   add({a:points[j-1],b:points[j],...(ring===undefined?{}:{ring})},z);
+   add({a:points[j-1],b:points[j],approximated:true,...(ring===undefined?{}:{ring})},z);
   }
  };
  const ellipse=(data,z,ring)=>{
@@ -165,6 +165,14 @@ export function readDXF(text,assumedUnit){
    if(!points||points.length<2||points.every(p=>distance(p,points[0])===0)){skip(type);return;}
    chain(points,frame?frame.z+curve.z*frame.sz:curve.z);return;
   }
+  if(type==='POINT'){
+   if(num(items,67,0)||num(items,39,0)||!planar(items)){skip(type);return;}
+   if(points.length>=40000)throw dxfLimit();
+   const [x,y]=point(items),m=frame?.matrix,z=num(items,30,0);
+   const xy=m?[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]:[x,y];
+   points.push({xy,z:frame?frame.z+z*frame.sz:z});
+   return;
+  }
   if(!['LINE','ARC','CIRCLE','POLYLINE','LWPOLYLINE'].includes(type)||num(items,67,0)||
      num(items,210,0)!==0||num(items,220,0)!==0||num(items,230,1)!==1||num(items,39,0)!==0||type==='POLYLINE'&&(flags&126)){
    skip(type);return;
@@ -227,10 +235,11 @@ export function readDXF(text,assumedUnit){
  const extended=item=>['SPLINE','ELLIPSE','INSERT'].includes(item.type);
  for(const item of drawn)if(!extended(item))draw(item,null,0);
  for(const item of drawn)if(extended(item)){
-  const before={count:segments.length,plane,curves,skipped:{...skipped}};
+  const before={count:segments.length,points:points.length,plane,curves,skipped:{...skipped}};
   try{draw(item,null,0);}
   catch(error){
    if(error.limit)throw error;
+   points.length=before.points;
    segments.length=before.count;plane=before.plane;curves=before.curves;
    for(const key of Object.keys(skipped))delete skipped[key];
    Object.assign(skipped,before.skipped);skip(item.type);
@@ -238,7 +247,12 @@ export function readDXF(text,assumedUnit){
  }
  if(!hasEntities||section||groups.at(-1)?.[0]!==0||groups.at(-1)?.[1]!=='EOF')throw bad();
  if(!segments.length)throw Error('O DXF não contém geometria 2D suportada.'+(Object.keys(skipped).length?' Entidades ignoradas: '+Object.keys(skipped).join(', '):''));
- return {segments,unit,skipped,...(curves?{curves}:{})};
+ const sketchPoints=[];
+ for(const {xy,z} of points){
+  if(z===plane&&pointOK(xy))sketchPoints.push(xy);
+  else skip('POINT');
+ }
+ return {segments,unit,skipped,nativeLines:true,...(sketchPoints.length?{sketchPoints}:{}),...(curves?{curves}:{})};
 }
 export function dxfBounds(segments){
  const min=[Infinity,Infinity],max=[-Infinity,-Infinity];
@@ -262,14 +276,23 @@ export function prepareDXFDrawing(parsed,{unit,thickness,name}){
  if(!factor)throw Error('Escolha a unidade do DXF.');
  if(parsed.unit&&parsed.unit!==unit)throw Error('A unidade declarada no DXF deve ser mantida.');
  const {min}=dxfBounds(parsed.segments),place=p=>p.map((v,i)=>(v-min[i])*factor);
- return validateDXFDrawing({name,unit,thickness,...(parsed.vectorPaths?{sourceFormat:parsed.sourceFormat,vectorPaths:parsed.vectorPaths}:{}),originMM:min.map(v=>v*factor),segments:parsed.segments.map(({a,b,c,r,t,s,full,ring})=>({a:place(a),b:place(b),...(c?{c:place(c),r:r*factor,t,s}:{}),...(full?{full:true}:{}),...(ring===undefined?{}:{ring})}))});
+ const segments=parsed.segments.map(({a,b,c,r,t,s,full,ring,approximated})=>({
+  a:place(a),b:place(b),...(c?{c:place(c),r:r*factor,t,s}:{}),...(full?{full:true}:{}),
+  ...(ring===undefined?{}:{ring}),...(approximated?{approximated:true}:{}),
+  ...(!c&&!approximated&&parsed.nativeLines===true?{native:true}:{})
+ }));
+ const vectors=parsed.vectorPaths?{sourceFormat:parsed.sourceFormat,vectorPaths:parsed.vectorPaths}:{};
+ const sketchPoints=parsed.sketchPoints?.map(place);
+ return validateDXFDrawing({name,unit,thickness,...vectors,originMM:min.map(v=>v*factor),segments,sketchPoints});
 }
 export function validateDXFDrawing(input){
  if(!input||typeof input.name!=='string'||!input.name.trim()||input.name.length>255||!Object.hasOwn(DXF_UNITS,input.unit)||!pointOK(input.originMM)||
     !Number.isFinite(input.thickness)||input.thickness<.001||input.thickness>2000||!Array.isArray(input.segments)||!input.segments.length||input.segments.length>40000)throw bad();
- const segments=input.segments.map(({a,b,c,r,t,s,full,ring},index)=>{
+ const segments=input.segments.map(({a,b,c,r,t,s,full,ring,approximated,native},index)=>{
   if(ring!==undefined&&(!Number.isInteger(ring)||ring<0||ring>index||full))throw bad();
-  const identity=ring===undefined?{}:{ring};
+  if(approximated!==undefined&&(approximated!==true||c))throw bad();
+  if(native!==undefined&&(native!==true||approximated||c||input.sourceFormat!==undefined))throw bad();
+  const identity={...(ring===undefined?{}:{ring}),...(approximated?{approximated:true}:{}),...(native?{native:true}:{})};
   if(!pointOK(a)||!pointOK(b)||[...a,...b].some(v=>Math.abs(v)>2000.001)||(!full&&distance(a,b)===0))throw bad();
   if(!c){if(full)throw bad();return {a:a.slice(),b:b.slice(),...identity};}
   if(!pointOK(c)||!(r>0&&r<=1e8)||!Number.isFinite(t)||!(Math.abs(s)>0&&Math.abs(s)<=tau)||
@@ -279,6 +302,14 @@ export function validateDXFDrawing(input){
  const {size,min}=dxfBounds(segments);
  if(size.some(v=>!Number.isFinite(v)||v<0||v>2000.000001)||size.every(v=>v<.001)||min.some(v=>Math.abs(v)>epsilon))throw Error('Dimensões DXF fora dos limites do CAM.');
  const drawing={name:input.name,unit:input.unit,thickness:input.thickness,originMM:input.originMM.slice(),segments};
+ if(input.sketchPoints!==undefined){
+  const list=input.sketchPoints;
+  if(!Array.isArray(list)||list.length>40000||input.sourceFormat!==undefined)throw bad();
+  drawing.sketchPoints=list.map(p=>{
+   if(!pointOK(p)||p.some(v=>Math.abs(v)>1e8))throw bad();
+   return p.slice();
+  });
+ }
  if(input.sourceFormat!==undefined||input.vectorPaths!==undefined){
   if(!['svg','bitmap'].includes(input.sourceFormat)||!Array.isArray(input.vectorPaths)||input.vectorPaths.length>segments.length)throw bad();
   let cursor=0;

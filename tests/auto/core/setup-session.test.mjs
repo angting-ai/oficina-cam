@@ -175,6 +175,69 @@ for(const touch of [false,true]){
  assert.throws(()=>c.exportTarget(),/Recalcule/);assert.equal(c.$('export-program').disabled,true);
 }
 
+
+// The stock simulation is a different visible scene. Do not retain a
+// preview or select model geometry through its evolving material.
+{
+ const {c}=harness();
+ populate(c);
+ vm.runInContext(appFunction('setSimulationPanelOpen'),c);
+ c.updateSimulationUI=()=>{};
+ c.originHoles=()=>[{center:[3,5],radius:1,z:0}];
+ c.$('pick-zero').click();
+ c.ctx={beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+ c.draw=()=>c.paintZeroRims(([x,y,z])=>[x*20,y*20,z],20);
+ c.draw();
+ c.pointAtZeroHole(60,100);
+ assert.ok(c.zeroPick.preview);
+ const setup=plain(c.captureSharedSetup());
+ c.setSimulationPanelOpen(true);
+ assert.equal(c.zeroPick,null);
+ assert.equal(c.pickingZero,false);
+ assert.deepEqual(plain(c.captureSharedSetup()),setup);
+ c.$('pick-zero').click();
+ assert.equal(c.zeroPick.points.length,0);
+ assert.equal(c.$('zero-handles').hidden,false);
+ c.$('pick-zero').click();
+ c.setSimulationPanelOpen(false);
+ for(const mode of ['indexed','continuous']){
+  c.camWorkspace.currentWorkbench=()=>mode;
+  c.$('pick-zero').click();
+  assert.equal(c.pickingZero,false);
+ }
+}
+
+// A geometry binding survives non-XY setup edits. Rotation invalidates the
+// cached paths and blocks both calculation and output until explicit review.
+{
+ const {c,workers}=harness();
+ populate(c);
+ c.originHoles=()=>[{center:[3.1275,5.0375],radius:1,z:0}];
+ c.$('pick-zero').click();
+ c.ctx={beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+ c.draw=()=>c.paintZeroRims(([x,y,z])=>[x*20,y*20,z],20);
+ c.draw();
+ c.pointAtZeroHole(62.55,100.75);
+ c.pointAtZeroHole(62.55,100.75,true);
+ assert.equal(c.captureSharedSetup().originGeometry.kind,'hole');
+ c.$('rotate-z').value=90;
+ c.applyRotation();
+ assert.equal(c.captureSharedSetup().originGeometry.stale,true);
+ assert.deepEqual(plain(c.currentOrigin().position).slice(0,2),[3.1275,5.0375]);
+ assert.ok(c.entries.every(e=>!e.result));
+ await c.recalculateProgram();
+ assert.equal(workers.length,0);
+ assert.throws(()=>c.exportTarget(),/zero/);
+ c.$('originZValue').id='originZValue';
+ c.$('originZValue').dispatch('input');
+ assert.equal(c.captureSharedSetup().originGeometry.stale,true);
+ c.$('originX').id='originX';
+ c.$('originX').value=3.125;
+ c.$('originX').dispatch('input');
+ assert.equal(c.captureSharedSetup().originGeometry,undefined);
+ assert.ok(c.entries.every(e=>e.parameters.originX===3.125));
+}
+
 // Shared setup work is not an operation draft, even before the first saved
 // operation. A genuine draft, however, survives stock and orientation changes.
 for(const pending of [false,true]){
