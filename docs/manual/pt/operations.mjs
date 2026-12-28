@@ -351,6 +351,18 @@ export const operationChapters = [
  html:`
 <p class="lead"><a href="#desbaste-2d">Desbaste 2D</a> → <strong>Passadas → Estratégia de desbaste</strong></p>
 <ul><li><strong>Desbaste comum</strong> — Padrão. Segue contornos com o passo lateral indicado, em uma altura ou em camadas. A carga pode aumentar nos cantos.</li><li><strong>Adaptativo (experimental)</strong> — Acompanha o material restante de cada camada e reduz o avanço lateral onde um passo fixo envolveria demais a fresa.</li><li><strong>Trocoidal (experimental)</strong> — Prioriza arcos de corte com retorno pela área livre. Passadas adaptativas completam as regiões onde o ciclo não cabe.</li><li><strong>Adaptativo + trocoidal automático (experimental)</strong> — Testa ciclos em canais e passadas adaptativas nas áreas abertas. Compare o tempo total previsto, com entradas e deslocamentos. Um resultado válido pode ficar sem ciclos.</li></ul>
+<p><strong>Selecionar um bolsão em Geometria.</strong> No STEP ou sólido vinculado com STEP, use <strong>Limitar
+por faces</strong> e clique no fundo plano visível. Na malha, use <strong>Limitar por cavidade</strong> e clique
+dentro da abertura na vista superior. No DXF ou SVG, use <strong>Selecionar perfis vetoriais</strong> e clique
+dentro do perfil fechado desejado. Em uma nova seleção adaptativa, os contornos fechados imediatamente internos
+ficam como ilhas. Projetos anteriores mantêm a seleção original.</p>
+<p>Azul indica os contornos disponíveis, amarelo o bolsão apontado, rosa a área selecionada e verde tracejado as
+ilhas. Confira a quantidade e o Z do fundo quando conhecido. Na malha e no desenho, clique em outro bolsão para
+adicionar ou repita o clique para retirar. Se houver dúvida, aproxime a vista e clique longe das paredes e ilhas.
+Corrija contornos que se cruzam ou se tocam antes de calcular.</p>
+<p>Na malha, os contornos azuis mostram as aberturas fechadas na altura de seleção. O clique também pode encontrar
+uma cavidade em outro nível ou com saída lateral. No desenho, clique na borda para escolher um perfil externo que
+envolve outros perfis.</p>
 <h2 id="adaptativo-2d-programar">Preparar o corte</h2><ol><li>Use uma fresa de topo reto com haste de diâmetro igual ou menor que o de corte. Em <strong>Geometria</strong>, clique no fundo plano visível do STEP ou em uma cavidade da malha STL. Confira as ilhas e o lado destacado da silhueta projetada. Para DXF ou SVG, selecione uma região fechada.</li>
 <li>Defina <strong>Carga ótima · mm</strong> entre 1,1% e 50% do diâmetro da fresa. A primeira troca a partir do desbaste comum sugere 25%. Para Ø4 mm, 1,2 mm equivale a 30%. Essa largura geométrica não mede a força de corte.</li><li>Limite <strong>Descida máxima · mm</strong> ao comprimento útil de corte. Confira o sobremetal e os dois limites de Z em <strong>Alturas</strong>. Em modelos CAD ou malhas, o sobremetal protege o fundo da cavidade e o corte respeita o limite inferior de Z. Em DXF com profundidade fixa, o sobremetal axial não altera a profundidade programada.</li></ol>
 <p>O limite da grade depende da geometria e da tolerância. Não há uma dimensão fixa que exija trocar de estratégia. Se a grade exceder o limite, reduza a região selecionada ou aumente a tolerância se a peça permitir. O cálculo rejeita percursos com cobertura incompleta da área acessível.</p>

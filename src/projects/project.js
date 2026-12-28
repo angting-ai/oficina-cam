@@ -8,6 +8,7 @@ import {projectUnitSettings} from '../ui/units.js';
 import {shareConfigurationModel,configurationCADSources} from './configuration-model.js';
 import {compressProjectText,decompressProjectText,projectTextFits,projectTextChecksum,PROJECT_COMPRESSION_CODEC} from './project-compression.js';
 import {validateAdaptive3DMotion,validatePlanarStrategy} from '../cam/adaptive/adaptive-3d-motion.js';
+import {validatePocketGroups} from '../geometry/vector-pockets.js';
 import {vcarveRegions} from '../cam/2d/vector-vcarve.js';
 import {validatePhoto} from '../images/photo-vcarve.js';
 import {photoFinishSettings} from '../images/photo-finish.js';
@@ -78,15 +79,27 @@ const projectLeadVersion=38,projectMultiLeadVersion=39,projectAdaptiveLeadVersio
 const projectFinishingLinksVersion=43,projectScallopRefineVersion=44,projectChamferChainVersion=45;
 // A v45 reader cannot retain per-edge sides or a mixed STEP selection.
 const projectChamferSidesVersion=46,projectAssemblyChamferVersion=47;
-const hasLeadVersion=version=>[projectLeadVersion,projectMultiLeadVersion,projectAdaptiveLeadVersion,projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(version);
+const projectVectorPocketVersion=49;
+const hasLeadVersion=version=>[projectVectorPocketVersion,projectLeadVersion,projectMultiLeadVersion,projectAdaptiveLeadVersion,projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(version);
 const projectInputs=item=>item?.parameters??item?.result?.p;
 const usesLeads=item=>projectInputs(item)?.leads?.enabled===true;
 function usesMultiLeads(item){
  const leads=projectInputs(item)?.leads;
  return !!(leads?.enabled&&(leads.entry?.additional?.length||leads.exit?.additional?.length));
 }
+// A file can mix old independent profiles and new grouped pockets. Record
+// which entries require island validation so a missing group cannot silently
+// turn one of them into an independent profile while another stays grouped.
+function protectedVectorPicks(items){
+ return items.flatMap((item,index)=>{
+  const groups=projectInputs(item)?.dxfPocketIslands;
+  return Array.isArray(groups)?[[index,...groups.map(group=>group?.id)]]:[];
+ });
+}
 function projectLeadWrapper({draft,operations,assembly}){
  const has=test=>test(draft)||Array.isArray(operations)&&operations.some(test);
+ // Older readers would fill protected islands when recalculating an ordinary profile ID.
+ if(has(item=>projectInputs(item)?.dxfPocketIslands!==undefined))return projectVectorPocketVersion;
  // Already-scoped CAD profiles without manual sides are still readable by
  // earlier versions. Protect new part-local wire IDs, including empty drafts.
  if(assembly&&has(item=>{
@@ -674,6 +687,7 @@ function projectParameters(input,triangleCount,budget,{setup=false,draft=false}=
   out.dxfProfileIds=input.dxfProfileIds.map(id=>['trace','chamfer'].includes(out.operation)&&typeof id==='string'&&/^s(?:0|[1-9]\d{0,4})$/.test(id)&&Number(id.slice(1))<40000?id:projectInteger(id,'Perfil DXF',0,39999));
   if(new Set(out.dxfProfileIds).size!==out.dxfProfileIds.length)throw Error('Seleção DXF repetida.');
  }
+ if(input.dxfPocketIslands!==undefined)out.dxfPocketIslands=validatePocketGroups({...out,dxfPocketIslands:input.dxfPocketIslands});
  if(Object.hasOwn(input,'profileTabs'))out.profileTabs=projectBool(input.profileTabs,'Guias do contorno externo');
  if(Object.hasOwn(input,'profileTabPoints')){
   if(!Array.isArray(input.profileTabPoints)||input.profileTabPoints.length>2000)throw Error('Posições das guias inválidas.');
@@ -1427,6 +1441,12 @@ function projectFileData(input,encodeMesh=projectEncodeModel){
   protection.version=projectJointVersion;
  }
  const leadVersion=projectLeadWrapper(state);
+ if(leadVersion===projectVectorPocketVersion){
+  if(!drawing)throw Error('Seleção DXF inválida.');
+  const model=dxfStockModel(drawing);
+  for(const {parameters} of operations)if(parameters.dxfPocketIslands)validatePocketGroups(parameters,model);
+  protection.protectedVectorPicks=protectedVectorPicks(operations);
+ }
  if(leadVersion){
   protection.leadBaseVersion=protection.version??fileVersion.version;
   protection.version=leadVersion;
@@ -1531,11 +1551,14 @@ function projectReadData(data,drawingModel){
  if(leadVersion===projectAdaptiveLeadVersion&&(data.version!==projectPlanarStrategyVersion||!Object.hasOwn(data,'baseVersion')))
   throw Error('Formato ou versão de projeto não reconhecido.');
  const items=[data.draft,...(Array.isArray(data.operations)?data.operations:[])];
- if([projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(leadVersion)){
+ if([projectVectorPocketVersion,projectRoughing3DLeadVersion,projectFinishingLeadVersion,projectFinishingLinksVersion,projectScallopRefineVersion,projectChamferChainVersion,projectChamferSidesVersion,projectAssemblyChamferVersion].includes(leadVersion)){
   const strategy=projectStrategyWrapper(items);
   if(strategy?data.version!==strategy||!Object.hasOwn(data,'baseVersion'):Object.hasOwn(data,'baseVersion'))
    throw Error('Formato ou versão de projeto não reconhecido.');
  }
+ if(leadVersion===projectVectorPocketVersion?
+    JSON.stringify(data.protectedVectorPicks)!==JSON.stringify(protectedVectorPicks(items)):Object.hasOwn(data,'protectedVectorPicks'))
+  throw Error('Seleção DXF inválida.');
  const hasFinish=items.some(e=>e?.parameters?.operation==='photo'&&e.parameters.photo?.finish!==undefined);
  // Local editor previews used 18–20 before those IDs were assigned to
  // roughing strategies. Only strategy wrappers carry a baseVersion.
@@ -1565,6 +1588,7 @@ function projectReadData(data,drawingModel){
   const drawingPaths=dxfPaths(model.dxf),traceIds=[state.draft,...state.operations].some(item=>['trace','chamfer'].includes(item.parameters.operation))?dxfTracePaths(model.dxf).byId:null;
   const closed=new Map(drawingPaths.filter(path=>path.kind==='closed').map(path=>[path.id,path]));
   for(const {parameters} of [state.draft,...state.operations]){
+   if(parameters.dxfPocketIslands)validatePocketGroups(parameters,model);
    if(parameters.operation==='vcarve'){
     if(![projectVCarveVersion,projectVectorVersion,projectVectorEditorVersion].includes(data.version)||parameters.tool!=='vbit')throw Error('Selecione uma região fechada e uma fresa em V.');
     if(parameters.dxfProfileIds?.length)vcarveRegions(model.dxf,parameters.dxfProfileIds);

@@ -1,5 +1,25 @@
 // Turkish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_TR = {
+ "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
+  "Cebi seçmeden önce iç çizgileri ayrı profiller olarak kapatın.",
+ "Separe as ramificações do desenho antes de selecionar o bolsão.":
+  "Cebi seçmeden önce çizimdeki dallanmış yolları ayırın.",
+ "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":
+  "Bu profil başka profiller içeriyor. Seçmek için dış kenarına ya da bir cebin içine tıklayın.",
+ "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":
+  "Vektör profillerini seç ile kapalı profilin içine tıklayın. İç konturlar ada olarak korunur.",
+ "Use Limitar por faces e clique no fundo plano visível do bolsão.":
+  "Yüze Göre Seç ile cebin görünen düz tabanına tıklayın.",
+ "Use Limitar por cavidade e clique dentro da abertura na vista superior.":
+  "Ceple sınırla ile üst görünümde açıklığın içine tıklayın.",
+ "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":
+  "Kesişmeyen ve kenarları birbirine değmeyen kapalı bir profil seçin. Adalardan uzağa tıklayın.",
+ "Bolsões selecionados":
+  "Seçilen cepler",
+ "Z do fundo":
+  "Taban Z",
+ "Simplifique o desenho para identificar as ilhas com segurança.":
+  "Adaları güvenle belirlemek için çizimi sadeleştirin.",
  "Não foi possível importar o STL:":
   "STL dosyası içe aktarılamadı:",
  "Não foi possível atualizar o STL:":

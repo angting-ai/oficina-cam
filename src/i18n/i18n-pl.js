@@ -1,5 +1,25 @@
 // Polish interface phrases. Preserve user input and NC words verbatim.
 export const I18N_PL = {
+ "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
+  "Przed wybraniem kieszeni zamknij wewnętrzne ścieżki jako oddzielne profile.",
+ "Separe as ramificações do desenho antes de selecionar o bolsão.":
+  "Przed wybraniem kieszeni rozdziel rozgałęzione ścieżki na rysunku.",
+ "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":
+  "Ten profil zawiera inne profile. Kliknij zewnętrzną krawędź, aby go wybrać, lub kliknij wewnątrz kieszeni.",
+ "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":
+  "Użyj opcji Wybierz profile wektorowe i kliknij wewnątrz zamkniętego profilu. Wewnętrzne kontury pozostaną wyspami.",
+ "Use Limitar por faces e clique no fundo plano visível do bolsão.":
+  "Użyj opcji Ogranicz według ścian i kliknij widoczne płaskie dno kieszeni.",
+ "Use Limitar por cavidade e clique dentro da abertura na vista superior.":
+  "Użyj opcji Ogranicz według kieszeni i kliknij wewnątrz otworu w widoku z góry.",
+ "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":
+  "Wybierz zamknięty profil bez przecięć ani styków. Kliknij z dala od wysp.",
+ "Bolsões selecionados":
+  "Wybrane kieszenie",
+ "Z do fundo":
+  "Z dna",
+ "Simplifique o desenho para identificar as ilhas com segurança.":
+  "Uprość rysunek, aby bezpiecznie rozpoznać wyspy.",
  "Não foi possível importar o STL:":
   "Nie udało się zaimportować pliku STL:",
  "Não foi possível atualizar o STL:":

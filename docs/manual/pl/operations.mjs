@@ -213,6 +213,18 @@ export const operationChapters = [
   id:'adaptativo-2d', title:`Adaptacyjna 2D (eksperymentalna)`,
   summary:`Celem jest kontrola szerokości skrawania na otwartym obszarze i w ciasnych narożach. Wartość docelowa nie jest pomiarem fizycznej siły skrawania.`,
   html:`
+<p><strong>Wybór jednej kieszeni w zakładce Geometria.</strong> Dla STEP lub powiązanej bryły z danymi STEP użyj
+opcji <strong>Ogranicz według ścian</strong> i kliknij widoczne płaskie dno. Dla siatki użyj opcji <strong>Ogranicz
+według kieszeni</strong> i kliknij wewnątrz otworu w widoku z góry. Dla DXF lub SVG użyj opcji <strong>Wybierz
+profile wektorowe</strong> i kliknij wewnątrz zamkniętego profilu. Nowy wybór adaptacyjny zachowuje bezpośrednio
+zawarte kontury jako wyspy. Starsze projekty zachowują pierwotny wybór.</p>
+<p>Niebieski oznacza dostępne kontury, żółty kieszeń pod kursorem, różowy zaznaczony obszar, a zielona linia
+przerywana wyspy. Sprawdź liczbę kieszeni i Z dna, jeśli jest znane. Na siatce i rysunku kliknij kolejną kieszeń,
+aby ją dodać, lub kliknij ponownie, aby ją usunąć. W razie wątpliwości powiększ widok i kliknij z dala od ścian i
+wysp. Przed obliczeniem popraw przecinające się lub stykające się kontury.</p>
+<p>Na siatce niebieski kolor wskazuje zamknięte otwory na wysokości wyboru. Kliknięcie może też wykryć kieszeń na
+innym poziomie lub z otwartym bokiem. Aby wybrać obrys zawierający inne profile na rysunku, kliknij jego
+krawędź.</p>
 <h2 id="adaptativo-2d-programar">Programowanie</h2>
 <p>W operacji Obróbka zgrubna 2D wybierz strategię adaptacyjną i frez walcowo-czołowy. Użyj dna STEP, kieszeni STL lub profilu DXF. Obciążenie promieniowe ustaw w zakresie 1,1–50% średnicy. Pierwsza propozycja to 25%. Na przykład dla frezu Ø4 mm wartość 1,2 mm to 30%. Krok pionowy, naddatek i granice sprawdź osobno. W modelach CAD i siatkach naddatek chroni dno kieszeni, a narzędzie nie schodzi poniżej dolnej granicy Z. W przypadku profilu DXF o stałej głębokości naddatek osiowy nie zmienia zaprogramowanej głębokości.</p>
 <p>Limit siatki obliczeniowej zależy od geometrii i tolerancji. Nie ma stałego wymiaru, przy którym trzeba zmienić strategię. Po przekroczeniu limitu zmniejsz zaznaczony obszar lub zwiększ tolerancję, jeśli pozwala na to wymagana dokładność. Program odrzuca ścieżki, które nie pokrywają całego dostępnego obszaru.</p>

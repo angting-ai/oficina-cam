@@ -1,3 +1,4 @@
+import {validatePocketGroups} from '../../geometry/vector-pockets.js';
 import {contourOpenEnds} from './open-ends.js';
 import {cutterProfile,planarCutRadius} from '../../tools/cutter.js';
 import {squaredBoundaryDistance} from '../boundary-distance.js';
@@ -365,12 +366,19 @@ export function generateContours2D(model,p,{area,grid,origin,limits,selection,st
 }
 // Reuse the same clearance solver for vector pockets and mesh cavities.
 export function dxfPocketParameters(model,p){
- const {loops}=resolveProfileGeometry(model,{...p,profileOffsetEnabled:false});
- const areaCavities=loops.map(source=>{
-  const loop=source.map(point=>point.map((value,i)=>Math.max(0,Math.min(model.size[i],value))));
+ const groups=p.dxfPocketIslands===undefined?[]:validatePocketGroups(p,model);
+ const ids=groups.length?[...p.dxfProfileIds,...groups.flatMap(group=>group.islands)]:p.dxfProfileIds;
+ const {loops}=resolveProfileGeometry(model,{...p,dxfProfileIds:ids,profileOffsetEnabled:false});
+ const byId=new Map(ids.map((id,i)=>[id,loops[i]]));
+ const holes=new Map(groups.map(group=>[group.id,group.islands]));
+ const clamp=source=>source.map(point=>point.map((value,i)=>Math.max(0,Math.min(model.size[i],value))));
+ const areaCavities=p.dxfProfileIds.map(id=>{
+  const loop=clamp(byId.get(id));
+  const islands=(holes.get(id)??[]).map(child=>clamp(byId.get(child)));
   const min=[Infinity,Infinity],max=[-Infinity,-Infinity];
   for(const point of loop)for(let i=0;i<2;i++){min[i]=Math.min(min[i],point[i]);max[i]=Math.max(max[i],point[i]);}
-  return {loops:[loop.slice(0,-1)],bounds:{min,max},seed:closedProfileSeed(loop),planeZ:0};
+  const seed=closedProfileSeed(loop,islands);
+  return {loops:[loop,...islands].map(wire=>wire.slice(0,-1)),bounds:{min,max},seed,planeZ:0};
  });
  return {...p,areaMode:'cavity',areaCavities};
 }

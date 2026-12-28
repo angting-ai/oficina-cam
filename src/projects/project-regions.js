@@ -238,6 +238,7 @@ function remapRegionSelections(previousModel,nextModel,parameters){
   markLeadReview();
   lostCount=ids.length+tabs.length;
   copy.dxfProfileIds=[];
+  delete copy.dxfPocketIslands;
   delete copy.chamferSides;
   if(copy.profileTabPoints)copy.profileTabPoints=[];
   return {parameters:copy,needsAreaReview:lostCount>0,keptCount,lostCount};

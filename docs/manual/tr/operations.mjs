@@ -219,6 +219,18 @@ export const operationChapters = [
   id:'adaptativo-2d', title:`2B Adaptif Kaba İşleme (deneysel)`,
   summary:`Amaç, açık alanda ve dar köşelerde talaş genişliğini denetlemektir. Hedef, fiziksel kesme kuvvetinin ölçümü değildir.`,
   html:`
+<p><strong>Geometri sekmesinde tek cep seçme.</strong> STEP veya STEP verisi olan bağlı katılarda <strong>Yüze Göre
+Seç</strong> ile görünen düz tabana tıklayın. Ağda <strong>Ceple sınırla</strong> ile üst görünümde açıklığın içine
+tıklayın. DXF veya SVG için <strong>Vektör profillerini seç</strong> ile kapalı profilin içine tıklayın. Yeni bir
+adaptif seçim doğrudan içteki konturları ada olarak korur. Eski projelerde ilk seçim
+korunur.</p>
+<p>Mavi kullanılabilir konturları, sarı işaretçinin altındaki cebi, pembe seçili alanı, kesikli yeşil çizgiler
+adaları gösterir. Seçim sayısını ve biliniyorsa taban Z değerini kontrol edin. Ağda ve çizimde başka bir cebe
+tıklayarak ekleyin veya yeniden tıklayarak kaldırın. Seçim belirsizse yakınlaştırıp duvarlardan ve adalardan uzağa
+tıklayın. Hesaplamadan önce kesişen veya birbirine değen konturları düzeltin.</p>
+<p>Ağda mavi çizgiler seçim yüksekliğindeki kapalı açıklıkları gösterir. Bir tıklama başka bir seviyedeki veya yanı
+açık bir cebi de bulabilir. Çizimde başka profilleri içeren dış profili seçmek için kenarına
+tıklayın.</p>
 <h2 id="adaptativo-2d-programar">Programlama</h2>
 <p>2B Kaba İşleme içinde adaptif stratejiyi ve düz parmak frezeyi seçin. STEP tabanı, STL cebi veya DXF profili kullanın. Radyal kavramayı çapın %1,1–50 aralığında ayarlayın. İlk öneri %25'tir. Örneğin Ø4 mm frezede 1,2 mm %30'dur. Düşey adım, işleme payı ve sınırları ayrı kontrol edin. CAD ve ağ modellerinde işleme payı cep tabanını korur ve kesim alt Z sınırını aşmaz. Sabit derinlikli DXF profillerinde eksenel pay programlanan derinliği değiştirmez.</p>
 <p>Izgara sınırı geometriye ve toleransa bağlıdır. Strateji değişikliği gerektiren sabit bir ölçü yoktur. Sınır aşılırsa seçimi daraltın veya parça izin veriyorsa toleransı artırın. Erişilebilir alanın tamamını kapsamayan takım yolları reddedilir.</p>
