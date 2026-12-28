@@ -212,7 +212,7 @@ fn final_read_refuses_edits_and_late_creation() {
                 fs::write(&path, "{}").unwrap();
             }
             let before = snapshot(&path).unwrap();
-            let result = replace(&path, &before, b"{ }", || {
+            let result = replace(&path, before, b"{ }", || {
                 fs::write(&path, "private").unwrap();
                 true
             });

@@ -228,20 +228,23 @@ fn contents(snapshot: &Option<Snapshot>) -> Option<&[u8]> {
     snapshot.as_ref().map(|file| file.bytes.as_slice())
 }
 
-fn replace(path: &Path, before: &Option<Snapshot>, bytes: &[u8], check: impl FnOnce() -> bool) -> Checked<()> {
+fn replace(path: &Path, before: Option<Snapshot>, bytes: &[u8], check: impl FnOnce() -> bool) -> Checked<()> {
     if bytes.len() as u64 > MAX_CONFIG {
         return Err("tooLarge");
     }
-    if let Some(file) = before {
+    if let Some(file) = &before {
         backup(path, &file.source, &file.bytes)?;
     }
     let temp = stage_config(path, before.as_ref().map(|file| &file.source), bytes)?;
-    if !check() || contents(&snapshot(path)?) != contents(before) {
+    if !check() || contents(&snapshot(path)?) != contents(&before) {
         return Err("changed");
     }
+    // Windows cannot rename over a file that is still open here.
+    let existed = before.is_some();
+    drop(before);
     // The mutex covers Oficina CAM only. Another writer can still win between this read and
     // the rename of an existing file. Never retry blindly or restore over the writer's edits.
-    if before.is_some() {
+    if existed {
         temp.persist(path).map_err(|_| "commandFailed")?;
     } else {
         temp.persist_noclobber(path).map_err(|e| {
@@ -278,7 +281,7 @@ fn update(root: &Path, path: &Path, client: Client, action: Action, command: &st
         if verified.state != expected {
             return Err("verificationFailed");
         }
-        replace(path, &before, &plan.bytes, || action != Action::Repair || repairable())?;
+        replace(path, before, &plan.bytes, || action != Action::Repair || repairable())?;
     } else if !disconnect || old.is_none() {
         return Ok(expected);
     }
