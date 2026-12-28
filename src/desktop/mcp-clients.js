@@ -13,11 +13,13 @@ export const clientMessages={
   disconnected:'Não configurado',
   connected:'Configurado',
   outdated:'Configuração desatualizada',
-  notFound:'Não encontrado neste computador',
+  notFound:'Nenhum assistente encontrado.',
+  partial:'A ação vale apenas para as configurações disponíveis.',
   foreign:'Já existe uma conexão com esse nome criada fora do Oficina CAM. Ela não será alterada.',
   consent:
    'Ao ativar o servidor, o Oficina CAM se conecta aos assistentes encontrados. '+
-   'Eles poderão ler o projeto aberto enquanto o aplicativo estiver aberto.',
+   'Eles poderão ler o projeto aberto enquanto o aplicativo estiver aberto. '+
+   'Alguns assistentes precisam ser reiniciados.',
   conversation:'Abra uma nova conversa no assistente.',
   started:'O servidor MCP foi ativado.',
   startFailed:'Não foi possível iniciar o servidor MCP. Confira a porta na configuração manual.',
@@ -42,11 +44,13 @@ export const clientMessages={
   disconnected:'Not configured',
   connected:'Configured',
   outdated:'Configuration out of date',
-  notFound:'Not found on this computer',
+  notFound:'No assistants found.',
+  partial:'The action applies only to available configurations.',
   foreign:'A connection with this name was created outside Oficina CAM. It will be left unchanged.',
   consent:
    'Enabling the server connects Oficina CAM to the assistants it finds. '+
-   'They can read the open project while the app is open.',
+   'They can read the open project while the app is open. '+
+   'Some assistants need a restart.',
   conversation:'Start a new conversation in the assistant.',
   started:'The MCP server started.',
   startFailed:'Could not start the MCP server. Check the port under Manual configuration.',
@@ -71,11 +75,13 @@ export const clientMessages={
   disconnected:'Sin configurar',
   connected:'Configurado',
   outdated:'Configuración desactualizada',
-  notFound:'No se encontró en este equipo',
+  notFound:'No se encontraron asistentes.',
+  partial:'La acción solo se aplica a las configuraciones disponibles.',
   foreign:'Ya existe una conexión con este nombre creada fuera de Oficina CAM. No se modificará.',
   consent:
    'Al activar el servidor, Oficina CAM se conecta a los asistentes encontrados. '+
-   'Podrán leer el proyecto abierto mientras la aplicación esté abierta.',
+   'Podrán leer el proyecto abierto mientras la aplicación esté abierta. '+
+   'Algunos asistentes requieren reinicio.',
   conversation:'Abra una nueva conversación en el asistente.',
   started:'Se ha activado el servidor MCP.',
   startFailed:'No se pudo iniciar el servidor MCP. Revise el puerto en Configuración manual.',
@@ -102,11 +108,13 @@ export const clientMessages={
   disconnected:'Nicht eingerichtet',
   connected:'Eingerichtet',
   outdated:'Konfiguration veraltet',
-  notFound:'Auf diesem Computer nicht gefunden',
+  notFound:'Keine Assistenten gefunden.',
+  partial:'Die Aktion gilt nur für verfügbare Konfigurationen.',
   foreign:'Eine Verbindung mit diesem Namen wurde außerhalb von Oficina CAM erstellt. Sie bleibt unverändert.',
   consent:
    'Beim Aktivieren des Servers verbindet sich Oficina CAM mit den gefundenen Assistenten. '+
-   'Solange die App geöffnet ist, können sie das offene Projekt lesen.',
+   'Solange die App geöffnet ist, können sie das offene Projekt lesen. '+
+   'Einige Assistenten benötigen einen Neustart.',
   conversation:'Starten Sie eine neue Unterhaltung mit dem Assistenten.',
   started:'Der MCP-Server wurde gestartet.',
   startFailed:'Der MCP-Server konnte nicht starten. Prüfen Sie den Port unter „Manuelle Konfiguration“.',
@@ -131,11 +139,13 @@ export const clientMessages={
   disconnected:'Non configuré',
   connected:'Configuré',
   outdated:'Configuration obsolète',
-  notFound:'Introuvable sur cet ordinateur',
+  notFound:'Aucun assistant trouvé.',
+  partial:'L’action concerne uniquement les configurations disponibles.',
   foreign:'Une connexion de ce nom a été créée en dehors d’Oficina CAM. Elle restera inchangée.',
   consent:
    'Lorsque vous activez le serveur, Oficina CAM se connecte aux assistants trouvés. '+
-   'Ils pourront lire le projet ouvert tant que l’application restera ouverte.',
+   'Ils pourront lire le projet ouvert tant que l’application restera ouverte. '+
+   'Certains assistants doivent être redémarrés.',
   conversation:'Démarrez une nouvelle conversation avec l’assistant.',
   started:'Le serveur MCP a démarré.',
   startFailed:'Impossible de démarrer le serveur MCP. Vérifiez le port dans « Configuration manuelle ».',
@@ -160,11 +170,13 @@ export const clientMessages={
   disconnected:'Non configurato',
   connected:'Configurato',
   outdated:'Configurazione obsoleta',
-  notFound:'Non trovato su questo computer',
+  notFound:'Nessun assistente trovato.',
+  partial:'L’azione riguarda solo le configurazioni disponibili.',
   foreign:'Esiste già una connessione con questo nome creata al di fuori di Oficina CAM. Rimarrà invariata.',
   consent:
    'Quando attivi il server, Oficina CAM si connette agli assistenti trovati. '+
-   'Potranno leggere il progetto aperto finché l’app è aperta.',
+   'Potranno leggere il progetto aperto finché l’app è aperta. '+
+   'Alcuni assistenti richiedono un riavvio.',
   conversation:'Avvia una nuova conversazione con l’assistente.',
   started:'Il server MCP è stato avviato.',
   startFailed:'Impossibile avviare il server MCP. Controlla la porta in Configurazione manuale.',
@@ -189,11 +201,13 @@ export const clientMessages={
   disconnected:'Nieskonfigurowany',
   connected:'Skonfigurowany',
   outdated:'Nieaktualna konfiguracja',
-  notFound:'Nie znaleziono na tym komputerze',
+  notFound:'Nie znaleziono asystentów.',
+  partial:'Działanie dotyczy tylko dostępnych konfiguracji.',
   foreign:'Połączenie o tej nazwie utworzono poza programem Oficina CAM. Pozostanie bez zmian.',
   consent:
    'Po włączeniu serwera Oficina CAM łączy się ze znalezionymi asystentami. '+
-   'Mogą oni czytać otwarty projekt, gdy aplikacja jest otwarta.',
+   'Mogą oni czytać otwarty projekt, gdy aplikacja jest otwarta. '+
+   'Niektóre aplikacje wymagają ponownego uruchomienia.',
   conversation:'Rozpocznij nową rozmowę z asystentem.',
   started:'Uruchomiono serwer MCP.',
   startFailed:'Nie udało się uruchomić serwera MCP. Sprawdź port w sekcji „Konfiguracja ręczna”.',
@@ -218,11 +232,13 @@ export const clientMessages={
   disconnected:'Yapılandırılmadı',
   connected:'Yapılandırıldı',
   outdated:'Ayarlar güncel değil',
-  notFound:'Bu bilgisayarda bulunamadı',
+  notFound:'Asistan bulunamadı.',
+  partial:'İşlem yalnızca kullanılabilir yapılandırmalara uygulanır.',
   foreign:'Bu adla daha önce Oficina CAM dışında bir bağlantı oluşturulmuş. Bu bağlantı değiştirilmeyecek.',
   consent:
    'Sunucuyu etkinleştirdiğinizde Oficina CAM bulunan asistanlara bağlanır. '+
-   'Uygulama açıkken asistanlar açık projeyi okuyabilir.',
+   'Uygulama açıkken asistanlar açık projeyi okuyabilir. '+
+   'Bazı asistanları yeniden başlatmanız gerekir.',
   conversation:'Asistanla yeni bir sohbet başlatın.',
   started:'MCP sunucusu başlatıldı.',
   startFailed:'MCP sunucusu başlatılamadı. Elle yapılandırma bölümündeki bağlantı noktasını kontrol edin.',
@@ -247,11 +263,13 @@ export const clientMessages={
   disconnected:'Не настроен',
   connected:'Настроен',
   outdated:'Настройки устарели',
-  notFound:'Не найден на этом компьютере',
+  notFound:'Ассистенты не найдены.',
+  partial:'Действие относится только к доступным конфигурациям.',
   foreign:'Подключение с таким именем уже создано вне Oficina CAM. Оно останется без изменений.',
   consent:
    'При включении сервера Oficina CAM подключается к найденным ассистентам. '+
-   'Пока приложение открыто, они смогут читать открытый проект.',
+   'Пока приложение открыто, они смогут читать открытый проект. '+
+   'Некоторые приложения нужно перезапустить.',
   conversation:'Начните новый разговор с ассистентом.',
   started:'Сервер MCP запущен.',
   startFailed:'Не удалось запустить сервер MCP. Проверьте порт в разделе «Ручная настройка».',
@@ -265,6 +283,12 @@ export const clientMessages={
   error:'Не удалось проверить настройки ассистента. Обновите состояние.'
  },
 };
+
+const clientNames=new Map([
+ ['codex','Codex'],['claude','Claude Code'],['claudeDesktop','Claude Desktop'],['cursor','Cursor'],
+ ['vscode','VS Code'],['windsurf','Windsurf'],['zed','Zed'],['opencode','OpenCode'],['gemini','Gemini CLI'],
+ ['copilot','GitHub Copilot CLI'],['muse','Muse Code'],['atomcode','AtomCode']
+]);
 
 const actions=new Map([['disconnected','connect'],['connected','disconnect'],['outdated','update']]);
 const errors=new Set(['temporaryLocation','invalidPath','timeout','changed','verificationFailed','commandFailed','recordFailed']);
@@ -313,8 +337,13 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
  let scan=null;
  let ready=false;
  let labels=clientMessages.en;
- const rows=['codex','claude'].map(client=>{
-  const name=client==='codex'?'Codex':'Claude Code';
+ const rows=new Map();
+ const list=make('div');
+ hint.tabIndex=-1;
+ block.append(list,hint);
+ let empty='notFound';
+
+ function createRow(client,name){
   const line=make('div');
   line.className='mcp-client';
   const info=make('div');
@@ -330,28 +359,42 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
   button.hidden=true;
   info.append(title,status);
   line.append(info,button);
-  block.append(line);
-  const row={client,name,status,button,state:'',note:'',started:false};
+  list.append(line);
+  const row={client,name,line,status,button,state:'',blocked:'',note:'',started:false};
   // A fast first click can already have switched Connect to Disconnect.
   button.onclick=event=>{
    if(!event.isTrusted||event.detail>1)return;
    return act(row);
   };
   return row;
- });
- block.append(hint);
+ }
+
+ function reportRow(row,report){
+  const state=describe(report);
+  if(state==='notFound'){
+   rows.delete(row.client);
+   hint.textContent=rows.size?labels.consent:labels.notFound;
+   if(doc.activeElement===row.button||doc.activeElement===row.status)hint.focus();
+   row.state='';
+   row.line.remove();
+   return;
+  }
+  const partial=row.client==='claudeDesktop'&&!actions.has(state)&&actions.has(report?.available);
+  row.state=partial?report.available:state;
+  row.blocked=partial?state:'';
+ }
 
  function render(){
   if(destroyed)return;
   progress.hidden=!scanning;
   progress.textContent=scanning?labels.checking:'';
   if(unsupported)return;
-  hint.textContent=labels.consent;
-  for(const row of rows){
+  hint.textContent=rows.size?labels.consent:labels[empty];
+  for(const row of rows.values()){
    const {client,name,status,button,state}=row;
    const action=actions.get(state);
-   const message=pending===client?labels.working:
-    [row.started&&labels.started,labels[state],labels[row.note]].filter(Boolean).join('\n');
+   const details=[row.started&&labels.started,labels[row.blocked],row.blocked&&labels.partial,labels[state],labels[row.note]];
+   const message=pending===client?labels.working:details.filter(Boolean).join('\n');
    if(status.textContent!==message)status.textContent=message;
    if(!action&&doc.activeElement===button)status.focus();
    button.hidden=!action;
@@ -364,9 +407,9 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
   }
  }
 
- function failure(error){
+ function failure(error,searching=false){
   const message=error instanceof Error?error.message:error;
-  if(missingCommand(message)){
+  if(searching&&missingCommand(message)){
    unsupported=true;
    block.hidden=true;
   }
@@ -391,15 +434,27 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
     block.hidden=true;
     return;
    }
-   for(const row of rows)row.state=describe(reports[row.client]);
+   empty='notFound';
+   for(const row of rows.values()){
+    if(!Object.hasOwn(reports,row.client))reportRow(row,{state:'notFound'});
+   }
+   for(const [client,report] of Object.entries(reports)){
+    const name=clientNames.get(client);
+    if(!name)continue;
+    if(!rows.has(client)){
+     if(report?.state==='notFound')continue;
+     rows.set(client,createRow(client,name));
+    }
+    reportRow(rows.get(client),report);
+   }
   }catch(error){
    if(destroyed)return;
-   const state=failure(error);
-   for(const row of rows)row.state=state;
+   empty=failure(error,true);
+   for(const row of rows.values())reportRow(row,{state:'error',error:empty});
   }finally{
    scanning=false;
    if(!destroyed)block.hidden=unsupported;
-   for(const row of rows){
+   for(const row of rows.values()){
     row.note='';
     row.started=false;
    }
@@ -426,13 +481,13 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
    }
    const result=disconnect?await desktop.mcpClientDisconnect(row.client):await desktop.mcpClientConnect(row.client);
    if(destroyed)return;
-   row.state=describe(result);
+   reportRow(row,result);
    if(!disconnect&&row.state==='connected'){
     row.note='conversation';
     row.started=false;
    }
   }catch(error){
-   if(!destroyed)row.state=failure(error);
+   if(!destroyed)reportRow(row,{state:'error',error:failure(error)});
   }finally{
    pending='';
    render();
@@ -442,7 +497,7 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
  // Enabling the server is the operator's request to connect. Foreign entries stay untouched.
  async function connectFound(){
   await scan;
-  for(const row of rows){
+  for(const row of rows.values()){
    if(!serverRunning)return;
    if(row.state==='disconnected'||row.state==='outdated')await act(row);
   }
@@ -466,7 +521,7 @@ export function createMCPClients({doc,make,desktop,ensureServer}){
    labels=messages;
    ready=available;
    serverRunning=!!running;
-   for(const row of rows){
+   for(const row of rows.values()){
     if(!running)row.started=false;
     if(running&&row.note==='startFailed')row.note='';
    }

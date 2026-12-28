@@ -412,11 +412,15 @@ html:`
 <h2 id="mcp-desktop-ativar">Activar y conectar</h2>
 <ol>
 <li>En la aplicación de escritorio, pulse el engranaje y abra <strong>MCP · Asistentes de IA</strong>.</li>
-<li>Marque <strong>Activar servidor MCP</strong> y pulse <strong>Aplicar</strong>. Oficina CAM se conecta a Codex y Claude Code si los encuentra. No configura Claude Desktop.</li>
+<li>Marque <strong>Activar servidor MCP</strong> y pulse <strong>Aplicar</strong>.
+Oficina CAM se conecta a los asistentes compatibles que encuentre.</li>
 <li>Si instala un asistente más tarde, pulse <strong>Conectar</strong> junto a él.</li>
 <li><strong>Configurado</strong> indica que el asistente ha guardado los ajustes. No confirma que haya una conversación activa.</li>
 <li>Mantenga Oficina CAM abierto. Inicie una conversación nueva en el asistente y pídale la lista de proyectos.</li>
 </ol>
+<p>Entre las aplicaciones compatibles están Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,
+Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code y AtomCode.
+Algunos asistentes requieren reinicio.</p>
 <p><strong>Última llamada</strong> muestra el último comando que recibió el servidor.</p>
 <p>Pulse <strong>Desconectar</strong> para quitar la configuración del asistente. El servidor conserva su estado.</p>
 <p>Para usar otro cliente local, marque <strong>Activar servidor MCP</strong> y pulse <strong>Aplicar</strong>.

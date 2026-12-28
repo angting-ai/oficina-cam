@@ -378,7 +378,9 @@ Open **Settings → Plugins** on desktop or web. Choose the signed `.ofplugin` f
 ### MCP server for AI assistants (desktop only)
 
 Open **Settings (gear) → MCP · AI assistants**. Select **Enable MCP server** and click **Apply**.
-Oficina CAM adds itself to the settings of **Codex** and **Claude Code** if it finds them. It does not configure Claude Desktop.
+Oficina CAM connects to the supported assistants it finds. It looks for the Codex and Claude Code commands
+and for existing configuration folders for Claude Desktop, Cursor, VS Code, Windsurf, Zed, OpenCode,
+Gemini CLI, GitHub Copilot CLI, Muse Code and AtomCode. Some assistants need a restart.
 If you install an assistant later, click **Connect** next to it. **Connect** also starts the server if needed.
 The server and project changes are both off by default.
 
@@ -386,6 +388,11 @@ The server and project changes are both off by default.
 Keep Oficina CAM open. Start a new conversation in the assistant and ask it to list your projects.
 **Last call** shows the latest command the server received. Use **Refresh status** to check the server and find assistants again.
 Click **Disconnect** to remove that assistant’s configuration. This leaves the server running if it was on.
+Claude Desktop may have several configurations. If one is blocked, the action applies only to the others.
+Resolve the problem, then click **Refresh status** and use **Connect** or **Update** if offered.
+Oficina CAM leaves conflicting entries named `oficina-cam` alone. Before editing an existing configuration file
+directly, it saves the original beside it with the suffix `.oficina-cam.bak`. Keep this backup private.
+Avoid editing the file during setup. A change between the final check and replacement can still be overwritten.
 To stop all requests, clear **Enable MCP server** and click **Apply**.
 
 For another local client, select **Enable MCP server** and click **Apply**.

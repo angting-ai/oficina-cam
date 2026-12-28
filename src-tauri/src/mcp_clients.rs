@@ -1,5 +1,8 @@
 //! User-scoped registration for the desktop stdio bridge.
-use crate::storage::atomic_write;
+mod files;
+mod jsonc;
+
+use crate::storage::{atomic_write, stage_write};
 use serde::{de::{DeserializeSeed, IgnoredAny, MapAccess, Visitor}, Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -17,6 +20,7 @@ use tauri::Manager;
 const NAME: &str = "oficina-cam";
 const BRIDGE: &str = "--mcp-bridge";
 const RECORD: &str = "mcp-clients.json";
+#[cfg(test)]
 const BACKUP: &str = "config.toml.oficina-cam.bak";
 const MAX_OUTPUT: u64 = 256 * 1024;
 const MAX_CONFIG: u64 = 8 * 1024 * 1024;
@@ -26,10 +30,29 @@ pub(crate) type Checked<T> = Result<T, &'static str>;
 type Record = BTreeMap<Client, String>;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, PartialEq, Ord, PartialOrd)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum Client {
     Codex,
     Claude,
+    ClaudeDesktop,
+    Cursor,
+    Vscode,
+    Windsurf,
+    Zed,
+    Opencode,
+    Gemini,
+    Copilot,
+    Muse,
+    Atomcode,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+struct Registrations {
+    // Keep the step 2 keys at the top level. File clients may have several independent installations.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    files: BTreeMap<Client, BTreeMap<String, String>>,
+    #[serde(flatten)]
+    cli: Record,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -48,13 +71,16 @@ pub struct Report {
     state: State,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<&'static str>,
+    // With a blocked profile, expose the remaining profiles' collective action separately.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    available: Option<State>,
 }
 
 impl From<Checked<State>> for Report {
     fn from(result: Checked<State>) -> Self {
         match result {
-            Ok(state) => Self { state, error: None },
-            Err(code) => Self { state: State::Error, error: Some(code) },
+            Ok(state) => Self { state, error: None, available: None },
+            Err(code) => Self { state: State::Error, error: Some(code), available: None },
         }
     }
 }
@@ -103,6 +129,7 @@ fn config_file(client: Client) -> Checked<PathBuf> {
     let (variable, fallback, file) = match client {
         Client::Codex => ("CODEX_HOME", ".codex", "config.toml"),
         Client::Claude => ("CLAUDE_CONFIG_DIR", "", ".claude.json"),
+        _ => return Err("invalidPath"),
     };
     let dir = match env::var_os(variable) {
         Some(value) => PathBuf::from(value),
@@ -162,6 +189,7 @@ fn find_program(client: Client, dirs: &[PathBuf]) -> Option<PathBuf> {
     let base = match client {
         Client::Codex => "codex",
         Client::Claude => "claude",
+        _ => return None,
     };
     locate(base, dirs)
 }
@@ -376,20 +404,24 @@ fn open_optional(path: &Path) -> Checked<Option<fs::File>> {
     }
 }
 
-fn read_record(root: &Path) -> Checked<Record> {
+fn read_record(root: &Path) -> Checked<Registrations> {
     let Some(file) = open_optional(&root.join(RECORD))? else {
-        return Ok(Record::new());
+        return Ok(Registrations::default());
     };
     let bytes = bounded(file, MAX_OUTPUT)?;
-    let record: Record = serde_json::from_slice(&bytes).map_err(|_| "invalidRecord")?;
-    if record.values().any(|value| !Path::new(value).is_absolute() || value.chars().any(char::is_control)) {
+    let record: Registrations = serde_json::from_slice(&bytes).map_err(|_| "invalidRecord")?;
+    let mut commands = record.cli.values().chain(record.files.values().flat_map(|paths| paths.values()));
+    if commands.any(|value| !Path::new(value).is_absolute() || value.chars().any(char::is_control)) {
         return Err("invalidRecord");
     }
     Ok(record)
 }
 
-fn save_record(root: &Path, record: &Record) -> Checked<()> {
+fn save_record(root: &Path, record: &Registrations) -> Checked<()> {
     let bytes = serde_json::to_vec(record).map_err(|_| "invalidRecord")?;
+    if bytes.len() as u64 > MAX_OUTPUT {
+        return Err("recordFailed");
+    }
     atomic_write(&root.join(RECORD), &bytes).map_err(|_| "recordFailed")
 }
 
@@ -424,27 +456,28 @@ fn copy_dacl(source: &fs::File, target: &Path) -> Checked<()> {
     Ok(())
 }
 
-fn backup_codex(path: &Path) -> Checked<()> {
-    let target = path.with_file_name(BACKUP);
+fn stage_config(path: &Path, source: Option<&fs::File>, bytes: &[u8]) -> Checked<tempfile::NamedTempFile> {
+    stage_write(path, bytes, |temp| {
+        if let Some(file) = source {
+            #[cfg(windows)]
+            copy_dacl(file, temp.path()).map_err(String::from)?;
+            let permissions = file.metadata().map_err(|_| "backupFailed")?.permissions();
+            temp.as_file().set_permissions(permissions).map_err(|_| "backupFailed")?;
+        }
+        Ok(())
+    }).map_err(|_| "backupFailed")
+}
+
+fn backup(path: &Path, source: &fs::File, original: &[u8]) -> Checked<()> {
+    let mut name = path.file_name().ok_or("invalidPath")?.to_owned();
+    name.push(".oficina-cam.bak");
+    let target = path.with_file_name(name);
     match fs::symlink_metadata(&target) {
         Ok(meta) if meta.is_file() => return Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         _ => return Err("backupFailed"),
     }
-    let Some(file) = open_optional(path)? else {
-        return Ok(());
-    };
-    let parent = path.parent().ok_or("invalidPath")?;
-    let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(|_| "backupFailed")?;
-    let permissions = file.metadata().map_err(|_| "backupFailed")?.permissions();
-    #[cfg(windows)]
-    copy_dacl(&file, temp.path())?;
-    let count = io::copy(&mut file.take(MAX_CONFIG + 1), &mut temp).map_err(|_| "backupFailed")?;
-    if count > MAX_CONFIG {
-        return Err("tooLarge");
-    }
-    temp.as_file().set_permissions(permissions).map_err(|_| "backupFailed")?;
-    temp.as_file().sync_all().map_err(|_| "backupFailed")?;
+    let temp = stage_config(path, Some(source), original)?;
     temp.persist_noclobber(target).map_err(|_| "backupFailed")?;
     Ok(())
 }
@@ -561,6 +594,7 @@ impl Installation<'_> {
         let entry = match self.client {
             Client::Codex => codex_entry((self.invoke)(&["mcp", "get", NAME, "--json"])?)?,
             Client::Claude => claude_entry(self.config)?,
+            _ => return Err("invalidPath"),
         };
         let Some(entry) = entry else {
             return Ok(State::Disconnected);
@@ -597,19 +631,20 @@ impl Installation<'_> {
     }
 
     fn apply(&self, action: Action) -> Checked<State> {
-        let mut record = read_record(self.root)?;
-        let state = self.inspect(&record)?;
+        let mut registrations = read_record(self.root)?;
+        let record = &mut registrations.cli;
+        let state = self.inspect(record)?;
         if action == Action::Status || state == State::Foreign {
             return Ok(state);
         }
-        if action == Action::Repair && (state != State::Outdated || !missing(&record, self.client)) {
+        if action == Action::Repair && (state != State::Outdated || !missing(record, self.client)) {
             return Ok(state);
         }
         let add = action != Action::Disconnect;
         let expected = if add { State::Connected } else { State::Disconnected };
         if state == expected {
             if !add && record.remove(&self.client).is_some() {
-                save_record(self.root, &record)?;
+                save_record(self.root, &registrations)?;
             }
             return Ok(state);
         }
@@ -617,24 +652,26 @@ impl Installation<'_> {
         // Codex add silently replaces an existing name. Detect edits during get and backup.
         let before = self.snapshot()?;
         if self.client == Client::Codex {
-            backup_codex(self.config)?;
+            if let Some(file) = open_optional(self.config)? {
+                backup(self.config, &file, before.as_deref().ok_or("changed")?)?;
+            }
         }
-        if self.inspect(&record)? != state || self.snapshot()? != before {
+        if self.inspect(record)? != state || self.snapshot()? != before {
             return Err("changed");
         }
         drop(before);
-        if action == Action::Repair && !missing(&record, self.client) {
+        if action == Action::Repair && !missing(record, self.client) {
             return Err("changed");
         }
         if add && self.client == Client::Claude && state == State::Outdated {
             self.write(false)?;
-            if self.inspect(&record)? != State::Disconnected {
+            if self.inspect(record)? != State::Disconnected {
                 return Err("changed");
             }
         }
         self.write(add)?;
         let after = self.snapshot()?;
-        if self.inspect(&record)? != expected || self.snapshot()? != after {
+        if self.inspect(record)? != expected || self.snapshot()? != after {
             return Err("verificationFailed");
         }
         // Only record the requested command, never a path read from the CLI.
@@ -643,7 +680,7 @@ impl Installation<'_> {
         } else {
             record.remove(&self.client);
         }
-        save_record(self.root, &record)?;
+        save_record(self.root, &registrations)?;
         Ok(expected)
     }
 }
@@ -654,7 +691,11 @@ fn missing(record: &Record, client: Client) -> bool {
 
 fn repair_candidates(root: &Path) -> Vec<Client> {
     let record = read_record(root).unwrap_or_default();
-    record.keys().copied().filter(|&client| missing(&record, client)).collect()
+    let cli = record.cli.keys().copied().filter(|&client| missing(&record.cli, client));
+    let files = record.files.iter().filter_map(|(&client, paths)| {
+        paths.values().any(|old| matches!(Path::new(old).try_exists(), Ok(false))).then_some(client)
+    });
+    cli.chain(files).collect()
 }
 
 fn operate(root: &Path, client: Client, action: Action, program: Option<&Path>, command: Checked<String>) -> Checked<State> {
@@ -678,6 +719,9 @@ fn operate(root: &Path, client: Client, action: Action, program: Option<&Path>, 
 }
 
 fn attempt(root: &Path, client: Client, action: Action) -> Report {
+    if !matches!(client, Client::Codex | Client::Claude) {
+        return files::apply(root, client, action, &files::Roots::system(), current_command());
+    }
     let program = find_program(client, &search_dirs());
     operate(root, client, action, program.as_deref(), current_command()).into()
 }
@@ -707,7 +751,8 @@ async fn serialized<T: Send + 'static>(
 #[tauri::command]
 pub async fn mcp_clients_status(app: tauri::AppHandle) -> Checked<BTreeMap<Client, Report>> {
     serialized(app, |root| {
-        [Client::Codex, Client::Claude].into_iter().map(|client| (client, attempt(root, client, Action::Status))).collect()
+        [Client::Codex, Client::Claude].into_iter().chain(files::CLIENTS)
+            .map(|client| (client, attempt(root, client, Action::Status))).collect()
     }).await
 }
 
@@ -858,12 +903,12 @@ mod tests {
         fs::remove_file(&old).unwrap();
         assert_eq!(repair_candidates(root), vec![Codex]);
         assert_eq!(app.apply(Action::Repair), Ok(Connected));
-        assert_eq!(read_record(root).unwrap()[&Codex], app.command);
+        assert_eq!(read_record(root).unwrap().cli[&Codex], app.command);
         assert_eq!(writes.get(), 2);
         assert_eq!(app.apply(Action::Disconnect), Ok(Disconnected));
         assert_eq!(app.apply(Action::Disconnect), Ok(Disconnected));
         assert_eq!(writes.get(), 3);
-        assert!(read_record(root).unwrap().is_empty());
+        assert!(read_record(root).unwrap().cli.is_empty());
         assert_eq!(fs::read_to_string(root.join(BACKUP)).unwrap(), "# original");
     }
 
@@ -874,7 +919,8 @@ mod tests {
         let config = root.join(".claude.json");
         let command = root.join("Oficina.exe");
         let command = command.to_str().unwrap();
-        save_record(root, &Record::from([(Claude, command.to_owned())])).unwrap();
+        let cli = Record::from([(Claude, command.to_owned())]);
+        save_record(root, &Registrations { cli, ..Default::default() }).unwrap();
         let invoke = |_: &[&str]| -> Checked<Output> { panic!("foreign entry must not run a command") };
         let mut app = Installation { client: Claude, root, config: &config, command, invoke: &invoke };
         for (key, value) in [
@@ -933,14 +979,14 @@ mod tests {
         seed_claude(&config, entry(old.to_str().unwrap()));
         assert_eq!(app.apply(Action::Repair), Ok(Foreign));
         let record = Record::from([(Claude, old.to_str().unwrap().to_owned())]);
-        save_record(root, &record).unwrap();
+        save_record(root, &Registrations { cli: record.clone(), ..Default::default() }).unwrap();
         assert_eq!(app.apply(Action::Repair), Err("changed"));
         assert_eq!(app.apply(Action::Disconnect), Ok(Foreign));
-        assert_eq!(read_record(root).unwrap(), record);
+        assert_eq!(read_record(root).unwrap().cli, record);
         race.set(false);
         seed_claude(&config, entry(old.to_str().unwrap()));
         assert_eq!(app.apply(Action::Repair), Ok(Connected));
-        assert_eq!(read_record(root).unwrap()[&Claude], command);
+        assert_eq!(read_record(root).unwrap().cli[&Claude], command);
         assert_eq!(app.apply(Action::Disconnect), Ok(Disconnected));
         assert!(!root.join(BACKUP).exists());
     }
@@ -1079,6 +1125,9 @@ mod tests {
         let original = "# keep this comment\n[mcp_servers.other]\ncommand = 'other-command'\n";
         let file = root.join("Oficina peça 1.exe");
         let exe = bridge_command(&file, None, env::consts::OS).unwrap();
+        assert!(fs::symlink_metadata(&file).unwrap().is_file());
+        let profiles = tempfile::tempdir_in(&root).unwrap();
+        files::tests::round_trip(profiles.path(), &exe);
         let other = root.join("another app.exe");
         let foreign = bridge_command(&other, None, env::consts::OS).unwrap();
         for client in [Codex, Claude] {
@@ -1087,6 +1136,7 @@ mod tests {
             let seed = match client {
                 Codex => original,
                 Claude => r#"{"mcpServers":{"other":{"type":"stdio","command":"other-command","args":[],"env":{}}}}"#,
+                _ => unreachable!(),
             };
             fs::write(&config, seed).unwrap();
             let program = find_program(client, std::slice::from_ref(&bin)).expect("missing CI program");
@@ -1095,7 +1145,7 @@ mod tests {
             assert_eq!(apply(Action::Connect), Ok(Connected));
             assert_eq!(apply(Action::Status), Ok(Connected));
             assert_eq!(apply(Action::Connect), Ok(Connected));
-            assert!(read_record(&root).unwrap()[&client] == exe);
+            assert!(read_record(&root).unwrap().cli[&client] == exe);
             assert_eq!(apply(Action::Disconnect), Ok(Disconnected));
             assert_eq!(apply(Action::Status), Ok(Disconnected));
             let contents = fs::read_to_string(&config).unwrap();
@@ -1115,7 +1165,7 @@ mod tests {
             assert_eq!(apply(Action::Connect), Ok(Foreign));
             assert_eq!(apply(Action::Disconnect), Ok(Foreign));
             assert!(fs::read(&config).unwrap() == before);
-            assert!(read_record(&root).unwrap().is_empty());
+            assert!(read_record(&root).unwrap().cli.is_empty());
         }
     }
 }

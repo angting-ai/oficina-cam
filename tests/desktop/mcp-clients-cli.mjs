@@ -1,7 +1,7 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {copyFileSync, mkdtempSync, rmSync} from 'node:fs';
 import {isAbsolute, join} from 'node:path';
 
 if (process.env.CI !== 'true') {
@@ -15,6 +15,8 @@ assert.ok(temp && isAbsolute(temp));
 assert.ok(target && /^[a-z0-9_]+-(apple-darwin|unknown-linux-gnu|pc-windows-msvc)$/.test(target));
 const root = mkdtempSync(join(temp, 'oficina-mcp-'));
 try {
+  const binary = target.endsWith('-windows-msvc') ? 'oficina-cam.exe' : 'oficina-cam';
+  copyFileSync(join('src-tauri', 'target', target, 'release', binary), join(root, 'Oficina peça 1.exe'));
   const env = {
     ...process.env,
     OFICINA_MCP_TEST: root,

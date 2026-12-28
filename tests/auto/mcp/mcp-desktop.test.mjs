@@ -235,7 +235,9 @@ function clientHarness(initial){
  }
  return Object.assign(h,{node,open,reports});
 }
-const contents=node=>[node.textContent,...Object.values(node.attributes),...node.children.map(contents)].join(' ');
+const contents=node=>[
+ node.textContent,...Object.values(node.attributes),...node.children.filter(child=>!child.removed).map(contents)
+].join(' ');
 
 {
  const h=clientHarness();
@@ -270,7 +272,6 @@ const contents=node=>[node.textContent,...Object.values(node.attributes),...node
   ['outdated','Configuration out of date','Update'],
   ['disconnected','Not configured','Connect'],
   ['foreign','created outside Oficina CAM',null],
-  ['notFound','Not found on this computer',null],
   ['error','Could not check',null]
  ]){
   h.reports.codex={state};
@@ -401,6 +402,79 @@ for(const allowChanges of [false,true]){
  ui.destroy();
 }
 
+{
+ const h=clientHarness();
+ const clients={
+  codex:'Codex',claude:'Claude Code',claudeDesktop:'Claude Desktop',cursor:'Cursor',vscode:'VS Code',windsurf:'Windsurf',
+  zed:'Zed',opencode:'OpenCode',gemini:'Gemini CLI',copilot:'GitHub Copilot CLI',muse:'Muse Code',atomcode:'AtomCode'
+ };
+ for(const id of Object.keys(clients))h.reports[id]={state:'disconnected'};
+ h.reports.claudeDesktop={state:'foreign',available:'outdated'};
+ h.reports.zed={state:'outdated'};
+ h.reports.private={state:'disconnected'};
+ h.desktop.mcpClientConnect=async id=>{
+  h.calls.push(['connect',id]);
+  if(id==='windsurf')throw Error('command not found '+h.native.token);
+  if(id==='claudeDesktop')return {state:'error',error:'invalidConfig',available:'connected'};
+  return {state:'connected'};
+ };
+ const ui=await h.install();
+ await h.open();
+ for(const [id,name] of Object.entries(clients)){
+  assert.equal(h.node(id+'-status').attributes['aria-label'],name);
+ }
+ assert.equal(h.node('private-action'),undefined);
+ assert.equal(h.node('claudeDesktop-action').textContent,'Update');
+ assert.match(h.node('claudeDesktop-status').textContent,/outside Oficina CAM/);
+ h.node('enabled').checked=true;
+ await h.node('apply').onclick();
+ assert.deepEqual(h.calls.filter(([op])=>op==='connect').map(([,id])=>id),Object.keys(clients));
+ assert.equal(h.node('windsurf-status').textContent,clientMessages.en.error);
+ assert.equal(h.node('atomcode-action').textContent,'Disconnect');
+ assert.equal(h.node('claudeDesktop-action').textContent,'Disconnect');
+ assert.equal(h.node('clients').hidden,false);
+ assert.ok(!contents(h.node('clients')).includes(h.native.token));
+ for(const [lang,labels] of Object.entries(clientMessages)){
+  setLanguage(lang,{persist:false});
+  const partial=h.node('claudeDesktop-status').textContent;
+  for(const key of ['error','partial','connected'])assert.ok(partial.includes(labels[key]));
+  assert.equal(h.node('copilot-action').textContent,labels.disconnect);
+ }
+ ui.destroy();
+ setLanguage('en',{persist:false});
+}
+{
+ const h=clientHarness();
+ h.reports.codex=h.reports.claude={state:'notFound'};
+ const ui=await h.install();
+ await h.open();
+ assert.equal(h.node('codex-action'),undefined);
+ assert.equal(h.node('claude-action'),undefined);
+ for(const [lang,labels] of Object.entries(clientMessages)){
+  setLanguage(lang,{persist:false});
+  assert.equal(h.node('clients-hint').textContent,labels.notFound);
+  assert.doesNotMatch(contents(h.node('clients')),/Codex|Claude Code/);
+ }
+ setLanguage('en',{persist:false});
+ h.reports.cursor={state:'disconnected'};
+ await h.node('refresh').onclick();
+ const action=h.node('cursor-action');
+ action.focus();
+ await h.node('refresh').onclick();
+ assert.equal(h.doc.activeElement,action);
+ assert.equal(h.node('cursor-action'),action);
+ delete h.reports.cursor;
+ await h.node('refresh').onclick();
+ assert.equal(h.doc.activeElement,h.node('clients-hint'));
+ assert.equal(h.node('clients-hint').textContent,clientMessages.en.notFound);
+ assert.doesNotMatch(contents(h.node('clients')),/Cursor/);
+ await action.onclick({isTrusted:true});
+ h.node('enabled').checked=true;
+ await h.node('apply').onclick();
+ assert.ok(!h.calls.some(([op])=>op==='connect'));
+ ui.destroy();
+}
+
 for(const early of [false,true]){
  // Enabling the server connects every assistant found, even while the search is running.
  const h=clientHarness();
@@ -486,7 +560,7 @@ for(const phase of ['scan','server','assistant']){
   await h.node('refresh').onclick();
   await h.node('copy-config').onclick();
  }
- const pending=h.node('codex-action').onclick({isTrusted:true});
+ const pending=h.node('codex-action')?.onclick({isTrusted:true});
  await settle();
  assert.equal(calls,1);
  const before=contents(ui.element);

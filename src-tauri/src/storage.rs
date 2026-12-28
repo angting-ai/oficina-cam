@@ -44,15 +44,31 @@ pub fn path_string(path: &Path) -> Result<String, String> {
     path.to_str().map(str::to_owned).ok_or_else(|| error("DataError", "O nome do arquivo não pode ser representado em Unicode."))
 }
 
-pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+// Stage in the destination directory. Callers can copy ACLs before writing and
+// recheck the destination immediately before committing the prepared file.
+pub(crate) fn stage_write(
+    path: &Path,
+    bytes: &[u8],
+    prepare: impl FnOnce(&tempfile::NamedTempFile) -> Result<(), String>,
+) -> Result<tempfile::NamedTempFile, String> {
     let parent = path.parent().ok_or_else(|| error("NotFoundError", "Pasta de destino não encontrada."))?;
     let mut pending = tempfile::NamedTempFile::new_in(parent).map_err(io_error)?;
-    if let Ok(old) = fs::metadata(path) {
-        if !old.is_file() { return Err(error("NotAllowedError", "O destino não é um arquivo.")); }
-        pending.as_file().set_permissions(old.permissions()).map_err(io_error)?;
-    }
+    prepare(&pending)?;
     pending.write_all(bytes).map_err(io_error)?;
     pending.as_file().sync_all().map_err(io_error)?;
+    Ok(pending)
+}
+
+pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let pending = stage_write(path, bytes, |pending| {
+        if let Ok(old) = fs::metadata(path) {
+            if !old.is_file() {
+                return Err(error("NotAllowedError", "O destino não é um arquivo."));
+            }
+            pending.as_file().set_permissions(old.permissions()).map_err(io_error)?;
+        }
+        Ok(())
+    })?;
     pending.persist(path).map_err(|e| io_error(e.error))?;
     Ok(())
 }
