@@ -1,6 +1,22 @@
 {
   "tools": [
     {
+      "name": "get_status",
+      "description": "Read application readiness, active project and busy state. Start here.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "get_capabilities",
       "description": "Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts. V2: Negotiate contract 2 for this authenticated session. Use the returned policyId for draft changes. Only listed candidates are available for private XYZ calculation.",
       "inputSchema": {
@@ -51,22 +67,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_status",
-      "description": "Read application readiness, active project and busy state. Start here.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true,

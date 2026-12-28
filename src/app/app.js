@@ -4024,7 +4024,7 @@ function mcpCommitSetup(change){
  markProjectChanged();renderProgram();draw();
 }
 function mcpImportModel(next,name,size,replacing,isCurrent=()=>true,metadata={},drawing){
- if(drawing){commitVectorDrawing(drawing);return;}
+ if(drawing){const title=$('project-name').value;commitVectorDrawing(drawing);$('project-name').value=title;return;}
  const source={key:crypto.randomUUID(),name,lastModified:0,size,...metadata};
  if(replacing&&!source.step&&!projectSource?.step&&sameSTLGeometry(originalModel,next)){
   if(typeof shareModelRevision==='function')shareModelRevision(originalModel,source,null);
@@ -4173,7 +4173,7 @@ function mcpApplicationPorts(){
   jobs:calculationJobs,activeProjectId:()=>activeProjectTabId,state:mcpProjectState,busy:mcpBusy,getLanguage,
   projects:()=>projectTabs.filter(tab=>!tab.configurationBook?.items.some(item=>item.externalOperation)).map(tab=>{const s=mcpProjectState(tab.id);return {projectId:s.id,revision:s.revision,name:s.name,active:s.active,operations:s.entries.length,pendingEdits:s.pendingEdits};}),
   libraries:()=>({tools:readToolLibrary(appStorage()),presets:readPresetLibrary(appStorage()),machines:readMachineLibrary(appStorage())}),
-  newProject:async(name,isCurrent)=>{const id=activeProjectTabId,revision=projectRevision,guard=()=>isCurrent()&&activeProjectTabId===id&&projectRevision===revision;const ok=await newProjectTab({isCurrent:guard});if(ok&&isCurrent()){$('project-name').value=name;markProjectChanged();}return ok;},
+  newProject:async(name,isCurrent)=>{const id=activeProjectTabId,revision=projectRevision,guard=()=>isCurrent()&&activeProjectTabId===id&&projectRevision===revision;const ok=await newProjectTab({isCurrent:guard});if(ok&&isCurrent()){$('project-name').value=name;markProjectChanged();activeProjectTab().emptyAIRevision=projectRevision;}return ok;},
   activate:(id,isCurrent)=>{const from=activeProjectTabId,revision=projectRevision,targetRevision=mcpProjectState(id)?.revision;return activateProjectTab(id,{isCurrent:()=>isCurrent()&&activeProjectTabId===from&&projectRevision===revision&&mcpProjectState(id)?.revision===targetRevision});},
   solidCraft:()=>getDesktop()?.getSolidCraftController?.(),commitOperations:mcpCommitOperations,commitSetup:mcpCommitSetup,importModel:mcpImportModel,calculate:mcpCalculate,
   commitSelection:ids=>{entries=entries.map(entry=>({...entry,selected:ids.includes(entry.id)}));clearSimulation();markProjectChanged();renderProgram();draw();},
@@ -4190,6 +4190,9 @@ function activeProjectTab(){return projectTabs.find(tab=>tab.id===activeProjectT
 function projectTabHasWork(forImport=false){
  const book=activeProjectTab()?.configurationBook;
  const configured=typeof hasNamedConfigurations==='function'&&hasNamedConfigurations(book);
+ if(forImport&&!configured&&Number.isSafeInteger(activeProjectTab()?.emptyAIRevision)&&
+    activeProjectTab().emptyAIRevision===projectRevision&&!assembly&&!projectSource&&!projectFileHandle&&!projectAutosaveEnabled&&
+    !originalModel.dxf&&!entries.length&&!editingDirty&&!draftPending&&!rotationPending)return false;
  if(configured&&(!forImport||book.items.some(item=>item.id===book.activeId&&item.externalOperation)))return true;
  if(configured&&forImport&&!assembly&&!projectSource&&!originalModel.dxf&&!entries.length&&!editingDirty&&!draftPending&&!rotationPending&&
     (currentModelName()==='Superfície de exemplo'||originalModel===rotaryExample))return false;

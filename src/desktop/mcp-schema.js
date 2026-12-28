@@ -50,8 +50,8 @@ const blank=object({width:dim,height:dim,diameter:dim,thickness:dim,
   ['x','y','width','height','depth']),12),
  holes:array(object({x:coord,y:coord,diameter:dim},['x','y','diameter']),64)},['thickness']);
 export const MCP_TOOLS=[
- tool('get_capabilities','Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts.'),
  tool('get_status','Read application readiness, active project and busy state. Start here.'),
+ tool('get_capabilities','Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts.'),
  tool('list_projects','List independent open CAM project tabs and their revision numbers.'),
  tool('get_project','Read a project summary, optionally by setupId and expectedRevision. Defaults to the selected setup in the requested tab. No mesh or private filesystem paths.',readTarget,['projectId']),
  tool('get_libraries','Read paginated tools, material presets and machines. These shared libraries are not edited through MCP.',{kind:choice('all','tools','presets','machines'),offset:integer(),limit:integer(1,100)}),
