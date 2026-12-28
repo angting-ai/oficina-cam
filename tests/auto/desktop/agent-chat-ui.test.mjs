@@ -733,3 +733,32 @@ test('returning from the terminal scans only a blocked chat and leaves the draft
  assert.equal(calls.filter(c=>c[0]==='send').length,1);
  view.destroy();
 });
+
+test('tightening the policy while connecting cancels a pending prompt and its old grant',async()=>{
+ for(const phase of ['open','grant','context']){
+  const {session,bridge,active,calls,send}=fixture();
+  await session.open();
+  await session.mode('full');
+  const pending=Promise.withResolvers();
+  const started=Promise.withResolvers();
+  const block=async()=>{started.resolve();await pending.promise;};
+  if(phase==='open')bridge.agentOpen=async()=>{await block();return 'pending';};
+  if(phase==='grant')bridge.agentSetMode=block;
+  if(phase==='context'){
+   const {call}=bridge.getMCPHandlers();
+   bridge.getMCPHandlers=()=>({call:async(...args)=>{await block();return call(...args);}});
+  }
+  const sent=send('Review before applying');
+  await started.promise;
+  await session.lower(active(),'read');
+  pending.resolve();
+  await sent;
+  assert.equal(active().mode,'read',phase);
+  assert.equal(active().id,'',phase);
+  assert.equal(active().draft,'Review before applying');
+  assert.ok(!calls.some(c=>c[0]==='send'),phase);
+  assert.ok(calls.some(c=>c[0]==='close'),phase);
+  assert.equal(session.canSend(),true);
+  session.destroy();
+ }
+});

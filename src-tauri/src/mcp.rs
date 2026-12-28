@@ -38,6 +38,21 @@ pub(crate) struct Configuration {
     #[serde(default)]
     access: Option<Access>,
 }
+impl Configuration {
+    fn external_permissions(mut self) -> Self {
+        // Older keyed profiles only recorded allowChanges. Honor the review
+        // promised by the UI. Keyless access always needs an explicit grant.
+        let mode = match (self.allow_changes, self.access) {
+            (false, _) => Access::Read,
+            (true, Some(mode)) => mode,
+            (true, None) if !self.universal => Access::Ask,
+            (true, None) => Access::Read,
+        };
+        self.access = Some(mode);
+        self.allow_changes = mode != Access::Read;
+        self
+    }
+}
 impl Default for Configuration {
     fn default() -> Self { Self { enabled: false, port: DEFAULT_PORT, allow_changes: false, universal: false, compact: false, access: None } }
 }
@@ -456,7 +471,7 @@ impl McpState {
         // broker, then explicitly reapplies its saved configuration.
         Self {
             root,
-            core: Core::new(config, token, startup_error, Policy::External, 1),
+            core: Core::new(config.external_permissions(), token, startup_error, Policy::External, 1),
             listener: Mutex::new(None), configure_lane: Mutex::new(()) }
     }
     fn stop_listener(&self) {
@@ -474,6 +489,7 @@ impl McpState {
         Ok(())
     }
     fn configure(&self, config: Configuration, dispatch: Dispatch) -> Result<Status, String> {
+        let config = config.external_permissions();
         if config.port < MIN_PORT {
             return Err(error("DataError", "A porta MCP deve estar entre 1024 e 65535."));
         }
@@ -773,8 +789,6 @@ pub fn mcp_status(state: State<'_, McpState>) -> Status { state.core.status() }
 pub fn mcp_configure(app: tauri::AppHandle, state: State<'_, McpState>, enabled: bool, port: u16, allow_changes: bool,
     universal: Option<bool>, compact: Option<bool>, access: Option<Access>) -> Result<Status,String> {
     let universal = universal.unwrap_or(false);
-    let access = if universal && access.is_none() { Some(Access::Read) } else { access };
-    let allow_changes = allow_changes && access != Some(Access::Read);
     state.configure(Configuration { enabled, port, allow_changes, universal, compact: compact.unwrap_or(false), access }, app_dispatch(app))
 }
 #[tauri::command]
@@ -972,6 +986,32 @@ mod tests {
         assert_eq!(ask(&first).0, 404);
         state.configure(config, dispatch).unwrap();
         assert_eq!(ask(&second).0, 404);
+    }
+
+    #[test]
+    fn legacy_keyed_writes_require_the_advertised_review() {
+        let root = tempfile::tempdir().unwrap();
+        let port = free_port();
+        let file = root.path().join("mcp-settings.json");
+        let old = json!({"enabled": true, "port": port, "allowChanges": true});
+        fs::write(&file, old.to_string()).unwrap();
+        let state = McpState::new(root.path().to_owned());
+        let before = state.core.status();
+        assert!(!before.universal && before.allow_changes && !before.running);
+        let core = state.core.clone();
+        state.start(Arc::new(move |request| {
+            assert!(core.claim(&request.request_id));
+            let result = json!({"content": [], "structuredContent": {"approval": request.needs_approval}});
+            assert!(core.complete(&request.request_id, result)?);
+            Ok(())
+        })).unwrap();
+        for (name, approval) in [("get_status", false), ("update_setup", true), ("update_workholding", true)] {
+            let (_, reply) = rpc(port, &before.token, json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": name, "arguments": {}}}));
+            assert_eq!(reply["result"]["structuredContent"]["approval"], approval, "{name}");
+        }
+        assert!(before.access == Some(Access::Ask));
+        assert_eq!(fs::read_to_string(file).unwrap(), old.to_string());
     }
 
     #[test]

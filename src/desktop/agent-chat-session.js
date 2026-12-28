@@ -316,9 +316,20 @@ export function createChatSession(desktop,changed,now=Date.now){
   return lower(state.active,value);
  }
  async function lower(chat,value){
-  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask','edits','full'].includes(value))return;
+  const levels=['read','ask','edits','full'];
+  if(!chat||chat.failed||chat.mode===value||!levels.includes(value))return;
   if(value==='edits'&&!desktop.getMCPHandlers()?.undo)return;
-  if(chat.turn&&!chat.turn.sent)return;
+  if(chat.changing||chat.turn&&!chat.turn.sent){
+   if(levels.indexOf(value)>=levels.indexOf(chat.mode))return;
+   // A stricter policy must also reach a hidden tab during the native handshake.
+   chat.mode=value;
+   if(chat.turn)chat.turn.cancelled=true;
+   revoke(chat);
+   release(chat);
+   if(chat.turn?.sent)finish(chat);
+   else publish();
+   return;
+  }
   revoke(chat);
   chat.mode=value;
   if(!chat.id)return publish();
@@ -357,7 +368,11 @@ export function createChatSession(desktop,changed,now=Date.now){
      await Promise.all(closing);
      if(!active())return finish(chat);
      chat.id=await desktop.agentOpen(chat.agent);
-     if(!current())return release(chat);
+     if(!active()){
+      release(chat);
+      if(current())finish(chat);
+      return;
+     }
      if(chat.mode!=='read')await desktop.agentSetMode(chat.id,chat.mode);
     }finally{
      opening=false;
