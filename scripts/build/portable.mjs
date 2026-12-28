@@ -23,6 +23,7 @@ const desktopOnly=new Set([
  'agent-chat-messages.js',
  'agent-chat.css',
  'mcp-desktop.js',
+ 'mcp-workholding.js',
  'mcp-clients.js',
 ]);
 // New feature modules retain their private scope in the standalone bundle.

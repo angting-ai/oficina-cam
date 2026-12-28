@@ -55,6 +55,13 @@ const blank=object({width:dim,height:dim,diameter:dim,thickness:dim,
  pockets:array(object({x:coord,y:coord,width:dim,height:dim,depth:dim,radius:number('corner radius',0,5000)},
   ['x','y','width','height','depth']),12),
  holes:array(object({x:coord,y:coord,diameter:dim},['x','y','diameter']),64)},['thickness']);
+const liveFixture=object({
+ id:string(80),name:string(80),type:choice('box','cylinder'),
+ x:number('Center X, oriented model mm',-100000,100000),y:number('Center Y, oriented model mm',-100000,100000),
+ z:number('Bottom Z relative to model top, mm',-100000,100000),
+ width:dim,depth:dim,height:dim,diameter:dim,rotation:number('Rotation about +Z in degrees, default 0',-360000,360000),
+ clearance:number('Required safety gap, mm',0,1000)
+},['id','name','type','x','y','z','height','clearance']);
 export const MCP_TOOLS=[
  tool('get_status','Read application readiness, active project and busy state. Start here.'),
  tool('get_capabilities','Call with {} for live CAM tools, units and limits. No session changes. Only supply contractVersion and scope for isolated drafts.'),
@@ -66,7 +73,7 @@ export const MCP_TOOLS=[
  tool('activate_project','Explicitly activate an existing tab; pending library edits or calculations prevent switching.',mutation,['projectId','expectedRevision'],false),
  tool('list_machining_features','Inspect XY openings, island counts, candidate centers, bounds and horizontal levels. Mesh estimates only. Coordinates are model XY in mm, top Z=0.',
   {...mutation,z:number('Optional section height in model Z, mm',-10000,0)},['projectId','expectedRevision']),
- tool('check_machining','Run local software checks on selected calculated paths, stock, fixture and post compatibility. No NC output or physical approval.',
+ tool('check_machining','Check calculated paths, fixtures and mounted tools. Only missingMeasurements identifies absent dimensions. An unlocated holder may lack reach. No physical approval.',
   mutation,['projectId','expectedRevision']),
  tool('list_cad_bodies','List ready bodies in the active local SolidCraft document. Returns short-lived session references, never file paths.'),
  tool('link_cad_body','Link the exact SolidCraft body from list_cad_bodies into an empty project, or refresh that same link. '+
@@ -85,6 +92,17 @@ export const MCP_TOOLS=[
   {...mutation,name:string(255),dataBase64:string(MCP_STL_MAX_BASE64),replaceExisting:bool},
   ['projectId','expectedRevision','name','dataBase64'],false,true),
  tool('update_setup','Update stock/G54, absolute XYZ part rotation, project name or selected machine. Geometry/setup changes invalidate dependent toolpaths.',{...mutation,setup:MCP_SETUP_SCHEMA,rotation:{type:'array',items:number('Absolute XYZ angle, degrees',-360000,360000),minItems:3,maxItems:3},machineId:string(100),name:string()},['projectId','expectedRevision'],false),
+ tool('update_workholding','Edit live XYZ project fixtures and/or its machine holder. Never invent measurements. '+
+  'Read get_project first. Supply frame model for fixtures. XY center from oriented model lower left, bottom Z from model top. '+
+  'All dimensions and clearance in mm. Boxes need width and depth, cylinders diameter. IDs use letters, digits, _ or -. '+
+  'Default add preserves all existing fixtures. Explicit edit replaces only matching IDs. Supply both holder dimensions together. '+
+  'Tool stickout (reach) and shankDiameter belong to update_operation. Recalculate after changes.',
+  {...mutation,mode:choice('add','edit'),frame:choice('model'),fixtures:{...array(liveFixture,6),minItems:1},
+   holderDiameter:number('Measured holder diameter, mm',.001,2000),holderLength:number('Measured holder length, mm',.001,2000)},
+  ['projectId','expectedRevision'],false),
+ tool('save_project_as','Request a local .ofcam Save As dialog for the active project. Only the operator can choose the file. '+
+  'No path or file contents are sent to the agent. Wait for saved=true. Never retry a cancelled save automatically.',
+  mutation,['projectId','expectedRevision'],false),
  tool('add_operation','Add one pending path. contours2d: use parameters.cavitySeeds [{x,y}], contourMultiLayer true, limitBottomRef custom and negative limitBottomOffset. drill: specify a library drill toolId, parameters.centers [{x,y}] and explicit tip depth (no automatic breakthrough). Defaults match the interface. Optional presetMaterial applies the matching tool/material/strategy preset, then parameters override it.',{...mutation,operation:choice(...liveStrategies),name:string(80),toolNumber:integer(1,255),toolId:string(80),presetMaterial:string(80),parameters:allParameters},['projectId','expectedRevision','operation'],false),
  tool('update_operation','Edit an existing operation, preserving its strategy. Tool/preset changes affect this operation only. Recalculate afterward.',{...mutation,operationId,name:string(80),toolNumber:integer(1,255),toolId:string(80),presetMaterial:string(80),parameters:allParameters},['projectId','expectedRevision','operationId'],false),
  tool('remove_operation','Remove exactly one operation and invalidate downstream stock/height dependencies.',{...mutation,operationId},['projectId','expectedRevision','operationId'],false,true),

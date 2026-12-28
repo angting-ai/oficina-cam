@@ -43,6 +43,8 @@ const cutting={
  adaptive2dReserve:'Reserva para acabamento · mm',
  optimizeAdaptiveLinks:'Otimizar ligações',
  fixtures:'Fixadores',
+ holderDiameter:'Ø porta-ferramenta · mm',
+ holderLength:'Comprimento do porta-ferramenta · mm',
  type:'Tipo',
  width:'Largura · mm',
  height:'Altura · mm',

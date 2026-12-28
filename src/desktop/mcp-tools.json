@@ -868,7 +868,7 @@
     },
     {
       "name": "check_machining",
-      "description": "Run local software checks on selected calculated paths, stock, fixture and post compatibility. No NC output or physical approval.",
+      "description": "Check calculated paths, fixtures and mounted tools. Only missingMeasurements identifies absent dimensions. An unlocated holder may lack reach. No physical approval.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1792,6 +1792,188 @@
             "additionalProperties": false
           }
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_workholding",
+      "description": "Edit live XYZ project fixtures and/or its machine holder. Never invent measurements. Read get_project first. Supply frame model for fixtures. XY center from oriented model lower left, bottom Z from model top. All dimensions and clearance in mm. Boxes need width and depth, cylinders diameter. IDs use letters, digits, _ or -. Default add preserves all existing fixtures. Explicit edit replaces only matching IDs. Supply both holder dimensions together. Tool stickout (reach) and shankDiameter belong to update_operation. Recalculate after changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "add",
+              "edit"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "model"
+            ]
+          },
+          "fixtures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "box",
+                    "cylinder"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Center X, oriented model mm"
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Center Y, oriented model mm"
+                },
+                "z": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000,
+                  "description": "Bottom Z relative to model top, mm"
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "depth": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "diameter": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 10000,
+                  "description": "mm"
+                },
+                "rotation": {
+                  "type": "number",
+                  "minimum": -360000,
+                  "maximum": 360000,
+                  "description": "Rotation about +Z in degrees, default 0"
+                },
+                "clearance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000,
+                  "description": "Required safety gap, mm"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type",
+                "x",
+                "y",
+                "z",
+                "height",
+                "clearance"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 6,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "holderDiameter": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 2000,
+            "description": "Measured holder diameter, mm"
+          },
+          "holderLength": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 2000,
+            "description": "Measured holder length, mm"
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_project_as",
+      "description": "Request a local .ofcam Save As dialog for the active project. Only the operator can choose the file. No path or file contents are sent to the agent. Wait for saved=true. Never retry a cancelled save automatically.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Exact project ID from list_projects. Mutations target the active project only."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Revision returned by get_project. Refresh it after any modification; stale edits are rejected."
+          }
+        },
+        "required": [
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": false,

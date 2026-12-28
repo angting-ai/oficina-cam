@@ -317,7 +317,7 @@ impl Core {
                 Some(Access::Edit) => !panel::reversible(name, &arguments),
                 _ => false,
             };
-        let timeout = if needs_approval { REVIEW_TIMEOUT } else { timeout };
+        let timeout = if needs_approval || name == "save_project_as" { REVIEW_TIMEOUT } else { timeout };
         let owner = client.map(|c| c.owner);
         let requested = if name == "read_artifact" {
             let id = arguments["artifactId"].as_str().unwrap_or_default();

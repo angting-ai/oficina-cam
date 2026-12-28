@@ -21,6 +21,7 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
         "get_status" | "list_machining_features" | "check_machining" | "list_cad_bodies" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
         "get_job" | "capture_view" | "get_capabilities" | "list_features" | "validate_plan" |
         "get_report" | "list_posts" => Some(false),
+        "update_workholding" | "save_project_as" |
         "create_project" | "link_cad_body" | "activate_project" | "import_stl" | "receive_model" | "update_setup" | "add_operation" |
         "update_operation" | "remove_operation" | "reorder_operations" | "select_operations" |
         "calculate_operations" | "cancel_job" | "set_view" | "show_simulation" | "close_simulation" |

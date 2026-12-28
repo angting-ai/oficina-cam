@@ -8,7 +8,7 @@ import {inputTools,liveStrategies,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64
 import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
 import {detectCavity,cavitySectionOpenings} from '../cam/3d/cavity.js';
-import {componentGeometry} from '../safety/fixtures.js';
+import {mountingReview,requestProjectSave,workholdingChange} from './mcp-workholding.js';
 import {localReviewPlan,localOutputReference,localOutputSelection} from '../application/local-output.js';
 import {createProgram,operationNames,invalidateMachiningDependencies} from '../postprocessors/program.js';
 import {validateOperationParameters} from '../projects/project.js';
@@ -55,7 +55,7 @@ const artifactErrors={
 // exact same validators and post-processor as manual programming.
 export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now(),...tabs}={}){
  const bodies=new Map(),externalHistory=[];
- const reversible=new Set(['receive_model','import_stl','update_setup','add_operation','update_operation',
+ const reversible=new Set(['update_workholding','receive_model','import_stl','update_setup','add_operation','update_operation',
   'remove_operation','reorder_operations','select_operations','calculate_operations']);
  const undo=createChatUndo(ports,tabs);
  let mutating=false,confirming=false,artifactGeneration=0,artifactSession,artifactPolicy;
@@ -176,9 +176,10 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
  async function execute(name,args,context,ports){
   if(name==='get_capabilities')return {
    liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:liveStrategies,
-   workflow:['create_project','receive_model','update_setup','get_libraries','get_operation_schema','add_operation',
+   workflow:['create_project','receive_model','update_setup','update_workholding','get_libraries','get_operation_schema','add_operation',
     'calculate_operations','get_job','show_simulation'],
    target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
+   save:'Use save_project_as for a local Save As dialog. No file access. Use update_workholding for live fixtures and holder.',
    drafts:'Optional isolated v2 workflow. A draft cannot export NC or grant live access.'
   };
   if(name==='list_cad_bodies'){
@@ -229,14 +230,24 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='create_project'){idle();ensure(context);const ok=await ports.newProject(args.name,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not create the project. Check pending work.');return describeMCPProject(state(ports.activeProjectId()));}
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
+  if(name==='save_project_as')return requestProjectSave(ports,s,()=>current(context));
+  if(name==='update_workholding'){
+   const change=workholdingChange(s,args);
+   if(change){
+    ensure(context);
+    ports.commitSetup(change);
+   }
+   return describeMCPProject(state(s.id));
+  }
   if(name==='check_machining'){
-   localReviewPlan(()=>ports.state(s.id));
+   const {fixtureCheck}=localReviewPlan(()=>ports.state(s.id));
    const chosen=localOutputSelection(s);
-   const incomplete=chosen.map(({id,parameters})=>({operationId:id,missing:componentGeometry(parameters).missing}))
-    .filter(item=>item.missing.length);
+   const {mounting,incomplete}=mountingReview(chosen,s.machine);
+   if(fixtureCheck)ports.acceptFixtureReview?.({fixtureFingerprint:JSON.stringify(s.fixtures),fixtureReport:fixtureCheck});
    return {projectId:s.id,revision:s.revision,softwareOnly:true,fixtures:s.fixtures?.length??0,
-    operations:chosen.map(e=>e.id),preflightPassed:true,incomplete,stockSimulationVerified:false,
-    limits:'Preflight only. Missing components cannot be checked. Run stock simulation and review clearances locally before NC release.'};
+    fixtureStatus:fixtureCheck?.status??'not_configured',checkedSegments:fixtureCheck?.checkedSegments??0,
+    operations:chosen.map(e=>e.id),preflightPassed:true,mounting,incomplete,stockSimulationVerified:false,
+    limits:'Preflight only. Missing components are unverified. For an existing holder without reach, measure tool stickout. Run stock simulation and review clearances locally before NC release.'};
   }
   if(name==='list_machining_features'){
    const openings=s.model.dxf?[]:cavitySectionOpenings(s.model,args.z);
