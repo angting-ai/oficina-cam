@@ -1106,7 +1106,8 @@ function adaptive2DLinkTiming(origin,machine,feed,safe){
  };
 }
 
-function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair,checkFixtures},progress){
+function generateAdaptive2DRegion(model,p,region,planning,progress){
+ const {requestedLimits,origin,strategy,tolerance,hasFixtures,machine,layout,repair,checkFixtures,compareLinks}=planning;
  const {outer,islands,boundary,floorZ,limitBottom}=region;
  const lattice=origin.position,oz=lattice[2],ceilZ=z=>oz+Math.ceil((z-oz)*1000-1e-8)/1000;
  const limits=limitBottom===requestedLimits.bottom&&floorZ===null?requestedLimits:{...requestedLimits,enabled:true,bottom:limitBottom};
@@ -1122,7 +1123,7 @@ function generateAdaptive2DRegion(model,p,region,{requestedLimits,origin,strateg
  const [mx,my]=stockMargins(p),clearance=radius+p.allowance+.002;
  if(p.adaptive2dStrategy){
   const bounds={min:[-mx,-my],max:[model.size[0]+mx,model.size[1]+my]};
-  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,checkFixtures,
+  return planPlanarRoughing({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,hasFixtures,checkFixtures,compareLinks,
    linkTiming:adaptive2DLinkTiming(origin,machine,motionFeedValue(p.feed),safe),progress});
  }
  const stockBounds=p.areaMode==='cad-pocket'&&region.source==='step'&&!hasFixtures&&!strategy&&!layout
@@ -1229,7 +1230,9 @@ function generateExperimentalAdaptive2D(model,p,jobContext,progress){
  const origin=resolveOrigin(model.size,p),limits=resolveMachiningLimits(model.size,p);
  const requestedTolerance=p.meshTolerance??.24,{tolerance}=adaptive2DPrecision(p.diameter,p.step,requestedTolerance);
  const strategy=jobContext.adaptive2dStrategy,hasFixtures=!!jobContext.fixtures?.length;
- const planning={requestedLimits:limits,origin,tolerance,strategy,hasFixtures,
+ // Never trade a known clearance move for a timed link on a guessed machine.
+ const compareLinks=!!jobContext.machine&&!jobContext.adaptiveAssembly;
+ const planning={requestedLimits:limits,origin,tolerance,strategy,hasFixtures,compareLinks,
   machine:!p.adaptive2dStrategy&&(strategy||hasFixtures)?null:validateMachineProfile(jobContext.machine)};
  if(hasFixtures&&p.leads&&p.leads.entry.mode!=='auto')planning.checkFixtures=candidate=>{
   certifyLeadMotion(candidate);
@@ -1436,8 +1439,11 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
  if(finishingOptions){p={...p};delete p.leads;}
  if(isFormFinish(p)||wantsFormRough(p))validateFormFinish(p,model);
  if(p?.rotaryFinish)throw Error('X/Z/A · Mach3 · G93');
- if(model?.assemblyParts!==undefined||model?.assemblyIssues!==undefined||p?.assemblyIds!==undefined)
+ if(model?.assemblyParts!==undefined||model?.assemblyIssues!==undefined||p?.assemblyIds!==undefined){
+  // The assembly adapter strips instance IDs before planning the selected stock.
+  if(p?.operation==='adaptive2d')jobContext={...jobContext,adaptiveAssembly:true};
   return generateAssemblyMachining(model,p,progress,jobContext?.futureDrills?{...jobContext,futureDrills:undefined}:jobContext,generate);
+ }
  const machine=jobContext?.machine;
  if(machine!==undefined)p=withMachineHolder(p,machine);
  validatePathSmoothing(p);

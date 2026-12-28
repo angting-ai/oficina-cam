@@ -200,7 +200,8 @@ export function createEngagementRoughing({model,p,top,origin,bounds,grid,append,
   const summary=()=>({removedVolume,loops,entries,unresolved:coverage.complete()?0:1,...coverage.areas()});
   if(coverage.complete())return summary();
   const connect=optimizeLinks&&linkTiming?.machine&&retractHeight
-   ?createHybridLinks({bounds,radius,z,p,origin,snap,safeModel,linkTiming,retractHeight,linkSegments,stats}):null;
+   ?createHybridLinks({bounds,radius,z,p,origin,snap,safeModel,linkTiming,retractHeight,linkSegments,stats,
+    longLinks:planar?.longLinks}):null;
   const certifiedAir=(index,a,b)=>index.coversAxis(a,b)||sweepAlreadyClear(index,a,b,radius);
   const safe=(a,b)=>safeModel([[...a,z],[...b,z]])&&(!upperStock||certifiedAir(upperStock,a,b));
   const check=(index,a,b)=>{

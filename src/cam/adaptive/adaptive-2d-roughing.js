@@ -60,6 +60,52 @@ function repeatLevels(result,layers,top,continuous){
  multiply(stats.hybrid,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],count);
 }
 
+// The original layout wins before trying optional longer transfers. Recheck
+// the hybrid stops with both ends locked, then time both complete programs.
+// Only the first plane is built here: repeatLevels uses the same swept XY
+// at every depth, and deeper retracts can only increase the original budget.
+function compareTransfers(base,proposal,options){
+ if(!proposal)return base;
+ const {layers}=base.adaptive2d;
+ const {p,links,n,linkSegments}=proposal;
+ const {bounds,machine,safeModel}=options;
+ const extra=links.size;
+ const size=base.paths.reduce((sum,row)=>sum+row.length,0);
+ if(size+extra*layers.length>2000000)return base;
+ const candidate={...base,adaptive2d:{...base.adaptive2d,avoidedRetracts:base.adaptive2d.avoidedRetracts+extra*layers.length}};
+ for(const name of ['paths','pathSegmentFeeds','pathContinuations'])candidate[name]=base[name].slice();
+ const {paths,pathSegmentFeeds,pathContinuations}=candidate;
+ const added=[];
+ for(let i=1;i<n;i++){
+  if(!links.has(paths[i]))continue;
+  for(let k=i;k<paths.length;k+=n){
+   const row=paths[k];
+   paths[k]=[paths[k-1].at(-1).slice(),...row];
+   pathSegmentFeeds[k]=[p.feed,p.feed,...pathSegmentFeeds[k].slice(1)];
+   pathContinuations[k]=true;
+   if(k===i)linkSegments.add(row[0]);
+   added.push({path:k,point:1});
+  }
+ }
+ if(base.pathExactStops){
+  const level={kind:'main',z:layers[0]};
+  const engagement={stats:{engagementLimitDegrees:base.adaptive2d.engagementLimitDegrees},linkSegments};
+  const pathExactStops=[],hybridLinks=[];
+  planHybridLevel({paths:paths.slice(0,n),pathStart:0,pathRampEnds:base.pathRampEnds,pathExactStops,hybridLinks,
+   engagement,level,safeModel,p,bounds,deviation:machine.junctionDeviation});
+  const report=engagement.stats.hybrid;
+  multiply(report,['blended','exact','restored','edgeStops','blockedTurns','linkChecks','landingChecks','strokeChecks'],layers.length);
+  candidate.adaptive2d.hybrid=report;
+  candidate.pathExactStops=paths.map((_,i)=>pathExactStops[i%n].slice());
+  candidate.hybridLinks=layers.flatMap((_,k)=>hybridLinks.map(([i,j])=>[i+n*k,j]));
+ }else candidate.adaptive2d.clearedLinks=added;
+ const duration=job=>simulationTimingSummary({...job},machine).duration;
+ const savings=duration(base)-duration(candidate);
+ if(!(savings>1e-6))return base;
+ candidate.adaptive2d.linkSecondsSaved+=savings;
+ return candidate;
+}
+
 function customAdaptiveShape(p){
  const {in:incoming,out:outgoing,match}=p.leads;
  return [incoming,match?incoming:outgoing].some(s=>s.length||s.radius||s.vertical);
@@ -103,7 +149,8 @@ export function planPlanarRoughing(options){
  });
 }
 
-function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false},clearance,open){
+function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe,stepdown,tolerance,linkTiming,progress,hasFixtures=false,
+ compareLinks},clearance,open){
  const radius=p.diameter/2,machine=linkTiming.machine;
  const {boundary}=open??region;
  const motion=p.adaptive2dMotion??'hybrid',hybrid=motion==='hybrid',continuous=motion==='continuous';
@@ -129,7 +176,14 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  progress({message:checking,fraction:0});
  const grid=planarCoverageGrid((open??region).bounds,room,entry,radius,clearance,tolerance,origin.position);
  if(open&&!grid)return null;
+ // A straight, constant-Z transfer is certifiable with the swept flute
+ // only if all non-cutting components stay above the original blank.
+ const proposals=new WeakMap();
+ const enabled=!continuous&&!open&&!p.leads&&!hasFixtures&&compareLinks&&p.rotaryAngle===undefined&&
+  !limits.assumesClearedAbove&&p.tool==='flat'&&p.flute>=top-bottom+tolerance&&p.reach>=p.flute&&
+  (p.shankDiameter??p.diameter)<=p.diameter&&!p.holderDiameter&&!p.holderLength&&!machine.holderDiameter&&!machine.holderLength;
  const candidate=(strategy,layout,report,repair)=>{
+  const longLinks=enabled?new Set():null;
   const params={...p,safe,adaptiveMotion:motion,adaptiveStrategy:strategy==='engagement'?undefined:strategy,
    adaptiveHelixDiameter:diameter,adaptiveRampAngle:rampAngle,adaptiveLoad:p.step,meshMode:'adaptive',meshTolerance:tolerance};
   const paths=[],pathFeeds=[],pathEntryHeights=[],pathContinuations=[],pathRampEnds=[],pathSegmentFeeds=[],pathExactStops=[],hybridLinks=[];
@@ -141,7 +195,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
    pathSegmentFeeds.push(new Array(row.length).fill(feed));
   };
   const engagement=createEngagementRoughing({model,p:params,top,origin,bounds,grid,append,addSweep:()=>0,linkTiming,
-   retractHeight:()=>safe,mainCount:1,planar:{layout,openSlot:open?.slot,
+   retractHeight:()=>safe,mainCount:1,planar:{layout,longLinks,openSlot:open?.slot,
     repairBounds:coverage=>!open&&repair&&incomplete(coverage)&&region.bounds,
     open:open&&openSlotEntry(open.slot,{radius,orbit,clearance,radialEngagement:p.step}),
     slot:layout==='slot-turns'?args=>planAdaptiveSlotTurns({...args,region}):null}});
@@ -167,6 +221,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
     smallerEntry:entry.radius<requested.radius,entryOrbitDiameter:open?0:diameter,...(open?{entryMode:'stock-edge'}:{}),
     floorZ:region.floorZ,effectiveBottom:bottom,
     geometrySource:region.source,reachableArea:coverage.reachableArea,remainingArea:coverage.remainingArea,remainingBeyondTolerance:coverage.remainingBeyondTolerance}};
+  if(longLinks?.size)proposals.set(result,{p:params,links:longLinks,n:paths.length,linkSegments:engagement.linkSegments});
   repeatLevels(result,layers,top,continuous);
   return result;
  };
@@ -220,6 +275,7 @@ function planRegion({model,p,origin,limits,region,protect,bounds,top,bottom,safe
  }
  if(!best&&open)return null;
  if(!best)throw failure??Error(noCoverage);
+ best=compareTransfers(best,proposals.get(best),{bounds,machine,safeModel});
  if(region.helixPick)verifyAdaptiveRamps(best,top);
  if(p.leads)addAdaptiveLeads(best,bounds,safeModel);
  best.adaptive2d.layoutsCompared=compared;
