@@ -260,7 +260,7 @@ test('all native tools have plain descriptions and every language has all messag
  const body=source.split('fn changes(')[1].split('\n}')[0];
  const tools=[...body.matchAll(/"([^"]+)"/g)].map(match=>match[1]).sort();
  assert.ok(tools.includes('commit_draft'));
- assert.deepEqual(Object.keys(chatMessages).sort(),'pt en es de fr it pl tr ru'.split(' ').sort());
+ assert.deepEqual(Object.keys(chatMessages).sort(),'pt en es de fr it pl tr ru zh-TW'.split(' ').sort());
  for(const labels of Object.values(chatMessages)){
   assert.deepEqual(Object.keys(labels).sort(),Object.keys(chatMessages.en).sort());
   assert.deepEqual(Object.keys(labels.tools).sort(),tools);

@@ -279,7 +279,7 @@ for(const action of ['new','activate']){
 
 for(const key of ['cancelled','failed','REFRESH_OR_AUTOSAVE_FAILED']){
  const notices=INTERFACE_LANGUAGES.map(lang=>calculationNotice(key,lang));
- assert.ok(notices.every(value=>typeof value==='string'&&value.length>20));
+ assert.ok(notices.every((value,i)=>typeof value==='string'&&value.length>(INTERFACE_LANGUAGES[i]==='zh-TW'?10:20)));
  assert.equal(new Set(notices).size,INTERFACE_LANGUAGES.length);
  assert.equal(calculationNotice(key,'unknown'),calculationNotice(key,'en'));
 }

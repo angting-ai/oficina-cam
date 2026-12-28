@@ -107,7 +107,7 @@ function uiHarness({initial=status(),writeText=async()=>{},handlers={call:async(
 }
 // A plan request never supplies its own approval. The modal defaults to
 // denial and a lost session closes it even if a late click follows.
-for(const language of ['pt','en','es','de','it','fr','ru','tr','pl']){
+for(const language of ['pt','en','es','de','it','fr','ru','tr','pl','zh-TW']){
  setLanguage(language,{persist:false});
  for(const mode of ['deny','revoke','cancel','accept']){
   const {doc,nodes}=uiHarness(),make=doc.createElement,session=new AbortController();
