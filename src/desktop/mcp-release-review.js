@@ -9,7 +9,7 @@ const labels={
  it:['Revisione NC locale','Bloccato. Verificare zero, correttori, corsa, fissaggio, cambio e movimenti iniziale e finale. La simulazione non conferma il montaggio fisico.','Portata','Distanza minima stimata','Residuo','Sovrataglio','Chiudi','Rifiuta','Nome operatore','Ho verificato montaggio, correttori, utensili, movimenti e programma.','Autorizza e salva una volta','Programma','Appoggio'],
  fr:['Contrôle NC local','Bloqué. Vérifier zéro mesuré, correcteurs, course, bridage, changement et mouvements initial et final. La simulation ne confirme pas le montage réel.','Portée','Jeu minimal estimé','Reste','Surcoupe','Fermer','Refuser','Nom du responsable','J’ai vérifié montage, correcteurs, outils, mouvements et programme.','Autoriser et enregistrer une fois','Programme','Appui'],
  ru:['Локальная проверка УП','Заблокировано. Проверьте ноль, коррекции, ход, зажим, смену инструмента, первое и последнее движения. Симуляция не подтверждает реальный монтаж.','Вылет','Оценка минимального зазора','Остаток','Зарез','Закрыть','Отказать','Имя оператора','Я проверил установку, коррекции, инструменты, движения и программу.','Разрешить и сохранить один раз','Программа','Опора'],
- tr:['Yerel NC incelemesi','Engellendi. Sıfırı, telafileri, hareket sınırlarını, bağlamayı, takım değişimini, ilk ve son hareketi kontrol edin. Simülasyon fiziksel kurulumu doğrulamaz.','Erişim','Tahmini en düşük boşluk','Kalan','Fazla kesim','Kapat','Reddet','Operatör adı','Kurulumu, telafileri, takımları, hareketleri ve programı kontrol ettim.','Bir kez onayla ve kaydet','Program','Destek']
+ tr:['Yerel NC incelemesi','Engellendi. Sıfırı, telafileri, hareket sınırlarını, bağlamayı, takım değişimini, ilk ve son hareketi kontrol edin. Simülasyon fiziksel kurulumu doğrulamaz.','Erişim','Tahmini en düşük boşluk','Kalan','Fazla kesim','Kapat','Reddet','Operatör adı','Kurulumu, telafileri, takımları, hareketleri ve programı kontrol ettim.','Bir kez onayla ve kaydet','Program','Destek'],'zh-TW':['本機 NC 審查','已封鎖。請檢查實測原點、刀具補正、行程、夾持、換刀，以及第一個與最後一個移動。模擬無法確認實際的夾持狀況。','可達範圍','最小間隙估計值','殘料','過切','關閉','拒絕','操作員姓名','我已確認加工設定、補正、刀具、移動與程式。','授權並儲存一次','程式','支撐']
 };
 
 const groups={
@@ -20,7 +20,7 @@ const groups={
  it:['Zero, corsa e giri','Utensili e fissaggio','Avvicinamento, cambi e ritorno','Grezzo e precisione','Programma e verifiche','Dettagli per riga'],
  fr:['Zéro, course et broche','Outils et bridage','Approche, changements et retour','Brut et précision','Programme et contrôles','Détails par ligne'],
  ru:['Ноль, ход и шпиндель','Инструменты и зажим','Подвод, смена и возврат','Заготовка и точность','Программа и проверки','По строкам'],
- tr:['Sıfır, hareket ve mil','Takımlar ve bağlama','Yaklaşım, değişim ve dönüş','Stok ve hassasiyet','Program ve kanıtlar','Satır ayrıntıları']
+ tr:['Sıfır, hareket ve mil','Takımlar ve bağlama','Yaklaşım, değişim ve dönüş','Stok ve hassasiyet','Program ve kanıtlar','Satır ayrıntıları'],'zh-TW':['原點、行程與主軸','刀具與夾持','進刀、換刀與回程','素材與精度','程式與佐證','逐行詳細資料']
 };
 function groupIndex(code){
  if(/ZERO|MACHINE|TRAVEL|SPINDLE/.test(code))return 0;

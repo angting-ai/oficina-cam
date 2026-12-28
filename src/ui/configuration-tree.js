@@ -98,6 +98,17 @@ const words={
   operations:'Operacje',stale:'Niektóre operacje wymagają ponownego obliczenia',create:'Utwórz',save:'Zapisz',cancel:'Anuluj',remove:'Usuń',
   warning:'Usunąć „{name}” z tego projektu? Jej modele, półfabrykat i wszystkie operacje zostaną usunięte. Tej operacji nie można cofnąć.',
   invalid:'Podaj nazwę o długości od 1 do 120 znaków.',exists:'Konfiguracja o tej nazwie już istnieje.',limit:'Projekt może zawierać do 32 konfiguracji.',last:'Pozostaw w projekcie co najmniej jedną konfigurację.'
+ },'zh-TW':{
+  importLinks:'只有一起匯入的加工設定之間會保留 CAD 連結。',importPaused:'匯入的副本會暫停 SolidCraft 自動更新。',
+  duplicateLinked:'複製並共用 CAD',linked:'共用 CAD',unlink:'設為獨立',
+  shareHint:'副本包含作業。CAD 模型的變更會套用到已連結的加工設定；素材、擺放位置與作業則各自獨立。',
+  unlinkHint:'要將「{name}」設為獨立嗎？目前的模型會保留，CAD 更新將不再與其他加工設定共用。',
+  import:'從其他專案匯入加工設定',importAction:'匯入',all:'全選',importHint:'請選取要複製的加工設定。名稱重複時會自動調整。',
+  title:'加工設定',setup:'加工設定',new:'新增加工設定',name:'加工設定名稱',active:'使用中',activate:'啟用加工設定',menu:'加工設定動作',
+  duplicate:'複製（含作業）',emptyCopy:'複製（不含作業）',copy:'副本',rename:'重新命名',delete:'刪除加工設定',up:'上移',down:'下移',
+  operations:'作業',stale:'部分作業需要重新計算',create:'建立',save:'儲存',cancel:'取消',remove:'刪除',
+  warning:'要從此專案刪除「{name}」嗎？其模型、素材與所有作業都會移除。此動作無法復原。',
+  invalid:'請輸入 1 到 120 個字元的名稱。',exists:'已有同名的加工設定。',limit:'一個專案最多可包含 32 個加工設定。',last:'專案中至少要保留一個加工設定。'
  },
  ru:{
   importLinks:'Связи САПР сохраняются только между установами, импортированными вместе.',importPaused:'Автоматические обновления SolidCraft для импортированных копий приостановлены.',

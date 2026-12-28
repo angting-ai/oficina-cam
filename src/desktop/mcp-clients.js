@@ -282,6 +282,7 @@ export const clientMessages={
   recordFailed:'Не удалось сохранить запись о подключении на этом компьютере. Обновите состояние.',
   error:'Не удалось проверить настройки ассистента. Обновите состояние.'
  },
+ 'zh-TW':{manual:"手動設定",pendingPort:"連接埠變更尚未套用",rotated:"已產生新金鑰。只需更新手動設定的連線，透過按鈕建立的連線仍可使用。",checking:"正在尋找助理…",working:"正在套用設定…",connect:"連線",disconnect:"中斷連線",update:"更新",disconnected:"未設定",connected:"已設定",outdated:"設定已過時",notFound:"找不到助理。",partial:"此動作只會套用到可用的設定。",foreign:"此名稱的連線是在 Oficina CAM 以外建立的，將維持不變。",consent:"啟用伺服器後，Oficina CAM 會連線到找到的助理。應用程式開啟期間，這些助理可以讀取已開啟的專案。部分助理需要重新啟動。",conversation:"請在助理中開始新對話。",started:"MCP 伺服器已啟動。",startFailed:"無法啟動 MCP 伺服器。請在「手動設定」中檢查連接埠。",temporaryLocation:"請從固定位置開啟 Oficina CAM。",invalidPath:"請檢查應用程式與助理的安裝路徑。",timeout:"助理回應時間過長。請重新整理狀態。",changed:"設定已在其他地方變更。請先重新整理狀態再重試。",verificationFailed:"無法驗證變更。請重新整理狀態。",commandFailed:"助理無法執行指令。請檢查其安裝。",recordFailed:"無法儲存本機連線紀錄。請重新整理狀態。",error:"無法檢查助理的設定。請重新整理狀態。"}
 };
 
 const clientNames=new Map([

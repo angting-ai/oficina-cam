@@ -9,7 +9,7 @@ const labels={
  it:['Verifica progetto P01','Crea una scheda e mantieni quella attuale','Aggiungi alla scheda vuota','Tasca','Fori passanti','Supporto sacrificale','Controlla staffaggio, cambio utensile, corse e velocità del mandrino. Simula prima della lavorazione. Solo il progetto verrà acquisito, senza autorizzazione NC.','Rifiuta','Accetta progetto'],
  fr:['Vérifier le projet P01','Créer un onglet et garder l’onglet actuel','Ajouter à l’onglet vide','Poche','Perçages traversants','Support sacrificiel','Vérifiez le bridage, le changement d’outil, les courses et la broche. Simulez avant usinage. Seul le projet sera intégré, sans autorisation NC.','Refuser','Accepter le projet'],
  ru:['Проверить проект P01','Создать вкладку и сохранить текущую','Добавить в пустую вкладку','Карман','Сквозные отверстия','Жертвенная подложка','Проверьте крепление, смену инструмента, ход осей и обороты шпинделя. Выполните симуляцию до обработки. Подтверждается только проект, без разрешения на выпуск УП.','Отклонить','Принять проект'],
- tr:['P01 projesini inceleyin','Yeni sekme oluştur ve geçerli sekmeyi koru','Boş sekmeye ekle','Cep','Boydan boya delikler','Kurban plaka','Bağlamayı, takım değişimini, eksen hareketlerini ve iş mili devrini kontrol edin. İşlemeden önce simülasyon yapın. Yalnızca proje kabul edilir. NC izni verilmez.','Reddet','Projeyi kabul et']
+ tr:['P01 projesini inceleyin','Yeni sekme oluştur ve geçerli sekmeyi koru','Boş sekmeye ekle','Cep','Boydan boya delikler','Kurban plaka','Bağlamayı, takım değişimini, eksen hareketlerini ve iş mili devrini kontrol edin. İşlemeden önce simülasyon yapın. Yalnızca proje kabul edilir. NC izni verilmez.','Reddet','Projeyi kabul et'],'zh-TW':['檢閱 P01 專案','建立新頁籤並保留目前頁籤','加入空白頁籤','挖槽','貫穿孔','犧牲板','請檢查夾持、換刀、機台行程與主軸轉速。加工前請先模擬。接受後只會加入專案，不會放行 NC 程式。','拒絕','接受專案']
 };
 
 const contextLabels={
@@ -21,7 +21,7 @@ const contextLabels={
  it:['G54 in basso a sinistra sulla faccia superiore','Progetto di origine','Configurazione','Piano','Modello','Corpo'],
  fr:['G54 en bas à gauche de la face supérieure','Projet source','Montage','Plan','Modèle','Corps'],
  ru:['G54 в левом нижнем углу верхней грани','Исходный проект','Установ','План','Модель','Тело'],
- tr:['Üst yüzün sol alt köşesinde G54','Kaynak proje','Kurulum','Plan','Model','Gövde']
+ tr:['Üst yüzün sol alt köşesinde G54','Kaynak proje','Kurulum','Plan','Model','Gövde'],'zh-TW':['G54 位於頂面左下角','來源專案','加工設定','計畫','模型','實體']
 };
 
 export function reviewDraft(doc,review,signal){

@@ -13,7 +13,7 @@ const labels={
  it:['Scegli il modello per questa bozza MCP. Il client può ricevere misure e riepiloghi.','Profilo locale facoltativo (JSON)','Ho verificato misure, supporto, utensili e impostazioni del profilo per questo pezzo.','Annulla','Usa nella bozza'],
  fr:['Choisissez le modèle pour ce brouillon MCP. Le client peut recevoir des mesures et des résumés.','Profil local facultatif (JSON)','J’ai vérifié les mesures, le support, les outils et les paramètres du profil pour cette pièce.','Annuler','Utiliser dans le brouillon'],
  ru:['Выберите модель для черновика MCP. Клиент может получить размеры и сводку.','Локальный профиль (JSON), необязательно','Я проверил размеры, опору, инструменты и параметры профиля для этой детали.','Отмена','Использовать'],
- tr:['Bu MCP taslağı için model seçin. İstemci ölçüleri ve özetleri alabilir.','İsteğe bağlı yerel profil (JSON)','Bu parça için profildeki ölçüleri, desteği, takımları ve ayarları kontrol ettim.','İptal','Taslakta kullan']
+ tr:['Bu MCP taslağı için model seçin. İstemci ölçüleri ve özetleri alabilir.','İsteğe bağlı yerel profil (JSON)','Bu parça için profildeki ölçüleri, desteği, takımları ve ayarları kontrol ettim.','İptal','Taslakta kullan'],'zh-TW':['請為此 MCP 草稿選擇模型。用戶端可能會收到尺寸與摘要。','選用的本機設定檔（JSON）','我已檢查此設定檔中適用於這個零件的尺寸、支撐、刀具與設定。','取消','用於草稿']
 };
 
 export function pickDraftModel(doc,{format,unit,draftId,projectId,linked,signal}){
