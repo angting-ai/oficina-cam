@@ -1,3 +1,5 @@
+import {aiSettings} from './ai-settings.js';
+import {aiLabels} from './ai-labels.js';
 import {clientMessages,createMCPClients} from './mcp-clients.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 import {desktopNotice} from './desktop-ui.js';
@@ -360,7 +362,7 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   accessHint,actions(apply,refresh),last,manual);
  host.append(style,panel);
  host.hidden=false;
- let controller=null;
+ let controller=null,ai;
  let previous=null;
  let revealed=false;
  let copying=false;
@@ -393,11 +395,17 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   for(const node of [show,copyToken,copyConfig])node.disabled=state.busy||!value?.token||copying;
   last.textContent=state.lastCall?text('last')+': '+state.lastCall.name+' · '+text(state.lastCall.state):text('none');
   panel.setAttribute('aria-busy',String(state.busy));panel.dataset.dirty=String(draft);
+  ai?.render(state,available);
  }
  const handlers=()=>desktop.getMCPHandlers?.();
  available=typeof handlers()?.call==='function';
  controller=createMCPController({
   turnForChat:id=>handlers()?.undo?.token(id),
+  confirmAction:({name,arguments:args,owner},lease)=>{
+   const w=aiLabels(),safe=JSON.stringify(args,(key,value)=>key==='dataBase64'?'…':value);
+   return confirmCopy(doc,{name:(w.tools?.[name]??name)+' · '+w.session+' '+owner+'\n'+safe.slice(0,600),
+    projectId:args.projectId??'—',expectedRevision:args.expectedRevision??'—'},lease,{question:w.approveChange,approve:w.allow});
+  },
   confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),
   status:()=>desktop.mcpStatus(),
   configure:options=>desktop.mcpConfigure(options),
@@ -431,10 +439,15 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   finally{copying=false;render(controller.getState());}
  }
  copyToken.onclick=()=>copy('token');copyConfig.onclick=()=>copy('config');
+ if(doc.getElementById('panel-ai')){
+  ai=aiSettings({doc,make,desktop,panel,manual,clients,enabled,port,portText,enabledText,field,address,stateLabel,
+   detail,refresh,last,controller:()=>controller,handlers});
+ }
  const unsubscribe=subscribeLanguage(()=>render(controller.getState()));render(controller.getState());
  if(typeof handlers()?.call==='function')await controller.start();else controller.report(Error(text('unavailable')));
  return {element:panel,controller,destroy(){
   destroyed=true;
+  ai?.destroy();
   clients?.destroy();
   controller.destroy();
   unsubscribe();

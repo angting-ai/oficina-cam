@@ -229,7 +229,7 @@ export function createDesktopBridge(host){
   mcpClientsStatus:()=>invoke('mcp_clients_status'),
   mcpClientConnect:client=>invoke('mcp_client_connect',{client}),
   mcpClientDisconnect:client=>invoke('mcp_client_disconnect',{client}),
-  mcpStatus:()=>invoke('mcp_status'),mcpConfigure:options=>invoke('mcp_configure',{enabled:options.enabled,port:options.port,allowChanges:options.allowChanges,universal:options.universal,compact:options.compact,access:options.access}),mcpRotateToken:()=>invoke('mcp_rotate_token'),mcpClaim:requestId=>invoke('mcp_claim',{requestId}),mcpComplete:(requestId,result)=>invoke('mcp_complete',{requestId,result}),onMCPToolCall:callback=>host.__TAURI__.event.listen('mcp-tool-call',event=>callback(event.payload)),
+  mcpStatus:()=>invoke('mcp_status'),mcpConfigure:options=>invoke('mcp_configure',{enabled:options.enabled,port:options.port,allowChanges:options.allowChanges,...(options.universal===undefined?{}:{universal:options.universal,compact:options.compact,access:options.access})}),mcpRotateToken:()=>invoke('mcp_rotate_token'),mcpClaim:requestId=>invoke('mcp_claim',{requestId}),mcpComplete:(requestId,result)=>invoke('mcp_complete',{requestId,result}),onMCPToolCall:callback=>host.__TAURI__.event.listen('mcp-tool-call',event=>callback(event.payload)),
   setMCPHandlers:handlers=>{mcpHandlers=handlers;},getMCPHandlers:()=>mcpHandlers,
   async save(value,name,kind='export',check,authorize){
    check?.();
