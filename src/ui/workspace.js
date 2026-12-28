@@ -182,12 +182,23 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
  const navigation=recalculationNavigation(recalcDialog,()=>{
   closeContextMenu();activeGrouping?.(false);$('project-cancel')?.focus({preventScroll:true});
  });
+ const chatFocus=()=>document.activeElement?.closest?.('#agent-chat, #agent-chat-toggle');
  function closeRecalculationProgress({force=false}={}){
   if(recalcState==='running'&&!force)return false;
-  if(recalcDialog.open){if(typeof recalcDialog.close==='function')recalcDialog.close();else recalcDialog.removeAttribute('open');const anchor=recalcReturnFocus;recalcReturnFocus=null;const target=anchor&&anchor.isConnected!==false&&!anchor.disabled&&!anchor.hidden&&anchor.getClientRects?.().length!==0?anchor:$('tree-model');target?.focus?.({preventScroll:true});}
+  if(recalcDialog.open){
+   const chat=recalcDialog.dataset.source==='chat';
+   const keep=chat&&chatFocus()?document.activeElement:null;
+   if(typeof recalcDialog.close==='function')recalcDialog.close();
+   else recalcDialog.removeAttribute('open');
+   const anchor=keep??recalcReturnFocus;
+   recalcReturnFocus=null;
+   const available=anchor&&anchor.isConnected!==false&&!anchor.disabled&&!anchor.hidden&&anchor.getClientRects?.().length!==0;
+   const target=available?anchor:chat?$('agent-chat-toggle')??$('tree-model'):$('tree-model');
+   target?.focus?.({preventScroll:true});
+  }
   return true;
  }
- function syncRecalculationProgress(progress,{navigate=false}={}){
+ function syncRecalculationProgress(progress,{run,navigate=!!run&&!run.control}={}){
   const previous=recalcState;recalcState=progress?.state??null;
   if(previous==='running'&&recalcState!=='running'){
    navigation.stop();closeContextMenu();activeGrouping?.(false);
@@ -196,18 +207,28 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
   // it here retains its worker cancellation handler and leaves only one button.
   const cancel=$('project-cancel');if(cancel){if(cancel.parentElement!==recalcActions)recalcActions.prepend(cancel);cancel.hidden=recalcState!=='running';}
   recalcClose.hidden=recalcState==='running';recalcDialog.dataset.state=recalcState??'';
-  if(!progress){closeRecalculationProgress({force:true});return;}
+  if(!progress||previous==='running'&&recalcState==='done'&&recalcDialog.dataset.source==='chat'){
+   closeRecalculationProgress({force:true});
+   return;
+  }
   $('recalc-dialog-title').textContent=({running:'Recalculando percursos',done:'Percursos atualizados',error:'Recálculo incompleto',cancelled:'Recálculo cancelado'})[recalcState]??'Recálculo de percursos';
   $('recalc-dialog-count').textContent=progress.completed+' de '+progress.total+(progress.total===1?' operação processada':' operações processadas');
   if(recalcState==='running'&&previous!=='running'){
+   const chat=run?.control?.chat===true;
+   recalcDialog.dataset.source=chat?'chat':'';
+   const keep=chat&&chatFocus();
    recalcReturnFocus=document.activeElement;
    if(recalcDialog.open)recalcDialog.close();
-   if(!navigate||!navigation.start()){
+   const floating=(chat||navigate)&&navigation.start(chat);
+   if(!floating){
     recalcDialog.setAttribute?.('aria-modal','true');
     if(typeof recalcDialog.showModal==='function')recalcDialog.showModal();else recalcDialog.setAttribute('open','');
    }
-   (cancel??recalcClose).focus({preventScroll:true});
-  }else if(previous==='running'&&recalcDialog.open)recalcClose.focus({preventScroll:true});
+   const target=keep&&floating?recalcReturnFocus:cancel??recalcClose;
+   target.focus({preventScroll:true});
+  }else if(previous==='running'&&recalcDialog.open&&!(recalcDialog.dataset.source==='chat'&&chatFocus())){
+   recalcClose.focus({preventScroll:true});
+  }
  }
  recalcClose.onclick=()=>closeRecalculationProgress();
  recalcDialog.addEventListener('cancel',event=>{event.preventDefault();closeRecalculationProgress();});

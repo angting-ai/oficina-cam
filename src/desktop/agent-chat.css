@@ -108,6 +108,35 @@
  .cad-app main.inspector-open:has(>#agent-chat:not([hidden])){width:100%}
  main.inspector-open #agent-chat{position:fixed;inset:0;width:100%;z-index:120}
 }
+/* The floating progress window stays clear of the conversation, including over the inspector. */
+body:has(#agent-chat:not([hidden])) #recalc-dialog[open][data-source=chat][aria-modal=false]{
+ left:14px;
+ right:auto;
+ z-index:121;
+}
+@media(max-width:1220px){
+ body:has(#recalc-dialog[open][data-source=chat][aria-modal=false]) main.inspector-open #agent-chat{
+  left:auto;
+  max-width:calc(100vw - 384px);
+ }
+}
+@media(max-width:950px){
+ body:has(#recalc-dialog[open][data-source=chat][aria-modal=false]) #agent-chat{
+  left:auto;
+  max-width:calc(100vw - 384px);
+ }
+}
+@media(max-width:720px){
+ body.cad-app:has(#recalc-dialog[open][data-source=chat][aria-modal=false]) main #agent-chat{
+  bottom:35dvh;
+  max-width:100%;
+ }
+ body:has(#agent-chat:not([hidden])) #recalc-dialog[open][data-source=chat][aria-modal=false]{
+  bottom:4px;
+  max-height:calc(35dvh - 8px);
+  box-sizing:border-box;
+ }
+}
 @media(max-width:420px){
  #agent-chat :is(.chat-top,.chat-bottom){padding:8px}
  #agent-chat .chat-top .chat-row{flex-wrap:wrap}

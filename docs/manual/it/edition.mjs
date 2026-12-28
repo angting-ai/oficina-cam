@@ -76,17 +76,57 @@ export default {
         "y=\"89\">Revisione dei conti</text><text x=\"666\" y=\"62\">Oficina CAM</text><text x=\"666\" y=\"89\">Percorsi di " +
         "dati e utensili</text></g><g stroke=\"#4381a6\" stroke-width=\"3\" fill=\"none\"><path d=\"M177 70h17m-7-6 7 6-7 6 " +
         "M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6\"/></g></svg><figcaption>Il client AI interpreta la tua richiesta; " +
-        "Oficina CAM convalida ed esegue i comandi disponibili.</figcaption></figure>\n<h2 id=\"mcp-desktop-ativar\">Abilitare " +
+        "Oficina CAM convalida ed esegue i comandi disponibili.</figcaption></figure>\n" +
+        "<h2 id=\"mcp-desktop-chat\">Chat IA</h2>\n" +
+        "<p>Apri <strong>Chat IA</strong> nella barra superiore dell’app desktop. Il server MCP esterno può restare\n" +
+        "spento. Prima del primo messaggio scegli un assistente installato e pronto. Per cambiarlo in seguito, scegli\n" +
+        "<strong>Nuova chat</strong>.</p>\n" +
+        "<p>Il pannello è disponibile solo sul desktop. Cerca Codex e Claude Code. Per Antigravity, OpenCode, Mistral Vibe,\n" +
+        "Grok, GitHub Copilot, Qwen Code e Goose compare un avviso perché l’isolamento degli strumenti non è verificato.</p>\n" +
+        "<p>In <strong>Aggiungi o modifica modello…</strong> scegli Ollama o LM Studio in esecuzione su questo computer\n" +
+        "oppure un servizio come OpenAI con la tua chiave API. Seleziona o digita il modello e salva. La chiave resta nel\n" +
+        "gestore delle credenziali del sistema operativo anche se rimuovi il modello. Per cancellarla usa\n" +
+        "<strong>Elimina chiave</strong>.</p>\n" +
+        "<p>Per usare un programma personalizzato compatibile, scegli <strong>Aggiungi o modifica assistente…</strong>.\n" +
+        "Inserisci il programma e un argomento per riga, senza password. Usa solo programmi fidati. Gli assistenti con un\n" +
+        "avviso possono usare strumenti propri fuori dal controllo di Oficina CAM.</p>\n" +
+        "<p>Il messaggio include nome, identificativo e revisione del progetto e le operazioni selezionate. Il fornitore\n" +
+        "dell’assistente online riceve la conversazione e i dati consultati, comprese le viste richieste. Anche un\n" +
+        "programma locale può inoltrarli.</p>\n" +
+        "<ul>\n" +
+        "<li>Ogni conversazione inizia in <strong>Sola lettura</strong>. L’assistente può consultare il progetto.</li>\n" +
+        "<li>Con <strong>Chiedi prima di ogni modifica</strong> controlla nella scheda l’azione, l’operazione e i valori\n" +
+        "come diametro e avanzamento. Scegli <strong>Consenti</strong> o <strong>Nega</strong> prima della scadenza.\n" +
+        "Rifiuta se manca un valore essenziale.</li>\n" +
+        "<li><strong>Modifica senza chiedere, con annullamento</strong> vale solo per questa chat. L’assistente può\n" +
+        "modificare il progetto e calcolare i percorsi. Bozze, cambio di scheda e simulazione richiedono ancora il tuo\n" +
+        "consenso.</li>\n" +
+        "</ul>\n" +
+        "<p>Durante il calcolo, <strong>Ferma</strong> interrompe la risposta e il calcolo in corso. Se la risposta è\n" +
+        "terminata, annulla il calcolo nella finestra di avanzamento.</p>\n" +
+        "<p>Nella scheda originale usa <strong>Annulla modifiche</strong> accanto al messaggio, partendo dal più recente.\n" +
+        "Il limite è di 8 messaggi con modifiche tra tutte le chat. Se il progetto è cambiato in seguito, l’annullamento\n" +
+        "viene rifiutato. I file già salvati restano invariati. Ricalcola i percorsi. Il salvataggio automatico resta\n" +
+        "sospeso fino al prossimo salvataggio manuale.</p>\n" +
+        "<p>L’assistente non può mai esportare G-code né azionare la macchina tramite Oficina CAM. Controlla i parametri\n" +
+        "e la simulazione prima di autorizzare il programma.</p>\n" +
+        "<h2 id=\"mcp-desktop-ativar\">Abilitare " +
         "e collegare</h2>\n<ol>\n<li>Nell’app desktop, fai clic sull’ingranaggio e apri <strong>MCP · Assistenti " +
         "IA</strong>.</li>\n<li>Seleziona <strong>Attiva il server MCP</strong> e fai clic su <strong>Applica</strong>.\n" +
-        "Oficina CAM si connette agli assistenti compatibili rilevati.</li>\n<li>Se installi un assistente in seguito, fai " +
-        "clic su <strong>Connetti</strong> accanto al suo nome.</li>\n<li><strong>Configurato</strong> indica che l’assistente " +
+        "Oficina CAM si connette agli assistenti compatibili rilevati.</li>\n" +
+        "<li>Se l’app non compare, installala, aprila e fai clic su <strong>Aggiorna stato</strong>. Scegli\n" +
+        "<strong>Connetti</strong> accanto al nome. Il pulsante può anche avviare il server con i permessi salvati.</li>\n" +
+        "<li><strong>Configurato</strong> indica che l’assistente " +
         "ha salvato le impostazioni. Non indica se è in corso una conversazione.</li>\n<li>Tieni aperto Oficina CAM. Avvia una " +
         "nuova conversazione con l’assistente e chiedi l’elenco dei progetti.</li>\n</ol>\n<p>Le applicazioni supportate sono " +
         "Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,\nZed, OpenCode, Gemini CLI, GitHub Copilot CLI, " +
         "Muse Code e AtomCode.\nAlcuni assistenti richiedono un riavvio.</p>\n<p><strong>Ultima chiamata</strong> mostra l’ultimo " +
         "comando ricevuto dal server.</p>\n<p>Fai clic su <strong>Disconnetti</strong> per rimuovere la configurazione " +
-        "dall’assistente. Lo stato del server resta invariato.</p>\n<p>Per un altro client locale, seleziona <strong>Attiva il " +
+        "dall’assistente. Lo stato del server resta invariato.</p>\n" +
+        "<p>Per interrompere l’accesso di tutte le app esterne, deseleziona <strong>Attiva il server MCP</strong> e fai\n" +
+        "clic su <strong>Applica</strong>. Le impostazioni restano salvate. Alla riattivazione Oficina CAM prova a\n" +
+        "ricollegare le app rilevate, anche quelle scollegate in precedenza.</p>\n" +
+        "<p>Per un altro client locale, seleziona <strong>Attiva il " +
         "server MCP</strong> e fai clic su <strong>Applica</strong>.\nApri <strong>Configurazione manuale</strong> e scegli " +
         "<strong>Copia configurazione HTTP</strong>.\nIncolla i dati nel client. Usa la porta predefinita <code>49731</code> o " +
         "quella che hai impostato.</p>\n<p>La chiave è richiesta anche in modalità sola lettura. Il server ascolta solo su " +
@@ -97,8 +137,8 @@ export default {
         "MCP</td><td>Inizialmente deselezionato. Applicare inizia o arresta il servizio locale.</td></tr>\n<tr><td>Consenti " +
         "modifiche ai progetti</td><td>Inizialmente incontrollato. Abilita i comandi che cambiano progetti, operazioni, " +
         "selezione o risultati calcolati. Non garantisce l'accesso non limitato ai file system.</td></tr>\n" +
-        "<tr><td>Porta</td><td>Porta TCP locale da 1024 a 65535. Se un altro programma lo sta usando, scegliere uno diverso e " +
-        "anche aggiornare l'indirizzo del client.</td></tr>\n<tr><td>Aggiorna stato</td><td>Controlla il server e cerca di " +
+        "<tr><td>Porta</td><td>Porta TCP locale da 1024 a 65535. Solo le connessioni manuali richiedono " +
+        "il nuovo indirizzo.</td></tr>\n<tr><td>Aggiorna stato</td><td>Controlla il server e cerca di " +
         "nuovo gli assistenti su questo computer.</td></tr>\n<tr><td>Indirizzo locale</td><td>URL che il client deve usare, " +
         "incluso <code>/mcp</code>.</td></tr>\n<tr><td>Mostra chiave / Nascondi chiave / Copia chiave</td><td>La chiave è " +
         "inizialmente nascosta. Copiala solo al client che può accedere all'applicazione.</td></tr>\n<tr><td>Genera nuova " +
@@ -206,8 +246,8 @@ export default {
         "id=\"mcp-desktop-problemas\">Quando una connessione o un comando non riesce</h2>\n" +
         "<table><thead><tr><th>Situazione</th><th>Cosa controllare</th></tr></thead><tbody>\n<tr><td>Connessione rifiutata o " +
         "disattivata del server</td><td>Mantenere il desktop aperto, attivare il server, applicare e scegliere Aggiorna stato. " +
-        "Controllare la porta e l'indirizzo completo.</td></tr>\n<tr><td>Porto occupato</td><td>Scegliere un'altra porta " +
-        "gratuita e copiare nuovamente la configurazione al client.</td></tr>\n<tr><td>Autenticazione respinta</td><td>Per le " +
+        "Controllare la porta e l'indirizzo completo.</td></tr>\n<tr><td>Porta occupata</td><td>Scegli una porta libera, " +
+        "fai clic su Applica e aggiorna solo le connessioni manuali.</td></tr>\n<tr><td>Autenticazione respinta</td><td>Per le " +
         "connessioni manuali, controlla l’intestazione Bearer e usa la chiave attuale.</td></tr>\n<tr><td>Modifiche non " +
         "consentite</td><td>Abilitare Consenti modifiche ai progetti solo quando si desidera che il cliente per eseguire tali " +
         "azioni; le query non hanno bisogno di questo permesso.</td></tr>\n<tr><td>Progetto, revisione o attività " +

@@ -76,17 +76,59 @@ export default {
         "CAM</text><text x=\"666\" y=\"89\">Données et trajectoires</text></g><g stroke=\"#4381a6\" stroke-width=\"3\" " +
         "fill=\"none\"><path d=\"M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 " +
         "6\"/></g></svg><figcaption>Le client AI interprète votre demande; Oficina CAM valide et exécute les commandes " +
-        "disponibles.</figcaption></figure>\n<h2 id=\"mcp-desktop-ativar\">Activer et se connecter</h2>\n<ol>\n<li>Dans " +
+        "disponibles.</figcaption></figure>\n" +
+        "<h2 id=\"mcp-desktop-chat\">Discussion IA</h2>\n" +
+        "<p>Dans la barre supérieure de l’application de bureau, ouvrez <strong>Discussion IA</strong>. Le serveur MCP\n" +
+        "externe peut rester désactivé. Avant le premier message, choisissez un assistant installé et prêt. Pour en\n" +
+        "changer ensuite, cliquez sur <strong>Nouvelle discussion</strong>.</p>\n" +
+        "<p>Ce panneau existe uniquement sur ordinateur. Il recherche Codex et Claude Code. Pour Antigravity, OpenCode,\n" +
+        "Mistral Vibe, Grok, GitHub Copilot, Qwen Code et Goose, un avertissement signale que l’isolation des outils n’a pas\n" +
+        "été vérifiée.</p>\n" +
+        "<p>Dans <strong>Ajouter ou modifier un modèle…</strong>, choisissez Ollama ou LM Studio en cours d’exécution sur\n" +
+        "cet ordinateur, ou un service comme OpenAI avec votre clé API. Sélectionnez ou saisissez le modèle et\n" +
+        "enregistrez. La clé reste dans le coffre du système d’exploitation, même si vous supprimez le modèle. Pour la\n" +
+        "retirer, utilisez <strong>Effacer la clé</strong>.</p>\n" +
+        "<p>Pour utiliser votre propre programme compatible, choisissez\n" +
+        "<strong>Ajouter ou modifier un assistant…</strong>. Indiquez le programme et un argument par ligne, sans mot de\n" +
+        "passe. Utilisez uniquement des programmes de confiance. Les assistants signalés par un avertissement peuvent\n" +
+        "utiliser leurs propres outils hors du contrôle d’Oficina CAM.</p>\n" +
+        "<p>Le message contient le nom, l’identifiant et la révision du projet ainsi que les opérations cochées. Le\n" +
+        "fournisseur de l’assistant en ligne reçoit la discussion et les données consultées, y compris les vues\n" +
+        "demandées. Un programme local peut aussi les transmettre.</p>\n" +
+        "<ul>\n" +
+        "<li>Chaque discussion commence en <strong>Lecture seule</strong>. L’assistant peut consulter le projet.</li>\n" +
+        "<li>Avec <strong>Demander avant chaque modification</strong>, vérifiez sur la fiche l’action, l’opération et les\n" +
+        "valeurs comme le diamètre et l’avance. Choisissez <strong>Autoriser</strong> ou <strong>Refuser</strong> avant\n" +
+        "la fin du délai. Refusez si une valeur indispensable manque.</li>\n" +
+        "<li><strong>Modifier sans demander, avec annulation</strong> vaut pour cette discussion uniquement. L’assistant\n" +
+        "peut modifier le projet et calculer les trajectoires. Les brouillons, les changements d’onglet et la simulation\n" +
+        "demandent encore votre accord.</li>\n" +
+        "</ul>\n" +
+        "<p>Pendant le calcul, <strong>Arrêter</strong> interrompt la réponse et le calcul en cours. Si la réponse est\n" +
+        "terminée, annulez dans la fenêtre de progression.</p>\n" +
+        "<p>Dans l’onglet d’origine, cliquez sur <strong>Annuler les modifications</strong> près du message, en\n" +
+        "commençant par le plus récent. La limite est de 8 messages avec modifications, toutes discussions confondues.\n" +
+        "Toute modification ultérieure du projet bloque l’annulation. Les fichiers déjà enregistrés restent tels quels.\n" +
+        "Recalculez les trajectoires. L’enregistrement automatique reprend au prochain enregistrement manuel.</p>\n" +
+        "<p>L’assistant ne peut jamais exporter de G-code ni commander la machine via Oficina CAM. Vérifiez les\n" +
+        "paramètres et la simulation avant de valider le programme.</p>\n" +
+        "<h2 id=\"mcp-desktop-ativar\">Activer et se connecter</h2>\n<ol>\n<li>Dans " +
         "l’application de bureau, cliquez sur la roue dentée et ouvrez <strong>MCP · Assistants IA</strong>.</li>\n<li>Cochez " +
         "<strong>Activer le serveur MCP</strong> et cliquez sur <strong>Appliquer</strong>.\nOficina CAM se connecte aux " +
-        "assistants compatibles détectés.</li>\n<li>Si vous installez un assistant plus tard, cliquez sur " +
-        "<strong>Connecter</strong> à côté de son nom.</li>\n<li><strong>Configuré</strong> signifie que l’assistant a " +
+        "assistants compatibles détectés.</li>\n" +
+        "<li>Si une application manque, installez-la et ouvrez-la. Cliquez sur <strong>Actualiser l’état</strong> puis\n" +
+        "sur <strong>Connecter</strong>. Ce bouton peut aussi démarrer le serveur avec les autorisations\n" +
+        "enregistrées.</li>\n" +
+        "<li><strong>Configuré</strong> signifie que l’assistant a " +
         "enregistré les paramètres. Cela ne confirme pas qu’une conversation est en cours.</li>\n<li>Gardez Oficina CAM " +
         "ouvert. Lancez une nouvelle conversation avec l’assistant et demandez la liste des projets.</li>\n</ol>\n<p>Les " +
         "applications prises en charge sont Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf,\nZed, OpenCode, " +
         "Gemini CLI, GitHub Copilot CLI, Muse Code et AtomCode.\nCertains assistants doivent être redémarrés.</p>\n" +
         "<p><strong>Dernier appel</strong> indique la dernière commande reçue par le serveur.</p>\n<p>Cliquez sur " +
         "<strong>Déconnecter</strong> pour retirer la configuration de l’assistant. L’état du serveur reste inchangé.</p>\n" +
+        "<p>Pour couper l’accès de toutes les applications externes, décochez <strong>Activer le serveur MCP</strong>\n" +
+        "puis cliquez sur <strong>Appliquer</strong>. Les réglages restent enregistrés. À la réactivation, Oficina CAM\n" +
+        "tente de reconnecter les applications détectées, même celles que vous aviez déconnectées.</p>\n" +
         "<p>Pour un autre client local, cochez <strong>Activer le serveur MCP</strong> et cliquez sur " +
         "<strong>Appliquer</strong>.\nOuvrez <strong>Configuration manuelle</strong> et cliquez sur <strong>Copier la " +
         "configuration HTTP</strong>.\nCollez les paramètres dans le client. Utilisez le port par défaut <code>49731</code> ou " +
@@ -98,8 +140,8 @@ export default {
         "MCP</td><td>Initialement décoché. Appliquer commence ou arrête le service local.</td></tr>\n<tr><td>Autoriser la " +
         "modification des projets</td><td>Initialement non coché. Permet des commandes qui changent les projets, les " +
         "opérations, la sélection ou les résultats calculés. Il n'accorde pas un accès illimité au système de " +
-        "fichiers.</td></tr>\n<tr><td>Port</td><td>Port TCP local de 1024 à 65535. Si un autre programme l'utilise, choisissez " +
-        "un autre et mettez à jour l'adresse du client.</td></tr>\n<tr><td>Actualiser l’état</td><td>Vérifie le serveur et " +
+        "fichiers.</td></tr>\n<tr><td>Port</td><td>Port TCP local de 1024 à 65535. Seules les connexions manuelles " +
+        "exigent la nouvelle adresse.</td></tr>\n<tr><td>Actualiser l’état</td><td>Vérifie le serveur et " +
         "recherche à nouveau les assistants sur cet ordinateur.</td></tr>\n<tr><td>Adresse locale</td><td>URL que le client " +
         "doit utiliser, y compris <code>/mcp</code>.</td></tr>\n<tr><td>Afficher la clé / Masquer la clé / Copier la " +
         "clé</td><td>La clé est initialement cachée. Copiez-la uniquement au client qui peut accéder à " +
@@ -208,8 +250,8 @@ export default {
         "l'interface.</p>\n<h2 id=\"mcp-desktop-problemas\">Quand une connexion ou une commande échoue</h2>\n" +
         "<table><thead><tr><th>Situation actuelle</th><th>Quoi vérifier</th></tr></thead><tbody>\n<tr><td>Connexion refusée ou " +
         "serveur désactivé</td><td>Gardez le bureau ouvert, activez le serveur, appliquez et cliquez sur Actualiser l’état. " +
-        "Vérifiez le port et l'adresse complète.</td></tr>\n<tr><td>Port occupé</td><td>Choisissez un autre port gratuit et " +
-        "copiez à nouveau la configuration au client.</td></tr>\n<tr><td>Authentification rejetée</td><td>Pour les connexions " +
+        "Vérifiez le port et l'adresse complète.</td></tr>\n<tr><td>Port occupé</td><td>Choisissez un port libre, puis Appliquer. " +
+        "Modifiez uniquement les connexions manuelles.</td></tr>\n<tr><td>Authentification rejetée</td><td>Pour les connexions " +
         "manuelles, vérifiez l’en-tête Bearer et utilisez la clé actuelle.</td></tr>\n<tr><td>Changements non " +
         "autorisés</td><td>Activer Autoriser les modifications de projet uniquement lorsque vous voulez que le client effectue " +
         "ces actions; les requêtes n'ont pas besoin de cette autorisation.</td></tr>\n<tr><td>Projet, révision ou tâche " +

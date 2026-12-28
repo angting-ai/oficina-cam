@@ -22,6 +22,42 @@ const cutting={
  meshTolerance:'Tolerância do percurso · mm',
  resolution:'Resolução · mm',
  areaMode:'Limitar pela área',
+ areaFaces:'Faces selecionadas',
+ originRef:'Referência XY do zero',
+ originPoint:'Origem G54',
+ originZ:'Referência Z do zero',
+ originAxis:'Direção de X positivo',
+ originGeometry:'Origem',
+ point:'Coordenadas · mm',
+ dxfPocketIslands:'Ilhas preservadas',
+ islands:'ilhas',
+ dxfProfileIds:'Perfil DXF',
+ adaptive2dStrategy:'Estratégia de desbaste',
+ adaptive2dMotion:'Movimento no Mach3',
+ adaptive2dCircular:'Modo de passadas circulares',
+ adaptive2dHelixDiameter:'Diâmetro da hélice · mm',
+ adaptive2dFinish:'Passe de acabamento',
+ adaptive2dReserve:'Reserva para acabamento · mm',
+ optimizeAdaptiveLinks:'Otimizar ligações',
+ fixtures:'Fixadores',
+ type:'Tipo',
+ width:'Largura · mm',
+ height:'Altura · mm',
+ pitch:'Passo · mm',
+ operations:'Operações',
+ selectionRefs:'Seleção',
+ selectionRef:'Seleção',
+ toolIds:'Ferramentas',
+ assemblyIds:'Montagem',
+ postId:'PÓS-PROCESSADOR',
+ toolpathIds:'Percursos das operações',
+ view:'Vista 3D',
+ play:'Reproduzir',
+ replaceExisting:'Substituir',
+ newProject:'Novo projeto',
+ modelId:'Modelo',
+ format:'Formato do modelo',
+ unit:'Unidade de origem',
  limitTopRef:'Referência do limite superior',
  limitTopOffset:'Deslocamento · mm',
  limitBottomRef:'Referência do limite inferior',
@@ -59,10 +95,18 @@ const cutting={
 };
 const common=new Set([
  'operationId','operationIds','projectId','expectedRevision','parameters','name','toolNumber','toolId',
- 'machineId','materialId','setup','stockSize','rotation','top','bottomMargin'
+ 'machineId','materialId','setup','stockSize','rotation','top','bottomMargin',
+ 'draftId','jobId','planId','policyId','intentId','contractVersion','catalogVersion','baseRevision','candidate',
+ 'sourceRef','bodyId','mode','frame','workOffset','reportId','compareToReportId','presetId','stale'
 ]);
 
-function label(key,words,language){
+function label(key,words,language,path){
+ if(key==='depth'&&/^(fixtures|operations)\[/.test(path))return translateText('Profundidade · mm',language);
+ if(key==='clearance')return words.clearance+' · mm';
+ if(['x','y','z'].includes(key))return key.toUpperCase()+' · mm';
+ if(key==='setupId')return words.setup;
+ if(key==='id')return 'ID';
+ if(key==='access')return words.direction;
  if(Object.hasOwn(cutting,key)){
   const title=translateText(cutting[key],language);
   if(key==='limitTopOffset'||key==='limitBottomOffset'){
@@ -87,7 +131,7 @@ export function approvalValues(item,words,language){
   let unit='';
   const parts=path.split('.').map(part=>{
    const [key,index]=part.split('[');
-   const [title,suffix]=label(key,words,language).split(' · ');
+   const [title,suffix]=label(key,words,language,path).split(' · ');
    unit=suffix;
    return title+(index?' ['+index:'');
   });

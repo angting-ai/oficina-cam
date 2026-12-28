@@ -415,12 +415,40 @@ export const workflowChapters = [
     html: `
 <p>MCP lets a compatible AI assistant inspect Oficina CAM desktop and, when you allow it, program a project through structured commands. The assistant uses the tools published by the application; it does not need to click every field in the interface. The server runs on the same computer while Oficina CAM is open. The web version does not include this server.</p>
 <figure><svg viewBox="0 0 760 155" role="img" aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc" xmlns="http://www.w3.org/2000/svg"><title id="mcp-desktop-fluxo-title">From assistant to CAM project</title><desc id="mcp-desktop-fluxo-desc">The AI client sends authenticated commands to the local server. Project commands identify the work, and the application validates changes before calculating CAM.</desc><g fill="#eaf3fb" stroke="#6a879a" stroke-width="2"><rect x="8" y="30" width="165" height="80" rx="8"/><rect x="200" y="30" width="165" height="80" rx="8"/><rect x="392" y="30" width="165" height="80" rx="8"/><rect x="584" y="30" width="165" height="80" rx="8"/></g><g fill="#18384c" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle"><text x="90" y="62">AI client</text><text x="90" y="89">MCP commands</text><text x="282" y="62">Local server</text><text x="282" y="89">Key + permission</text><text x="474" y="62">Identified project</text><text x="474" y="89">Revision checked</text><text x="666" y="62">Oficina CAM</text><text x="666" y="89">Data and toolpaths</text></g><g stroke="#4381a6" stroke-width="3" fill="none"><path d="M177 70h17m-7-6 7 6-7 6 M369 70h17m-7-6 7 6-7 6 M561 70h17m-7-6 7 6-7 6"/></g></svg><figcaption>The AI client interprets your request; Oficina CAM validates and executes the available commands.</figcaption></figure>
+<h2 id="mcp-desktop-chat">AI chat</h2>
+<p>Open <strong>AI chat</strong> on the desktop toolbar. The external MCP server can stay off. Choose an installed assistant
+marked ready before sending your first message. To switch later, choose <strong>New conversation</strong>.</p>
+<p>This desktop-only panel looks for Codex and Claude Code. It also lists Antigravity, OpenCode, Mistral Vibe,
+Grok, GitHub Copilot, Qwen Code and Goose with a warning that their tools may operate independently.</p>
+<p>Use <strong>Add or edit model…</strong> for Ollama or LM Studio running on this computer, or for a service such as OpenAI
+with your API key. Pick or type the model name and save. The operating system stores the key in its credential vault. Removing
+the model leaves the key in place. Use <strong>Delete key</strong> to delete it.</p>
+<p>For a compatible custom program, choose <strong>Add or edit assistant…</strong>. Enter the program and one argument per
+line. Leave out passwords. Use only trusted programs. Assistants with a warning can use their own tools outside Oficina CAM’s
+control.</p>
+<p>Your message includes the project name, ID, revision and checked operations. The online assistant’s provider receives the
+conversation and the project data it reads, including requested views. Local programs can also forward data.</p>
+<ul>
+<li>Every conversation starts in <strong>Read only</strong>. The assistant can inspect the project.</li>
+<li>With <strong>Ask before each change</strong>, check the action, operation and values such as diameter and feed on the
+card. Choose <strong>Allow</strong> or <strong>Deny</strong> before time runs out. Deny if a critical value is missing.</li>
+<li><strong>Change without asking, with undo</strong> applies to this conversation only. The assistant can edit the project
+and calculate toolpaths. Drafts, tab changes and simulation still require approval.</li>
+</ul>
+<p>During calculation, use <strong>Stop</strong> to interrupt the reply and its running calculation. If the reply has ended,
+cancel in the progress window.</p>
+<p>In the original tab, choose <strong>Undo changes</strong> beside the message, newest first. You can undo up to the last 8
+messages with changes across conversations. A later project change blocks undo. Files already saved stay as written.
+Recalculate toolpaths. Autosave pauses until you save manually.</p>
+<p>The assistant can never export G-code or run the machine through Oficina CAM. Check the parameters and simulation before
+releasing the program.</p>
 <h2 id="mcp-desktop-ativar">Enable and connect</h2>
 <ol>
 <li>In the desktop app, click the gear and open <strong>MCP · AI assistants</strong>.</li>
 <li>Select <strong>Enable MCP server</strong> and click <strong>Apply</strong>.
 Oficina CAM connects to the supported assistants it finds.</li>
-<li>If you install an assistant later, click <strong>Connect</strong> next to it.</li>
+<li>If an app is missing, install and open it, then click <strong>Refresh status</strong>. Choose <strong>Connect</strong>
+beside its name. This can also start the server with its saved permissions.</li>
 <li><strong>Configured</strong> means the assistant has saved the settings. It does not indicate an active conversation.</li>
 <li>Keep Oficina CAM open. Start a new conversation in the assistant and ask it to list your projects.</li>
 </ol>
@@ -429,6 +457,8 @@ Zed, OpenCode, Gemini CLI, GitHub Copilot CLI, Muse Code and AtomCode.
 Some assistants need a restart.</p>
 <p><strong>Last call</strong> shows the last command the server received.</p>
 <p>Click <strong>Disconnect</strong> to remove the settings from that assistant. This leaves the server in its current state.</p>
+<p>To stop all external access, clear <strong>Enable MCP server</strong> and click <strong>Apply</strong>. The settings stay
+saved. Enabling it again tries to connect detected apps again, including those you disconnected.</p>
 <p>To use another local client, select <strong>Enable MCP server</strong> and click <strong>Apply</strong>.
 Open <strong>Manual configuration</strong> and click <strong>Copy HTTP configuration</strong>.
 Paste the settings into the client. Use the default port <code>49731</code> or the port you applied.</p>
@@ -437,7 +467,7 @@ Paste the settings into the client. Use the default port <code>49731</code> or t
 <table><thead><tr><th>Control</th><th>Use</th></tr></thead><tbody>
 <tr><td>Enable MCP server</td><td>Initially unchecked. Apply starts or stops local service.</td></tr>
 <tr><td>Allow project changes</td><td>Initially unchecked. Enables commands that change projects, operations, selection or calculated results. It does not grant unrestricted file-system access.</td></tr>
-<tr><td>Port</td><td>Local TCP port from 1024 to 65535. If another program is using it, choose a different one and also update the client's address.</td></tr>
+<tr><td>Port</td><td>Local TCP port from 1024 to 65535. Only manual connections need the new address.</td></tr>
 <tr><td>Refresh status</td><td>Checks the server and searches this computer for assistants again.</td></tr>
 <tr><td>Local address</td><td>URL the client must use, including <code>/mcp</code>.</td></tr>
 <tr><td>Show key / Hide key / Copy key</td><td>The key is initially hidden. Copy it only to the client that may access the application.</td></tr>
@@ -494,7 +524,7 @@ Paste the settings into the client. Use the default port <code>49731</code> or t
 <h2 id="mcp-desktop-problemas">When a connection or command fails</h2>
 <table><thead><tr><th>Situation</th><th>What to check</th></tr></thead><tbody>
 <tr><td>Connection refused or server disabled</td><td>Keep desktop open, enable the server, apply and use Refresh status. Check the port and complete address.</td></tr>
-<tr><td>Port occupied</td><td>Choose another free port and copy the configuration to the client again.</td></tr>
+<tr><td>Port occupied</td><td>Choose a free port and click Apply. Update only manual connections.</td></tr>
 <tr><td>Authentication rejected</td><td>For manual connections, check the Bearer header and use the current key.</td></tr>
 <tr><td>Changes not allowed</td><td>Enable Allow project changes only when you want the client to perform those actions; queries do not need this permission.</td></tr>
 <tr><td>Outdated project, revision or task</td><td>List and query the project or task again. Do not silently switch to another job or assume a calculation finished.</td></tr>

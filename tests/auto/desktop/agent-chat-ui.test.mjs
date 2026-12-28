@@ -598,3 +598,43 @@ test('undo appears once at turn end and only a local click can restore the messa
  assert.equal(buttons().length,0);
  view.destroy();
 });
+
+test('approval cards name the catalog fields and preserve machining units in all nine languages',()=>{
+ const catalog=JSON.parse(readFileSync(new URL('../../../src/desktop/mcp-tools.json',import.meta.url),'utf8'));
+ const paths=new Set();
+ function collect(schema,path=''){
+  for(const [key,value] of Object.entries(schema.properties??{})){
+   if(key==='dataBase64')continue;
+   const next=path?path+'.'+key:key;
+   paths.add(next);
+   collect(value,next);
+  }
+  if(schema.items)collect(schema.items,path+'[1]');
+  for(const variant of schema.anyOf??schema.oneOf??[])collect(variant,path);
+ }
+ for(const tool of catalog.tools){
+  if(!tool.annotations.readOnlyHint&&chatMessages.en.tools[tool.name])collect(tool.inputSchema);
+ }
+ const extra=['adaptive2dStrategy','adaptive2dMotion','adaptive2dCircular','adaptive2dHelixDiameter','adaptive2dFinish',
+  'adaptive2dReserve','optimizeAdaptiveLinks','dxfPocketIslands','dxfProfileIds'];
+ for(const key of extra)paths.add('parameters.'+key);
+ paths.add('setup.originGeometry.point[1]');
+ const fields=[...paths].map(path=>({path,value:2}));
+ for(const [lang,words] of Object.entries(chatMessages)){
+  const rows=approvalValues({summary:{fields}},words,lang);
+  for(const [i,{path}] of fields.entries()){
+   const label=rows[i].split('  ')[0].split(' › ').at(-1);
+   assert.ok(label&&!label.includes('undefined'),lang+' '+path);
+   assert.notEqual(label,path.split('.').at(-1),lang+' '+path);
+  }
+  const row=path=>rows[fields.findIndex(field=>field.path===path)];
+  for(const path of ['parameters.adaptive2dReserve','parameters.adaptive2dHelixDiameter','setup.originGeometry.point[1]',
+   'fixtures[1].width','fixtures[1].depth','fixtures[1].clearance','operations[1].parameters.pitch']){
+   assert.match(row(path),/  2 (mm|мм)$/,lang+' '+path);
+  }
+  assert.match(row('parameters.adaptiveRampAngle'),/  2 °$/);
+  assert.match(row('setup.originZValue'),/G54 Z  2 mm$/);
+  assert.match(row('setup.originPoint'),/  2$/);
+  assert.notEqual(row('fixtures[1].depth').split(' › ').at(-1),row('parameters.depth').split(' › ').at(-1));
+ }
+});

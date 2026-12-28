@@ -224,6 +224,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
     const fresh=checkTarget({projectId:s.id,expectedRevision:s.revision});
     mcpAssert(fresh.identity===s.identity&&fresh.documentGeneration===s.documentGeneration&&fresh.setupId===s.setupId&&
      fresh.originalModel===s.originalModel&&fresh.model===s.model&&fresh.entries===s.entries&&fresh.stockStamp===s.stockStamp,'REVISION_CONFLICT','Refresh the project.');
+    mcpAssert(!fresh.setup?.originGeometry?.stale,'APP_BUSY',originReviewMessage);
     idle();
     return ports.calculate(operationId,control);
    });

@@ -14,6 +14,8 @@ import {CAM_HELP,CAM_COMMAND_HELP,CAM_TAB_HELP} from '../../../src/ui/help-conte
 import {translateText} from '../../../src/i18n/i18n.js';
 import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
 import {readDXF,prepareDXFDrawing,dxfStockModel,dxfPaths} from '../../../src/importers/dxf.js';
+import {assistants as installedAssistants} from '../../../src/desktop/agent-chat-session.js';
+import {chatMessages} from '../../../src/desktop/agent-chat-messages.js';
 import {clientMessages} from '../../../src/desktop/mcp-clients.js';
 import {MCP_TOOLS} from '../../../src/desktop/mcp-schema.js';
 import {linkingCaptions} from '../../../docs/manual/shared/linking-copy.mjs';
@@ -211,6 +213,14 @@ for(const language of languages){
  assert.ok(solidcraft.includes('aria-labelledby="modelo-solidcraft-fluxo-title"'),language+': accessible embedded SolidCraft diagram');
  assert.doesNotMatch(model,/<strong>SolidCraft<\/strong> (?:na barra superior|button in the desktop toolbar|de la barra superior)/,'no obsolete dedicated header button instructions');
  const mcp=articles(html).find(([,id])=>id==='mcp-desktop')?.[2];assert.ok(mcp,language+': dedicated MCP chapter');
+ const chat=mcp.split('id="mcp-desktop-chat"')[1]?.split('id="mcp-desktop-ativar"')[0];
+ const words=chatMessages[language];
+ assert.ok(guide.includes('href="#mcp-desktop-chat"')&&guide.includes(words.toggle),language+' chat news');
+ const controls=['toggle','fresh','configure','configureProgram','forget','read','ask','edits','allow','deny','stop','undo'];
+ const chatTerms=[...Object.values(installedAssistants),'Ollama','LM Studio','API','8',language==='de'?'G-Code':'G-code'];
+ for(const term of [...controls.map(key=>words[key]),...chatTerms]){
+  assert.ok(chat?.includes(term),language+' chat guide '+term);
+ }
  const {connect,connected,disconnect,manual}=clientMessages[language];
  const assistants=['Codex','Claude Code','Claude Desktop','Cursor','VS Code','Windsurf','Zed','OpenCode',
   'Gemini CLI','GitHub Copilot CLI','Muse Code','AtomCode'];

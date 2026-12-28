@@ -5,10 +5,11 @@ export function recalculationNavigation(dialog,onEscape){
  const doc=dialog.ownerDocument,win=doc.defaultView;
  let release=null;
  function stop(){release?.();release=null;}
- function start(){
+ function start(chat=false){
   if(!('inert' in doc.body)||typeof dialog.show!=='function')return false;
   stop();
-  const allowed='#view, .ribbon-split-toggle, #program-list, #tree-context-menu, #recalc-dialog';
+  const panel='#agent-chat, #agent-chat-toggle';
+  const allowed=chat?panel+', #recalc-dialog':'#view, .ribbon-split-toggle, #program-list, #tree-context-menu, #recalc-dialog';
   const live=new Set(doc.querySelectorAll(allowed)),parents=new Set();
   for(const item of live)for(let el=item.parentElement;el&&el!==doc.documentElement;el=el.parentElement)parents.add(el);
   const changed=[],events=new AbortController();
@@ -25,7 +26,15 @@ export function recalculationNavigation(dialog,onEscape){
     const target=event.target;
     // Keep separate native review/permission dialogs fully modal.
     if(target.closest?.('dialog:modal'))return;
-    if(event.type==='keydown'){
+    if(chat){
+     const inside=target.closest?.(panel);
+     if(event.type==='keydown'){
+      if(event.key==='Tab')return;
+      if(event.key==='Escape'&&!inside)onEscape();
+      else if((inside||target.closest?.('#project-cancel'))&&!event.ctrlKey&&!event.metaKey&&!event.altKey)return;
+     }else if(event.type==='click'&&(inside||target.closest?.('#project-cancel')))return;
+     else if(inside&&['beforeinput','input','change'].includes(event.type))return;
+    }else if(event.type==='keydown'){
      if(event.key==='Escape')onEscape();
      else if(!event.ctrlKey&&!event.metaKey&&!event.altKey)return;
     }else if(event.type==='click'&&target.closest?.('#project-cancel, .ribbon-split-toggle, #view'))return;

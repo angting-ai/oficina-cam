@@ -7,6 +7,9 @@ export const newsChapters={
 <p>Sıfır noktası seçicisinde vurgulanan dairesel kenara tıklayarak X ve Y sıfırını delik merkezine taşıyın. Değişmeyen Z değerini kontrol edin.</p>
 <p>Masaüstü uygulaması İngilizce kılavuzu içerir. Başlangıçta, güncellemeden sonra ve dil değiştiğinde yerel kopyayı denetler, gerekirse seçilen dildeki kılavuzu indirir. Çevrimdışıyken uyumlu bir kopyayı veya İngilizceyi kullanır ve bağlantı geri geldiğinde yeniden dener.</p>
 <p>Yetkili bir yapay zekâ istemcisi masaüstünde MCP v2 ile özel bir işlem taslağı hazırlayabilir. Takım yollarını CAM motoru hesaplar. Programı onaylamadan önce kurulumu ve simülasyonu denetleyin. Kurulabilir eklentilerin ayrı izinleri vardır.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Yapay zekâ</a></h2>
+<p>Masaüstünde asistanla sohbet edin ve projeyi değiştirip değiştiremeyeceğine karar verin. Sunucuyu etkinleştirdiğinizde
+desteklenen 12 uygulama arasından bulunanlara bağlanılır.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2B Pah Kırma</a></h2>
 <p>Aynı Z yüksekliğindeki kenarları veya zincirleri seçin. Tek bir parçadaki bir kenarın kesme tarafını değiştirmek için oka tıklayın.</p>
@@ -39,6 +42,9 @@ export const newsChapters={
 <p>W trybie wyboru punktu zerowego kliknij podświetloną krawędź kołową, aby ustawić X i Y w środku otworu. Sprawdź Z, które zachowuje swoją wartość.</p>
 <p>Wersja komputerowa zawiera angielską instrukcję. Przy uruchomieniu, po aktualizacji i po zmianie języka sprawdza kopię lokalną i w razie potrzeby pobiera właściwą wersję. Bez sieci korzysta ze zgodnej kopii lub z wersji angielskiej. Po odzyskaniu połączenia ponawia próbę.</p>
 <p>Upoważniony klient AI może przygotować prywatny szkic operacji za pomocą MCP v2 na komputerze. Silnik CAM oblicza ścieżki narzędzia. Przed zatwierdzeniem programu sprawdź ustawienia i symulację. Instalowane wtyczki mają osobne uprawnienia.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Czat z AI</a></h2>
+<p>Na komputerze możesz rozmawiać z asystentem i decydować, czy może zmieniać projekt. Włączenie serwera łączy wykryte
+aplikacje spośród 12 obsługiwanych.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Fazowanie 2D</a></h2>
 <p>Wybierz krawędzie lub łańcuchy na tej samej wysokości Z. Kliknij strzałkę, aby zmienić stronę skrawania jednej krawędzi w jednej części.</p>
@@ -71,6 +77,9 @@ export const newsChapters={
 <p>In the origin picker, click the highlighted circular rim to set X and Y to the hole center. Check Z, which keeps its previous value.</p>
 <p>The desktop app includes the English manual. At startup, after updates and on language changes it checks the local copy and downloads the matching edition when needed. Offline, it uses a compatible copy or English and retries when the connection returns.</p>
 <p>An authorized AI client can use MCP v2 on desktop to prepare a private operation draft. The CAM engine calculates the toolpaths. Check the setup and simulation before releasing a program. Installable plugins have separate permissions.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">AI chat</a></h2>
+<p>On desktop, chat with an assistant and choose whether it can edit the project. Enabling the server connects the apps it
+finds among 12 supported applications.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2D Chamfer</a></h2>
 <p>Select edges or connected chains at the same Z height. Click an arrow to flip the cutting side for one edge on one part.</p>
@@ -104,6 +113,9 @@ export const newsChapters={
 <p>No seletor da origem, clique na borda circular destacada para usar o centro do furo em X e Y. Confira o Z, que permanece como estava.</p>
 <p>O desktop inclui o manual em inglês. Ao iniciar, atualizar ou trocar de idioma, o aplicativo verifica a cópia local e baixa a edição correspondente quando necessário. Sem conexão, usa uma cópia compatível ou o inglês e tenta novamente quando a rede volta.</p>
 <p>Um cliente de IA autorizado via MCP v2 no desktop pode preparar um rascunho privado de operações. O motor CAM calcula os percursos. Confira a preparação e a simulação antes de liberar o programa. Os plugins instaláveis têm permissões próprias.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Conversa com IA</a></h2>
+<p>No desktop, converse com um assistente e escolha se ele pode alterar o projeto. Ativar o servidor conecta os aplicativos
+encontrados entre os 12 compatíveis.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chanfro 2D</a></h2>
 <p>Selecione arestas ou cadeias na mesma altura Z. Clique na seta para inverter o lado de corte de uma aresta em uma peça.</p>
@@ -137,6 +149,9 @@ export const newsChapters={
 <p>En el selector de origen, pulse el borde circular resaltado para situar X e Y en el centro del agujero. Revise Z, que conserva su valor.</p>
 <p>La aplicación de escritorio incluye el manual en inglés. Al iniciar, actualizar o cambiar de idioma comprueba la copia local y descarga la edición necesaria. Sin conexión usa una copia compatible o el inglés y vuelve a intentarlo al recuperar la red.</p>
 <p>Un cliente de IA autorizado puede preparar un borrador privado de operaciones mediante MCP v2 en el escritorio. El motor CAM calcula las trayectorias. Compruebe la preparación y la simulación antes de autorizar el programa. Los complementos instalables tienen permisos propios.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Chat con IA</a></h2>
+<p>En el escritorio puede conversar con un asistente y decidir si puede modificar el proyecto. Al activar el servidor se
+conectan las aplicaciones detectadas entre las 12 compatibles.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chaflán 2D</a></h2>
 <p>Seleccione aristas o cadenas a la misma altura Z. Pulse una flecha para invertir el lado de corte de una arista en una pieza.</p>
@@ -170,6 +185,9 @@ export const newsChapters={
 <p>Dans le sélecteur d’origine, cliquez sur le bord circulaire en surbrillance pour placer X et Y au centre du trou. Vérifiez Z, qui conserve sa valeur.</p>
 <p>L’application de bureau inclut le manuel anglais. Au démarrage, après une mise à jour et lors d’un changement de langue, elle vérifie la copie locale et télécharge si besoin l’édition correspondante. Hors ligne, elle utilise une copie compatible ou la version anglaise et réessaie au retour de la connexion.</p>
 <p>Un client d’IA autorisé peut préparer un brouillon privé des opérations via MCP v2 sur ordinateur. Le moteur FAO calcule les trajectoires. Vérifiez le montage et la simulation avant de valider le programme. Les extensions installables ont des autorisations distinctes.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Discussion IA</a></h2>
+<p>Sur ordinateur, discutez avec un assistant et décidez s’il peut modifier le projet. L’activation du serveur connecte les
+applications détectées parmi les 12 prises en charge.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Chanfrein 2D</a></h2>
 <p>Sélectionnez des arêtes ou des chaînes à la même hauteur Z. Cliquez sur la flèche pour inverser le côté de coupe d’une arête sur une seule pièce.</p>
@@ -203,6 +221,9 @@ export const newsChapters={
 <p>Klicken Sie bei der Nullpunktauswahl auf den hervorgehobenen Kreisrand, um X und Y auf die Bohrungsmitte zu setzen. Prüfen Sie Z. Der bisherige Wert bleibt erhalten.</p>
 <p>Die Desktop-App enthält das englische Handbuch. Beim Start, nach Updates und beim Sprachwechsel prüft sie die lokale Kopie und lädt bei Bedarf die passende Ausgabe herunter. Offline verwendet sie eine kompatible Kopie oder die englische Ausgabe. Sobald wieder eine Verbindung besteht, versucht sie es erneut.</p>
 <p>Ein autorisierter KI-Client kann auf dem Desktop über MCP v2 einen privaten Arbeitsentwurf erstellen. Die CAM-Engine berechnet die Werkzeugwege. Prüfen Sie Einrichtung und Simulation vor der Programmfreigabe. Installierbare Plugins haben eigene Berechtigungen.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">KI-Chat</a></h2>
+<p>In der Desktop-App können Sie mit einem Assistenten sprechen und Änderungen erlauben. Beim Aktivieren verbindet der Server
+die erkannten Apps aus einer Auswahl von 12 unterstützten Anwendungen.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">2D-Fase</a></h2>
 <p>Wählen Sie Kanten oder Ketten auf gleicher Z-Höhe. Klicken Sie auf den Pfeil, um die Schnittseite einer einzelnen Kante am Werkstück zu wechseln.</p>
@@ -236,6 +257,9 @@ export const newsChapters={
 <p>Nel selettore dell’origine, fai clic sul bordo circolare evidenziato per impostare X e Y al centro del foro. Controlla Z, che conserva il valore precedente.</p>
 <p>L’app desktop include il manuale inglese. All’avvio, dopo un aggiornamento e al cambio di lingua controlla la copia locale e scarica la versione necessaria. Senza rete usa una copia compatibile o quella inglese e riprova al ripristino della connessione.</p>
 <p>Un client di IA autorizzato può preparare una bozza privata di operazioni tramite MCP v2 sul desktop. Il motore CAM calcola i percorsi. Controlla il piazzamento e la simulazione prima di approvare il programma. I plugin installabili hanno permessi indipendenti.</p>
+<h2 id="novidades-chat"><a href="#mcp-desktop-chat">Chat IA</a></h2>
+<p>Sul desktop puoi parlare con un assistente e decidere se può modificare il progetto. Attivando il server si collegano le
+app rilevate tra le 12 supportate.</p>
 <p><strong>0.99.0</strong></p>
 <h2 id="novidades-chanfro"><a href="#contorno-externo-chanfro-lados">Smusso 2D</a></h2>
 <p>Selezionare bordi o catene alla stessa quota Z. Fare clic sulla freccia per invertire il lato di taglio di un bordo su un singolo pezzo.</p>

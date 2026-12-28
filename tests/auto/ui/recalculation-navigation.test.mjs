@@ -10,19 +10,20 @@ function fixture(){
   parentElement?.children.push(el);return el;
  }
  doc.documentElement=node(null,'HTML');doc.body=node(doc.documentElement,'BODY');
+ const chat=node(doc.body),chatToggle=node(doc.body);
  const main=node(doc.body),tabs=node(doc.body),viewport=node(main),setup=node(main);
  const view=node(viewport,'CANVAS'),other=node(main),review=node(doc.body,'DIALOG');
  other.inert=true;
  const dialog=node(doc.body,'DIALOG'),toggle=node(main,'BUTTON');
  dialog.ownerDocument=doc;dialog.setAttribute=()=>{};dialog.show=()=>{dialog.open=true;};
- doc.querySelectorAll=()=>[view,dialog,toggle];
+ doc.querySelectorAll=rule=>rule.includes('#agent-chat')?[chat,chatToggle,dialog]:[view,dialog,toggle];
  let escapes=0;
  const controls=recalculationNavigation(dialog,()=>escapes++);
  const send=(type,{key,ctrlKey,selector=''}={})=>{
   win.closest=rule=>selector&&rule.split(', ').includes(selector)?win:null;
   return win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{key,ctrlKey}));
  };
- return {controls,view,dialog,toggle,other,review,setup,tabs,send,escapes:()=>escapes};
+ return {controls,chat,chatToggle,main,view,dialog,toggle,other,review,setup,tabs,send,escapes:()=>escapes};
 }
 
 test('manual recalculation locks setup, tabs and mutations while preserving independent dialogs',()=>{
@@ -49,4 +50,31 @@ test('unsupported or failed nonmodal presentation leaves no guards, allowing nat
  assert.equal(controls.start(),false);
  assert.ok(!setup.inert&&!tabs.inert);assert.equal(send('click'),true);
  delete dialog.show;assert.equal(controls.start(),false);
+});
+
+test('chat keeps approvals, Stop, the panel toggle and Cancel live while the editor stays inert',()=>{
+ const {controls,chat,chatToggle,main,dialog,tabs,send,escapes}=fixture();
+ assert.ok(controls.start(true));
+ assert.ok(main.inert&&tabs.inert);
+ assert.ok(!chat.inert&&!chatToggle.inert&&!dialog.inert);
+ for(const selector of ['#agent-chat','#agent-chat-toggle','#project-cancel']){
+  assert.ok(send('click',{selector}));
+  for(const key of ['Enter',' ','Tab'])assert.ok(send('keydown',{selector,key}));
+  assert.equal(send('keydown',{selector,key:'s',ctrlKey:true}),false);
+ }
+ assert.ok(send('keydown',{key:'Escape',selector:'#agent-chat'}));
+ assert.equal(escapes(),0);
+ assert.equal(send('keydown',{key:'Escape',selector:'#project-cancel'}),false);
+ assert.equal(escapes(),1);
+ assert.ok(send('change',{selector:'#agent-chat'}));
+ assert.ok(send('click',{selector:'dialog:modal'}));
+ for(const selector of ['#view','.ribbon-split-toggle','#program-list']){
+  for(const type of ['click','input','change','drop','keydown'])assert.equal(send(type,{selector,key:'Enter'}),false);
+ }
+ controls.stop();
+ assert.ok(!main.inert&&!tabs.inert);
+ assert.ok(controls.start());
+ assert.ok(chat.inert&&chatToggle.inert);
+ assert.equal(send('click',{selector:'#agent-chat'}),false);
+ controls.stop();
 });

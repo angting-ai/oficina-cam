@@ -8,7 +8,7 @@ const limit=8;
 function inputs(saved){
  const {document}=saved;
  return {
-  ...saved,workspace:saved.workspace?.panel==='simulation'?null:saved.workspace,
+  ...saved,roughing2dDraft:structuredClone(saved.roughing2dDraft),workspace:saved.workspace?.panel==='simulation'?null:saved.workspace,
   entries:document.operations.map(op=>({...op,result:null})),
   plungeChoices:saved.plungeChoices?.copy(),result:null,sim:null,simTarget:0,simActive:false,
   simulationPanelOpen:false,simulationViewBefore:null,recalculationProgress:null,reachAnalysis:null,
@@ -43,8 +43,8 @@ export function createChatUndo(ports,{activeProjectTab,captureProjectTabState,re
   if(!state?.active||tab?.id!==id||!Number.isSafeInteger(state.revision))conflict();
   const {revision,originalModel,model,source,name}=state;
   // Never pin an old book (including its inactive simulation caches) through a guard.
-  return {revision,name,tab:identity(tab),book:identity(state.identity),original:identity(originalModel),
-   model:identity(model),source:identity(source)};
+  return {revision,name,origin:JSON.stringify(state.setup?.originGeometry),tab:identity(tab),book:identity(state.identity),
+   original:identity(originalModel),model:identity(model),source:identity(source)};
  }
  function same(a,b){
   return Object.keys(a).every(key=>a[key]===b[key]);
@@ -115,6 +115,10 @@ export function createChatUndo(ports,{activeProjectTab,captureProjectTabState,re
   const key={chatId,id,notify,token:Symbol(),finished:false,disposed:false};
   pending.set(chatId,key);
   return {
+   stop(){
+    key.stopped=true;
+    key.cancel?.();
+   },
    finish(){
     if(pending.get(chatId)===key)pending.delete(chatId);
     key.finished=true;
@@ -138,9 +142,19 @@ export function createChatUndo(ports,{activeProjectTab,captureProjectTabState,re
    commitOperations:wrap(ports.commitOperations),
    importModel:wrap(ports.importModel),
    publishDraft:value=>value.newProject?ports.publishDraft(value):commit(key,()=>ports.publishDraft(value)),
-   calculate:(id,control)=>ports.calculate(id,{
-    ...control,publish:(impact,apply)=>control.publish(impact,wrap(apply))
-   })
+   calculate(id,control){
+    // Stop can race the native acknowledgement or the end of the prompt.
+    if(!key||key.disposed||key.stopped)conflict();
+    const job=ports.calculate(id,{
+     ...control,chat:true,publish:(impact,apply)=>control.publish(impact,wrap(apply))
+    });
+    key.cancel=control.cancel;
+    const clear=()=>{
+     if(key.cancel===control.cancel)delete key.cancel;
+    };
+    job.completion.then(clear,clear);
+    return job;
+   }
   };
  }
  return {forRequest,local:activeProjectTab?{begin,token:id=>pending.get(id)?.token}:undefined};

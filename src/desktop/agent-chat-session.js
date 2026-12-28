@@ -39,7 +39,7 @@ function contextOf(project,summary){
  * @typedef {{projectId:string,name:string,revision:number,selection?:(string|number)[]}} Project
  * @typedef {{kind:'approval',tool:string,id:string,expiresAt:number,seconds:number,pending?:boolean,status?:string,
  * summary?:{fields:{path:string,value:string|number|boolean|null,list:boolean}[],omitted:boolean},names?:Map<number,string>}} Approval
- * @typedef {{finish:()=>void,restore:()=>string,dispose:()=>void}} Ticket
+ * @typedef {{stop:()=>void,finish:()=>void,restore:()=>string,dispose:()=>void}} Ticket
  * @typedef {{kind:'user',project:Project,text:string,ticket?:Ticket,undo?:string}} Message
  * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
  * Message|{kind:'reply',text:string}} Entry
@@ -143,6 +143,7 @@ export function createChatSession(desktop,changed,now=Date.now){
   const turn=chat?.turn;
   if(!chat||!turn||turn.cancelled)return;
   turn.cancelled=true;
+  turn.ticket?.stop();
   revoke(chat);
   publish();
   // During launch or a permission change there is no native turn to cancel yet.

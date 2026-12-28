@@ -15,6 +15,7 @@ import vm from 'node:vm';
 import {provideAppModules} from '../../helpers/app-source.mjs';
 import {normalize,rotateModel} from '../../../src/cam/engine.js';
 import {remapProjectRegions} from '../../../src/projects/project-regions.js';
+import {createChatSession} from '../../../src/desktop/agent-chat-session.js';
 import {createMCPController} from '../../../src/desktop/mcp-desktop.js';
 import {createMCPApplication} from '../../../src/desktop/mcp-app.js';
 import {loadConfigurationState} from '../../../src/projects/project.js';
@@ -547,4 +548,71 @@ test('panel edits round-trip a project and regenerate identical G-code',async()=
  assert.deepEqual(calls,['undo','undo']);
  assert.equal(calc.restore(),'undone');
  assert.equal(c.entries[0].result,null);
+});
+
+test('Stop cancels only the chat calculation even before native revocation, with no late publication',async()=>{
+ const {c,ports,workers,prior,done}=calculationHarness();
+ const api=createMCPApplication(ports,{activeProjectTab:()=>c.projectTabs[0]});
+ const session=createChatSession({
+  getMCPHandlers:()=>api,agentList:async()=>[{id:'codex',state:'ready',isolation:'verified'}],
+  onAgentChat:async()=>{},agentOpen:async()=>'chat',agentSend:async()=>{},agentClose:async()=>{},
+  agentSetMode:async()=>{},agentStop:async id=>assert.equal(id,'chat')
+ },()=>{});
+ const controller=createMCPController({claim:async()=>true,complete:async()=>true,call:api.call,turnForChat:api.undo.token});
+ await session.open();
+ await session.mode('edits');
+ session.state.active.draft='Calculate';
+ await session.send();
+ const request={requestId:'job',allowChanges:true,generation:1,expiresAt:Date.now()+10000,
+  name:'calculate_operations',arguments:{projectId:'active',expectedRevision:3}};
+ await controller.receive({...request,chatId:'chat'});
+ assert.equal(c.recalculationRun.control.chat,true);
+ await session.stop();
+ assert.equal(workers[0].terminated,true);
+ assert.equal(c.recalculationProgress.state,'cancelled');
+ await controller.receive(request);
+ assert.equal(c.recalculationRun.control.chat,undefined);
+ await controller.receive({revokeChat:'chat'});
+ await done(workers[0]);
+ assert.equal(workers[1].terminated,undefined);
+ assert.equal(c.entries,prior);
+ assert.equal(c.projectRevision,3);
+ controller.destroy();
+ session.destroy();
+});
+
+test('chat setup review survives undo and a later G54 review blocks publication',async()=>{
+ const {c,ports,setup,$,workers}=calculationHarness();
+ const origin={kind:'hole',key:'rim',point:[2,4,0],support:[1]};
+ $('originRef').geometry=origin;
+ c.captureSharedSetup=()=>({...setup,originRef:'custom',originX:2,originY:4,originGeometry:$('originRef').geometry});
+ const api=createMCPApplication(ports,{
+  activeProjectTab:()=>c.projectTabs[0],
+  captureProjectTabState:()=>({document:{setup:c.captureSharedSetup(),operations:structuredClone(c.entries)}}),
+  restoreProjectTabState(saved){
+   $('originRef').geometry=saved.document.setup.originGeometry;
+   c.projectRevision=saved.projectRevision;
+   c.entries=saved.entries;
+  }
+ });
+ const context={chatId:'panel',session:{},generation:1,allowChanges:true};
+ const call=(name,params)=>api.call(name,{projectId:'active',expectedRevision:c.projectRevision,...params},context);
+ const ticket=api.undo.begin('panel','active',()=>{});
+ assert.ok((await call('update_setup',{setup:{originX:22}})).isError);
+ assert.equal((await call('update_setup',{rotation:[0,0,90]})).isError,undefined);
+ assert.ok($('originRef').geometry.stale);
+ assert.ok((await call('calculate_operations')).isError);
+ ticket.finish();
+ assert.equal(ticket.restore(),'undone');
+ assert.deepEqual($('originRef').geometry,origin);
+ assert.ok(c.entries.every(entry=>entry.result===null));
+ let acknowledge;
+ context.onAcknowledgement=callback=>{acknowledge=callback;};
+ api.undo.begin('panel','active',()=>{});
+ const job=await call('calculate_operations');
+ assert.equal(job.structuredContent.state,'running');
+ $('originRef').geometry={...origin,stale:true};
+ acknowledge(true);
+ assert.equal(workers.length,0);
+ assert.equal(ports.jobs.get(job.structuredContent.jobId,context).state,'failed');
 });

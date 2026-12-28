@@ -237,3 +237,33 @@ test('eight checkpoints share the STL, evict old entries and drop calculated dat
   assert.equal(saved.sim,null);
  }
 });
+
+test('undo preserves pocket islands, wall finish, helix and inactive setup inputs without reusing paths',()=>{
+ const h=fixture();
+ const islands=[{id:4,islands:[7]}];
+ const parameters={adaptive2dFinish:true,adaptive2dReserve:0.25,adaptive2dHelixDiameter:2,dxfPocketIslands:islands};
+ const snapshot=h.tabs.captureProjectTabState();
+ snapshot.roughing2dDraft={dxfPocketIslands:islands};
+ snapshot.document.operations[0].parameters=structuredClone(parameters);
+ snapshot.document.draft={parameters:structuredClone(parameters)};
+ h.tab.configurationBook.items.push({id:2,session:snapshot});
+ const {ticket}=h.edit('Edited');
+ islands[0].islands.length=0;
+ assert.equal(ticket.restore(),'undone');
+ const saved=h.tab.configurationBook.items[1].session;
+ assert.deepEqual(saved.roughing2dDraft.dxfPocketIslands,[{id:4,islands:[7]}]);
+ assert.deepEqual(saved.entries[0].parameters,saved.document.draft.parameters);
+ assert.equal(saved.entries[0].parameters.adaptive2dReserve,0.25);
+ assert.equal(saved.entries[0].parameters.adaptive2dHelixDiameter,2);
+ assert.equal(saved.entries[0].parameters.adaptive2dFinish,true);
+ assert.equal(saved.entries[0].result,null);
+ assert.equal(saved.projectAutosaveEnabled,false);
+});
+
+test('a later geometric origin review cannot be removed by undo even if the revision is unchanged',()=>{
+ const h=fixture();
+ h.project.setup={originGeometry:{point:[1,2,3]}};
+ const {ticket}=h.edit('Rename');
+ h.project.setup.originGeometry.stale=true;
+ assert.equal(ticket.restore(),'undoChanged');
+});
