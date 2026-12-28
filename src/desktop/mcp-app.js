@@ -8,6 +8,7 @@ import {inputTools,liveStrategies,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64
 import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
 import {detectCavity,cavitySectionOpenings} from '../cam/3d/cavity.js';
+import {componentGeometry} from '../safety/fixtures.js';
 import {localReviewPlan,localOutputReference,localOutputSelection} from '../application/local-output.js';
 import {createProgram,operationNames,invalidateMachiningDependencies} from '../postprocessors/program.js';
 import {validateOperationParameters} from '../projects/project.js';
@@ -182,7 +183,11 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   };
   if(name==='list_cad_bodies'){
    const controller=ports.solidCraft?.();
-   mcpAssert(context.owner&&controller&&await controller.refresh(),'CAD_UNAVAILABLE','Open the SolidCraft desktop and retry.');
+   mcpAssert(context.owner&&controller,'CAD_UNAVAILABLE','Open the SolidCraft desktop and retry.');
+   if(!await controller.refresh()){
+    mcpAssert(controller.getState().mode!=='pending','CAD_BUSY','Finish editing or free an idle SolidCraft connection and retry.');
+    throw failure('CAD_UNAVAILABLE','Open SolidCraft, check local access and retry.');
+   }
    ensure(context);
    const docs=controller.getState().documents.filter(d=>d.active&&!d.inProgress);
    mcpAssert(docs.length===1,'CAD_UNAVAILABLE','Activate one ready document in SolidCraft.');
@@ -225,10 +230,13 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
   if(name==='check_machining'){
-   const {request}=localReviewPlan(()=>ports.state(s.id));
-   return {projectId:s.id,revision:s.revision,checked:true,softwareOnly:true,fixtures:s.fixtures?.length??0,
-    operations:request?.operationIds??s.entries.filter(e=>e.selected).map(e=>e.id),
-    limits:'Only calculated paths and configured stock, fixtures, machine and tool geometry. Review simulation locally before any NC release.'};
+   localReviewPlan(()=>ports.state(s.id));
+   const chosen=localOutputSelection(s);
+   const incomplete=chosen.map(({id,parameters})=>({operationId:id,missing:componentGeometry(parameters).missing}))
+    .filter(item=>item.missing.length);
+   return {projectId:s.id,revision:s.revision,softwareOnly:true,fixtures:s.fixtures?.length??0,
+    operations:chosen.map(e=>e.id),preflightPassed:true,incomplete,stockSimulationVerified:false,
+    limits:'Preflight only. Missing components cannot be checked. Run stock simulation and review clearances locally before NC release.'};
   }
   if(name==='list_machining_features'){
    const openings=s.model.dxf?[]:cavitySectionOpenings(s.model,args.z);

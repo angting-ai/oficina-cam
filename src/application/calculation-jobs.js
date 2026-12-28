@@ -2,6 +2,17 @@ import {plungeReview} from './plunge-review.js';
 
 // Operator messages stay separate from the stable job states and error codes.
 const calculationNotices={
+ done:[
+  'Percursos atualizados. Confira a simulação antes de exportar.',
+  'Toolpaths updated. Check the simulation before exporting.',
+  'Trayectorias actualizadas. Compruebe la simulación antes de exportar.',
+  'Werkzeugwege aktualisiert. Prüfen Sie die Simulation vor dem Export.',
+  'Percorsi aggiornati. Controlla la simulazione prima di esportare.',
+  'Parcours mis à jour. Vérifiez la simulation avant l’export.',
+  'Траектории обновлены. Проверьте симуляцию перед экспортом.',
+  'Takım yolları güncellendi. Dışa aktarmadan önce simülasyonu kontrol edin.',
+  'Ścieżki narzędzia zaktualizowane. Przed eksportem sprawdź symulację.'
+ ],
  cancelled:[
   'Recálculo cancelado. Nenhum percurso foi alterado.',
   'Recalculation cancelled. All toolpaths are unchanged.',

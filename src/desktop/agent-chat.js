@@ -148,7 +148,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  const editor=modelEditor({desktop,make,button,session,render});
  const custom=commandEditor({desktop,make,button,session,render});
  const ai=aiPanels.get(desktop.agentOpen);
- const manager=ai?agentManager({ai,desktop,doc,session,assistants,configure:async(kind,profile)=>{
+ const manager=ai?agentManager({ai,desktop,doc,session,assistants,helpers,configure:async(kind,profile)=>{
   await show();
   if(kind==='command')return custom.open();
   await editor.open(profile);

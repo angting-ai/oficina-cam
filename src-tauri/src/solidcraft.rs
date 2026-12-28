@@ -192,6 +192,10 @@ impl Client {
                 if event == "design.changed" { self.in_progress = reply["params"]["in_progress"].as_bool().unwrap_or(false); }
                 continue;
             }
+            // A saturated control server refuses before reading the request, so there is no id.
+            if reply["ok"] == false && reply["error"] == "too many connections" && reply.get("id").is_none() {
+                return Err(failure("BusyError", "SolidCraft · too many connections"));
+            }
             if reply["ok"] == false && reply["error"].as_str().is_some_and(|e| e.starts_with("unauthorized")) {
                 return Err(failure("NotAllowedError", "O SolidCraft recusou a autenticação local. Reinicie a conexão depois de reabrir o SolidCraft."));
             }

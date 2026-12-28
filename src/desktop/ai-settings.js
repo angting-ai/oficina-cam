@@ -84,7 +84,7 @@ export function aiSettings({doc,make,desktop,panel,manual,clients,enabled,port,p
  let activity,manager;
  const api={
   get mode(){return access();},
-  agents,words,desktop,
+  agents,words,desktop,refreshCaption:()=>refresh.textContent,
   render(state,available){
    const w=words(),saved=state.native,mode=saved?.access??(saved?.allowChanges?'ask':'read');
    for(const [node,key] of nodes)node.textContent=w[key];

@@ -35,3 +35,42 @@ Clients still need an endpoint or launcher. No automatic editing of another appl
 See [Claude Code](https://code.claude.com/docs/en/mcp), [Codex](https://developers.openai.com/codex/mcp/),
 [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)
 and [ACP](https://agentclientprotocol.com/protocol/overview). A native CLI is not necessarily an ACP adapter.
+
+## Desktop test procedure
+
+Start with the external server off. Choose **Settings → Artificial intelligence**. Switching on **Let AI agents connect**
+exposes only the loopback endpoint. If a previous installation has key-only access, use its existing configuration
+or explicitly switch off and back on to enable the new policy. The same permission ceiling applies to every local
+client, including other processes on a shared computer. Stop the server when you finish. The basic HTTP
+configuration omits the key. The installed executable also implements `--mcp-bridge` over stdio.
+
+Use protocol 2025-03-26, 2025-06-18 or 2025-11-25. Capability discovery with an empty argument object leaves
+the session in live mode. Only request the v2 prepare scope for isolated proposals. Use the active project ID and
+the returned revision for each write. Use the job ID to poll progress, cancel work and confirm publication.
+No client receives machine execution or NC release authority. A successful preflight does not verify a stock simulation.
+Check the list of missing assembly components and the local simulation before deciding whether to export.
+
+For internal chat, keep MCP off, select a trusted agent or a model and try **Test**. Desktop probes an actual
+turn without the project. The Claude Code and Codex integrations require the corresponding ACP adapter.
+Chat history is local to the running application. API presets include [Gemini](https://ai.google.dev/gemini-api/docs/openai)
+and [DeepSeek](https://api-docs.deepseek.com/). No keys or external executables travel inside project files.
+
+### Examples
+
+**PT** — Crie uma placa de 80 × 50 × 10 mm com um bolsão central de 40 × 22 mm, R4 e profundidade de 4 mm.
+Inclua quatro furos passantes de Ø6 mm a 10 mm das bordas. Envie o modelo diretamente ao Oficina CAM em uma
+nova aba, configure o bloco e o zero, consulte a biblioteca, programe o desbaste e a furação e abra a simulação.
+Informe as verificações parciais. Não exporte código NC.
+
+**EN** — In a new Oficina CAM tab, create a 100 mm diameter flange, 12 mm thick, with a central 30 mm bore
+and six 6 mm holes on a 75 mm pitch circle. Calculate pocket roughing for the bore and drilling for the six holes.
+Check the results, list any unverified components and open the simulation. Do not export NC.
+
+### Boundaries
+
+The simple blank generator accepts rectangular or circular blanks with disjoint round holes and rectangular
+pockets with optional corner fillets. Use a supplied file or an exact SolidCraft body for other solids.
+Live machining covers supported XYZ strategies. Complex assemblies, rotary work and operations with unresolved
+selections remain subject to local review. A successful client configuration check cannot confirm that a particular
+remote provider, conversation or account has enabled local tools. A busy SolidCraft control server can reject
+additional sessions before receiving their first request. Do not resolve that by linking another body.

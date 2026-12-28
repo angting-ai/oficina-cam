@@ -419,6 +419,11 @@ for(const context of [readContext,writeContext]){
  const h=harness();await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});
  for(const entry of h.current().entries)entry.result=generate(h.current().model,entry.parameters);
  success(await h.call('select_operations',{...h.target(),operationIds:[2]}));
+ const preflight=success(await h.call('check_machining',h.target(),readContext));
+ assert.equal(preflight.preflightPassed,true);
+ assert.equal(preflight.stockSimulationVerified,false);
+ assert.deepEqual(preflight.operations,[2]);
+ assert.equal('text' in preflight,false);
  const exported=prepareLocalProgram(h.state('p1'),{},h.ports.getLanguage?.()),gcode=exported.text;
  assert.deepEqual(exported.operationIds,[2]);assert.equal(exported.postProcessor,'Mach3');assert.equal(exported.postProcessorId,'mach3');assert.ok(exported.name.endsWith('.tap'));assert.equal(exported.softwareOnly,true);assert.match(gcode,/G64/);assert.match(gcode,/M30/);assert.match(gcode,/G1/);
  assert.equal(gcode,programGcode(createProgram([h.current().entries[1]])),'legacy default output remains identical to the manual Mach3 export');

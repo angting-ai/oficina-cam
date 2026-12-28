@@ -2,7 +2,14 @@
 .ai-config details {margin:6px 0 14px;padding:6px 0;border:0}
 .ai-config details>summary {cursor:pointer;color:#cedcef;font-size:12px;letter-spacing:.045em;font-weight:650;text-transform:uppercase;padding:8px 0;border-bottom:1px solid #4a5869;margin-bottom:10px}
 .ai-config .ai-port {display:flex;align-items:center;gap:10px;margin:12px 0}
-.ai-config .ai-port input {width:100px;margin:0}
+#mcp-settings .ai-port input {width:100px;margin:0}
+#mcp-settings .ai-port span {white-space:nowrap}
+#mcp-settings.ai-config .ai-cards button {font-size:12px;padding:8px 6px}
+#mcp-settings.ai-config .ai-cards small {font-size:11px}
+#mcp-settings.ai-config .ai-actions button {font-size:12px}
+.ai-config #mcp-detail:empty,.ai-config .ai-header:empty {display:none}
+.ai-config details {min-height:0}
+#panel-ai #mcp-settings-host {padding:0}
 .ai-config small,.ai-config p {font-size:12px;line-height:1.4;color:#bbc9da}
 .ai-config #ai-listener {display:inline-block;background:#303946;color:#d1d9e2;padding:4px 9px;border-radius:12px;font-size:12px}
 .ai-config #ai-listener[data-active=true] {color:#88e4bf;background:#1e403a}
@@ -22,6 +29,7 @@
 #panel-ai {padding:12px}
 @container(max-width:285px){.ai-config .ai-cards{grid-template-columns:1fr}}
 .ai-chooser{background:#202b37;color:#eef4ff;border:1px solid #6b829b;border-radius:10px;max-height:80vh;max-width:min(480px,90vw);overflow:auto}
+.ai-agent code,.ai-chooser code{font-size:11px;overflow-wrap:anywhere;user-select:text}
 .ai-chooser .ai-actions{margin:9px 0}
 .ai-chooser button{margin:5px 4px}
 .ai-chooser::backdrop{background:#09152399}

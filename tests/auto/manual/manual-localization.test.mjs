@@ -16,6 +16,7 @@ import {getPostProcessor} from '../../../src/postprocessors/post-processors.js';
 import {readDXF,prepareDXFDrawing,dxfStockModel,dxfPaths} from '../../../src/importers/dxf.js';
 import {assistants as installedAssistants} from '../../../src/desktop/agent-chat-session.js';
 import {chatMessages} from '../../../src/desktop/agent-chat-messages.js';
+import {aiLabels} from '../../../src/desktop/ai-labels.js';
 import {clientMessages} from '../../../src/desktop/mcp-clients.js';
 import {MCP_TOOLS} from '../../../src/desktop/mcp-schema.js';
 import {linkingCaptions} from '../../../docs/manual/shared/linking-copy.mjs';
@@ -69,11 +70,10 @@ const mcpWorkflow={
  tr:['MCP','UTF-8','49731','proje'],
  pl:['MCP','UTF-8','49731','projek'],
  de:['MCP','UTF-8','49731','Projekt'],it:['MCP','UTF-8','49731','progetto'],fr:['MCP','UTF-8','49731','projet'],
- pt:['MCP · Assistentes de IA','Ativar servidor MCP','Permitir alterações nos projetos','Copiar configuração HTTP','A versão web não inclui esse servidor','somente a aba ativa','UTF-8','não vincula um destino de salvamento automático'],
- en:['MCP · AI assistants','Enable MCP server','Allow project changes','Copy HTTP configuration','The web version does not include this server','active tab only','UTF-8','does not bind an autosave destination'],
- es:['MCP · Asistentes de IA','Activar servidor MCP','Permitir cambios en los proyectos','Copiar configuración HTTP','La versión web no incluye este servidor','solo a la pestaña activa','UTF-8','no vincula un destino de guardado automático']
+ pt:['A versão web não inclui esse servidor','somente a aba ativa','UTF-8','não vincula um destino de salvamento automático'],
+ en:['The web version does not include this server','active tab only','UTF-8','does not bind an autosave destination'],
+ es:['La versión web no incluye este servidor','solo a la pestaña activa','UTF-8','no vincula un destino de guardado automático']
 };
-const mcpKeyPlaceholder={tr:'YOUR_KEY',pl:'YOUR_KEY',de:'YOUR_KEY',it:'YOUR_KEY',fr:'YOUR_KEY',pt:'SUA_CHAVE',en:'YOUR_KEY',es:'SU_CLAVE'};
 
 const example=fs.readFileSync(path.join(root,'docs/manual/examples','Rosette.dxf'));
 const rosette=readDXF(example.toString('utf8'));
@@ -227,14 +227,15 @@ for(const language of languages){
  for(const term of [...assistants,connect,connected,disconnect,manual]){
   assert.ok(mcp.includes(term),language+' MCP setup '+term);
  }
- for(const text of mcpWorkflow[language])assert.ok(mcp.includes(text),language+': MCP workflow '+text);
+ const ai=aiLabels(language);
+ for(const text of [...mcpWorkflow[language],ai.tab,ai.enable,ai.askTitle,ai.editTitle,ai.fullTitle,ai.compact,ai.add])assert.ok(mcp.includes(text),language+': MCP workflow '+text);
  for(const id of ['ativar','controles','configuracao','projetos','recursos','arquivos','problemas'])assert.ok(mcp.includes('id="mcp-desktop-'+id+'"'),language+': MCP deep link '+id);
  for(const {name} of MCP_TOOLS)assert.ok(mcp.includes('<code>'+name+'</code>'),language+': documents published MCP command '+name);
  for(const name of ['projectId','expectedRevision','jobId','nextOffset','eof','dataBase64','postProcessor','mach3','grbl','linuxcnc','NC_ACCESS_DENIED'])assert.ok(mcp.includes('<code>'+name+'</code>'),language+': exact MCP contract field '+name);
  assert.ok(mcp.includes('aria-labelledby="mcp-desktop-fluxo-title mcp-desktop-fluxo-desc"'),language+': accessible local MCP diagram');
  const mcpConfig=JSON.parse(plain(mcp.match(/<pre><code>([\s\S]*?)<\/code><\/pre>/)?.[1]||'null'));
- assert.deepEqual(mcpConfig,{mcpServers:{'oficina-cam':{type:'http',url:'http://127.0.0.1:49731/mcp',headers:{Authorization:'Bearer '+mcpKeyPlaceholder[language]}}}},language+': copyable local configuration uses only a placeholder key');
- assert.equal((html.match(/data:image\/jpeg;base64,/g)||[]).length,32,'all screenshots work offline');
+ assert.deepEqual(mcpConfig,{mcpServers:{'oficina-cam':{type:'http',url:'http://127.0.0.1:49731/mcp'}}},language+': copyable local configuration needs no secret');
+ assert.equal((html.match(/data:image\/jpeg;base64,/g)||[]).length,33,'all screenshots work offline');
  const linkingPages=new Map(articles(html).map(([,id,body])=>[id,body]));
  assert.match(linkingPages.get('interface'),/href="#operacoes-ligacoes"/);
  const linkingGuide=linkingPages.get('operacoes');

@@ -8,6 +8,13 @@ import {keepLocalData} from '../../../src/projects/storage-persistence.js';
 
 const browser=(...languages)=>({window:{navigator:{languages,language:languages[0]}}});
 
+test('desktop starts in English and retains the saved language',()=>{
+ const host=browser('pt-BR');
+ host.window.__TAURI__={core:{}};
+ assert.equal(preferredLanguage(null,host),'en');
+ assert.equal(preferredLanguage('tr',host),'tr');
+});
+
 test('a saved language wins over the browser, which wins over English',()=>{
  assert.equal(preferredLanguage('tr',browser('pt-BR')),'tr');
  assert.equal(preferredLanguage(null,browser('pt-BR','en-US')),'pt');

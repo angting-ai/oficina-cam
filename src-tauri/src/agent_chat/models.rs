@@ -98,6 +98,8 @@ impl Service {
             "openai" => ("https://api.openai.com/v1", Responses, true),
             "anthropic" => ("https://api.anthropic.com/v1", Messages, true),
             "router" => ("https://openrouter.ai/api/v1", Chat, true),
+            "gemini" => ("https://generativelanguage.googleapis.com/v1beta/openai", Chat, true),
+            "deepseek" => ("https://api.deepseek.com", Chat, true),
             "other" => (self.address.as_str(), self.format, self.auth),
             _ => return Err(INVALID),
         };

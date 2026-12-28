@@ -12,6 +12,8 @@ export const DEFAULT_LANGUAGE='en';
  */
 export function preferredLanguage(saved,environment=globalThis){
  if(typeof saved==='string'&&INTERFACE_LANGUAGES.includes(saved))return saved;
+ // The native AI workspace starts in English until a language is saved.
+ if(environment?.window?.__TAURI__?.core||environment?.__TAURI__?.core)return DEFAULT_LANGUAGE;
  const navigator=environment?.window?.navigator??(environment?.document?environment.navigator:undefined);
  const requested=navigator?.languages?.length?navigator.languages:[navigator?.language];
  for(const tag of requested){

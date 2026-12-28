@@ -42,7 +42,7 @@ export async function probeAgent(desktop,agent,timeout=45000){
   if(unsubscribe)(await unsubscribe.catch(()=>null))?.();
  }
 }
-export function agentManager({ai,desktop,doc,session,assistants,configure}){
+export function agentManager({ai,desktop,doc,session,assistants,helpers,configure}){
  let prefs;
  try{prefs=JSON.parse(localStorage.getItem(key));}catch{}
  if(!Array.isArray(prefs?.ids)||!prefs.limits)prefs={ids:[],limits:{},names:{}};
@@ -104,6 +104,7 @@ export function agentManager({ai,desktop,doc,session,assistants,configure}){
    const row=el(d,'div','','ai-actions');
    button(row,'＋ '+text(a),choose(()=>add(a.id)));
    el(row,'small',a.state==='ready'?w.untested:w[a.state]);
+   if(a.state==='adapterMissing'&&helpers[a.id])el(row,'code',helpers[a.id]);
   }
   button(d,w.models,choose(()=>configure('model')));
   button(d,w.custom,choose(()=>configure('command')));
@@ -136,7 +137,7 @@ export function agentManager({ai,desktop,doc,session,assistants,configure}){
     button(box,w.save,()=>{prefs.names[id]=name.value.trim();save();});
     name.focus();
    });
-   button(actions,w.remove,()=>{
+   button(actions,w.removeAgent,()=>{
     prefs.ids=prefs.ids.filter(x=>x!==id);
     prefs.hidden=[...new Set([...(prefs.hidden??[]),id])];
     if(prefs.primary===id)prefs.primary=prefs.ids[0];
@@ -144,6 +145,7 @@ export function agentManager({ai,desktop,doc,session,assistants,configure}){
    });
    const status=checking===id?'checking':results.get(id)??(a.state==='ready'?'untested':a.state);
    el(box,'small',w[status]??w.agentFailed);
+   if(status==='adapterMissing'&&helpers[id])el(box,'code',helpers[id]);
    const controls=el(box,'div','','ai-actions');
    const select=el(controls,'select');
    select.setAttribute('aria-label',w.permissions);
@@ -164,7 +166,7 @@ export function agentManager({ai,desktop,doc,session,assistants,configure}){
   }
   const actions=el(root,'div','','ai-actions');
   button(actions,'＋ '+w.add,async()=>{if(!initial)await refresh();picker();});
-  button(actions,'↻ '+(checking?w.checking:w.listNames),refresh);
+  button(actions,'↻ '+(checking?w.checking:ai.refreshCaption()),refresh);
   if(results.has('list'))el(root,'p',w.unavailable);
  }
  const observer=new MutationObserver(()=>{if(!doc.getElementById('panel-ai').hidden)void refresh();});

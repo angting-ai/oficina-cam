@@ -34,3 +34,16 @@ for(const [blank,size,volume] of [[plate,[80,50,10],40000-(40*22-(4-Math.PI)*16)
 assert.throws(()=>buildBlank({...plate,holes:[{x:40,y:25,diameter:8}]}),/Overlapping/);
 assert.throws(()=>buildBlank({...plate,holes:[{x:1,y:25,diameter:8}]}),/outside/);
 await assert.rejects(incomingModel({format:'step',name:'../local.step'}),/path/);
+
+const {aiLabels}=await import('../../../src/desktop/ai-labels.js');
+const {restrictedMode}=await import('../../../src/desktop/ai-agents.js');
+for(const lang of ['en','pt','es','fr','de','it','tr','pl','ru']){
+ const w=aiLabels(lang);
+ for(const key of ['permissions','compact','enable','removeAgent','read','askTitle','fullTitle','history','approveChange','legacy']){
+  assert.ok(w[key]?.trim(),lang+' '+key);
+ }
+}
+assert.equal(restrictedMode('ask','edits','full'),'ask');
+assert.equal(restrictedMode('full','read','full'),'read');
+assert.equal(restrictedMode('edit',null,'full'),'edits');
+assert.equal(restrictedMode('invalid',null),'read');

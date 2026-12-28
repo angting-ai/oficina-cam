@@ -41,7 +41,7 @@ import {initHelpMenu} from '../ui/help-menu.js';
 import {initSpaceMouseAutoConnect} from '../ui/spacemouse-auto.js';
 import {initStartupUI} from './startup.js';
 import {setupStockSeed} from '../projects/configuration-stock.js';
-import {updatedSetupBook,configurationWorkMessage,setupHistory,projectStockStamp,markSetupResult,invalidateStockSessions} from '../projects/configuration-work.js';
+import {updatedSetupBook,configurationWorkMessage,setupHistory,projectStockStamp,resolveProjectSetup,markSetupResult,invalidateStockSessions} from '../projects/configuration-work.js';
 import {initConfigurationMachining} from '../ui/configuration-machining.js';
 import {initConfigurationTree} from '../ui/configuration-tree.js';
 import {externalDependency} from '../projects/plugin-recipe.js';
@@ -3955,14 +3955,7 @@ globalThis.oficinaBoot?.ready();
 // JavaScript, trusts imported paths, or silently switches the destination tab.
 function mcpProjectState(id,requestedSetup){
  const tab=projectTabs.find(item=>item.id===id);if(!tab)return null;
- const book=tab.configurationBook,activeSetupId=book?.activeId??id,setupId=requestedSetup??activeSetupId;
- const row=book?.items.find(item=>item.id===setupId);
- if(book?.items.some(item=>item.externalOperation))
-  throw Object.assign(Error('Plugins · MCP 🔒'),{code:'NC_ACCESS_DENIED'});
- if(book?!row:setupId!==id)throw Object.assign(Error('Unknown setup. Refresh the project.'),{code:'SETUP_NOT_FOUND'});
- const pending=draft=>!!(draft?.editingDirty||draft?.pending||draft?.rotationPending);
- const common={id,setupId,activeSetupId,assisted:!!book?.assisted,identity:book??tab,setups:book?.items,workOffset:row?.workOffset??'G54',
-  projectPending:book?.items.some(item=>pending(item.state?.draft))};
+ const {book,row,activeSetupId,setupId,common,pending}=resolveProjectSetup(tab,id,requestedSetup);
  if(book){
   const live=id===activeProjectTabId,activeEntries=live?entries:tab.snapshot.entries;
   const activeDocument=live?{originalModel,source:projectSource,rotation:appliedRotation,setup:captureSharedSetup(),
@@ -4109,7 +4102,7 @@ function mcpCalculate(operationId,control){
    finish('error',calculationNotice('failed',getLanguage()));
    throw error;
   }finally{run.entries=null;}
-  finish('done','Percursos atualizados. Confira a simulação antes de exportar.');
+  finish('done',calculationNotice('done',getLanguage()));
  }
  return {completion:calculate(),cancel};
 }

@@ -137,7 +137,9 @@ function mcpStatus(value){
 export function mcpClientConfiguration(status){
  const value=mcpStatus(status);
  if(!value.token)throw Error(text('unavailable'));
- return JSON.stringify({mcpServers:{'oficina-cam':{type:'http',url:value.url,headers:{Authorization:'Bearer '+value.token}}}},null,2);
+ const entry={type:'http',url:value.url};
+ if(!value.universal)entry.headers={Authorization:'Bearer '+value.token};
+ return JSON.stringify({mcpServers:{'oficina-cam':entry}},null,2);
 }
 const errorResult=message=>({isError:true,content:[{type:'text',text:message}]});
 const plainArguments=value=>value&&typeof value==='object'&&!Array.isArray(value);
@@ -395,7 +397,10 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   for(const node of [show,copyToken,copyConfig])node.disabled=state.busy||!value?.token||copying;
   last.textContent=state.lastCall?text('last')+': '+state.lastCall.name+' · '+text(state.lastCall.state):text('none');
   panel.setAttribute('aria-busy',String(state.busy));panel.dataset.dirty=String(draft);
-  ai?.render(state,available);
+  if(ai){
+   configHint.hidden=!!value?.universal;
+   ai.render(state,available);
+  }
  }
  const handlers=()=>desktop.getMCPHandlers?.();
  available=typeof handlers()?.call==='function';
