@@ -3982,8 +3982,8 @@ toolFilesPanel.error=(error,message)=>{
  toolFilesPanel.message(text);status(text,'error');
 };
 initContextHelp();
-if(getDesktop())getDesktop().setMCPHandlers(createMCPApplication(mcpApplicationPorts()));
 if(getDesktop()){
+ getDesktop().setMCPHandlers(createMCPApplication(mcpApplicationPorts(),{activeProjectTab,captureProjectTabState,restoreProjectTabState}));
  const reportError=error=>{
   const message='Não foi possível abrir o projeto: '+error.message;
   projectMessage(message,'error');startupUI?.showError?.(message);

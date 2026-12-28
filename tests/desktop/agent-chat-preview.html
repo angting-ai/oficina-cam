@@ -22,13 +22,15 @@
   <p>Fake assistants and models only. Use a dummy key. Try the last picker item to add or edit a model.
    Open the panel and send any message for a streamed reply.
    Choose “Ask before each change” to see a 15-second approval. Try Stop or let the request expire.</p>
-  <p>Send <b>error</b> for a lost connection or <b>unsafe</b> to see how markup is displayed.
+  <p>Try automatic edits to rename the project and undo the change. Use the assistant settings to add a fake program.
+   Nothing runs. Send <b>error</b> for a lost connection or <b>unsafe</b> to see how markup is displayed.
    Choose New conversation to change assistants. Select Claude Code for a missing helper.</p>
   <div id="project-tabs"></div>
  </div>
 </main>
 <script type="module">
 // @ts-check
+import {createChatUndo} from '../../src/desktop/agent-chat-undo.js';
 import {installAgentChat} from '../../src/desktop/agent-chat.js';
 import {chatMessages} from '../../src/desktop/agent-chat-messages.js';
 import {assistants} from '../../src/desktop/agent-chat-session.js';
@@ -64,7 +66,34 @@ let profiles=[
 ];
 const saved=new Set();
 const origin=service=>service.preset==='other'?new URL(service.address).origin:service.preset;
+const active=()=>projects.find(p=>p.active);
+function rename(name){
+ const project=active();
+ project.name=name;
+ project.revision++;
+ tabs.children[projects.indexOf(project)].textContent=name;
+}
+const journal=createChatUndo({
+ state:active,activeProjectId:()=>active().projectId,busy:()=>false,commitSetup:rename,getLanguage:()=>language.value
+},{
+ activeProjectTab:()=>{
+  const project=active();
+  project.id=project.projectId;
+  return project;
+ },
+ captureProjectTabState:()=>({document:{operations:[],name:active().name}}),
+ restoreProjectTabState:saved=>rename(saved.document.name)
+});
+function change(chat){
+ journal.forRequest({chatId:chat.id}).commitSetup('Part '+active().revision);
+}
+let command=null;
 const desktop={
+ async commandLoad(){return command;},
+ async commandSave(id,value){
+  command=value?{...value,id:'custom-'+(++serial)}:null;
+  return command;
+ },
  async modelList(){return profiles;},
  async modelNames(){return ['Shop','Online','Sample'];},
  async modelSave(id,service,model){
@@ -82,7 +111,7 @@ const desktop={
  async hasKey(service){return saved.has(origin(service));},
  async saveKey(service){saved.add(origin(service));},
  async deleteKey(service){saved.delete(origin(service));},
- getMCPHandlers:()=>({async call(name){
+ getMCPHandlers:()=>({undo:journal.local,async call(name){
   const project=projects.find(p=>p.active);
   const summary={...project,operations:[{id:4,selected:true},{id:7,name:'Finish',selected:true}]};
   return {structuredContent:name==='list_projects'?{projects}:summary};
@@ -109,7 +138,8 @@ const desktop={
  },
  async agentApprove(id,approvalId,allow){
   const chat=chats.get(id);
-  update(chat,'tool',{tool:'update_operation',state:allow?'done':'denied'});
+  if(allow)change(chat);
+  update(chat,'tool',{tool:'update_setup',state:allow?'done':'denied'});
   setTimeout(()=>finish(chat),100);
   return true;
  },
@@ -128,15 +158,14 @@ const desktop={
   chat.timer=setInterval(()=>{
    if(chunks.length)return update(chat,'text',{text:chunks.shift()});
    clearInterval(chat.timer);
+   if(chat.mode==='edits')change(chat);
    if(text.endsWith('error'))return update(chat,'error',{code:'agentExited'});
-   if(chat.mode==='read')return finish(chat);
+   if(chat.mode!=='ask')return finish(chat);
    const fields=[
-    {path:'operationId',value:7},{path:'parameters.diameter',value:6},
-    {path:'parameters.feed',value:540},{path:'parameters.rpm',value:12000},
-    {path:'customField',value:'<literal>'},{path:'parameters.areaFaces',value:24,list:true}
+    {path:'name',value:'Part '+active().revision}
    ];
    update(chat,'approval',{
-    tool:'update_operation',approvalId:String(chat.sequence),expiresAt:Date.now()+15000,summary:{fields,omitted:true}
+    tool:'update_setup',approvalId:String(chat.sequence),expiresAt:Date.now()+15000,summary:{fields,omitted:true}
    });
    chat.deadline=setTimeout(()=>finish(chat),15100);
   },450);

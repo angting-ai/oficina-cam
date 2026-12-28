@@ -14,6 +14,8 @@ const compact=process.argv.includes('--minify')?minify:source=>source;
 // The MCP settings panel is loaded by desktop-bootstrap only.
 const desktopOnly=new Set([
  'agent-chat.js',
+ 'agent-chat-undo.js',
+ 'agent-chat-command.js',
  'agent-chat-models.js',
  'agent-chat-values.js',
  'agent-chat-session.js',

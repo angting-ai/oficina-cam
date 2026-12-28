@@ -29,6 +29,14 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
     }
 }
 
+// Only synchronous project edits and the guarded calculation publication
+// have a checkpoint. Private drafts share two names with the live API.
+fn reversible(name: &str, arguments: &Value) -> bool {
+    arguments.get("contractVersion").is_none() && arguments.get("draftId").is_none()
+        && matches!(name, "import_stl" | "update_setup" | "add_operation" | "update_operation" |
+            "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations")
+}
+
 pub(crate) enum Notice {
     Approval { id: String, tool: String, expires_at: u64, summary: Summary },
     Activity { tool: String, state: String },
@@ -77,7 +85,7 @@ impl Gate {
         if !access.active || client.expires_at <= now() || changing && access.mode == Mode::Read {
             return None;
         }
-        if !changing || access.mode == Mode::Edits {
+        if !changing || access.mode == Mode::Edits && reversible(name, arguments) {
             return Some((access.mode != Mode::Read, epoch));
         }
         // Reserve enough of the authenticated session for both phases before prompting.
@@ -291,7 +299,7 @@ mod tests {
         assert_ne!(panel.bearer(), other.bearer());
         assert_ne!(panel.bearer(), external.core.status().token);
         assert_ne!(panel.core.generation.load(Ordering::SeqCst), other.core.generation.load(Ordering::SeqCst));
-        let mut write = json!({"name":"create_project","annotations":{"readOnlyHint":false}});
+        let mut write = json!({"name":"add_operation","annotations":{"readOnlyHint":false}});
         let allowed = |core: &Core, tool: &Value| core.policy.authorize(core, tool, &json!({}), client()).is_ok();
         panel.mode(Mode::Edits);
         assert!(allowed(&panel.core, &write));
@@ -318,6 +326,28 @@ mod tests {
         assert!(!panel.core.running.load(Ordering::SeqCst));
         assert!(token_valid(&old));
         assert!(token_valid(&other.bearer()));
+    }
+
+    #[test]
+    fn edits_only_skips_review_for_checkpointed_live_changes() {
+        let (panel, requests) = fixture();
+        panel.mode(Mode::Edits);
+        let gate = panel.gate();
+        for tool in panel.tools() {
+            let name = tool["name"].as_str().unwrap();
+            if changes(name) != Some(true) {
+                continue;
+            }
+            for args in [json!({}), json!({"contractVersion":2,"draftId":"d"})] {
+                let automatic = args.get("draftId").is_none() && matches!(name,
+                    "import_stl" | "update_setup" | "add_operation" | "update_operation" |
+                    "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations");
+                let result = gate.authorize(name, &args, client(), Duration::from_millis(1));
+                assert_eq!(result.is_some(), automatic, "{name}");
+                assert_eq!(requests.try_recv().is_ok(), !automatic, "{name}");
+            }
+        }
+        assert!(gate.authorize("undo", &json!({}), client(), APPROVAL_WAIT).is_none());
     }
 
     #[test]

@@ -33,6 +33,13 @@ export class PlungeChoices{
  #saved=new Map();
  #draft=null;
  #manual=false;
+ copy(){
+  const copy=new PlungeChoices();
+  copy.#saved=new Map(this.#saved);
+  copy.#draft=this.#draft;
+  copy.#manual=this.#manual;
+  return copy;
+ }
  edit(id){
   this.#manual=false;
   this.#draft=this.#saved.get(id)??null;

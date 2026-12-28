@@ -1,4 +1,5 @@
 // @ts-check
+import {commandBridge} from './agent-chat-command.js';
 /** @typedef {{preset:string,address:string,format:string,auth?:boolean}} Service */
 /** @typedef {{id:string,service:Service,model:string,local:boolean}} Model */
 
@@ -6,6 +7,7 @@
 export function modelBridge(host){
  const invoke=(name,args={})=>host.__TAURI__.core.invoke(name,args);
  return {
+  ...commandBridge(host),
   /** @returns {Promise<Model[]>} */
   modelList:()=>invoke('model_list'),
   /** @returns {Promise<Model[]>} */

@@ -7,7 +7,7 @@ export const assistants={
 };
 
 const failures=new Set([
- 'modelFailed','wrongKey','vaultUnavailable','invalidModel','invalidAddress',
+ 'invalidCommand','modelFailed','wrongKey','vaultUnavailable','invalidModel','invalidAddress',
  'invalidPrompt','closed','busy','unavailable','timeout','notFound','adapterMissing','updateRequired','launchFailed',
  'isolationFailed','incompatible','loginRequired','agentExited','protocolError','agentFailed','queueFull','outputLimit'
 ]);
@@ -34,18 +34,21 @@ function contextOf(project,summary){
 /**
  * @typedef {ReturnType<typeof import('./desktop.js').createDesktopBridge>} Bridge
  * @typedef {import('./agent-chat-models.js').Model} Model
- * @typedef {{id:string,state:string,isolation:string,profile?:Model}[]} Reports
+ * @typedef {import('./agent-chat-command.js').Command} Command
+ * @typedef {{id:string,state:string,isolation:string,profile?:Model,custom?:string}[]} Reports
  * @typedef {{projectId:string,name:string,revision:number,selection?:(string|number)[]}} Project
  * @typedef {{kind:'approval',tool:string,id:string,expiresAt:number,seconds:number,pending?:boolean,status?:string,
  * summary?:{fields:{path:string,value:string|number|boolean|null,list:boolean}[],omitted:boolean},names?:Map<number,string>}} Approval
+ * @typedef {{finish:()=>void,restore:()=>string,dispose:()=>void}} Ticket
+ * @typedef {{kind:'user',project:Project,text:string,ticket?:Ticket,undo?:string}} Message
  * @typedef {Approval|{kind:'tool',tool:string,status:string}|{kind:'stopped'}|
- * {kind:'user',project:Project,text:string}|{kind:'reply',text:string}} Entry
- * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask',id:string,sequence:number,
- * turn:null|{sent:boolean,cancelled:boolean},changing:boolean,failed:boolean,error:string,draft:string,
+ * Message|{kind:'reply',text:string}} Entry
+ * @typedef {{project:Project,agent:string,names:Map<number,string>,mode:'read'|'ask'|'edits',id:string,sequence:number,
+ * turn:null|{sent:boolean,cancelled:boolean,ticket?:Ticket},changing:boolean,failed:boolean,error:string,draft:string,
  * entries:Entry[],approvals:Map<string,Approval>}} Chat
  * @typedef {Pick<Bridge,'agentList'|'agentOpen'|'agentClose'|'agentSend'|'agentStop'|'agentSetMode'|
  * 'agentApprove'|'onAgentChat'>&Partial<ReturnType<typeof import('./agent-chat-models.js').modelBridge>>&{
- * getMCPHandlers:()=>{call:Function}|null}} ChatBridge
+ * getMCPHandlers:()=>{call:Function,undo?:{begin:Function}}|null}} ChatBridge
  * @returns {Chat}
  */
 function conversation(project,agent){
@@ -64,7 +67,7 @@ export function createChatSession(desktop,changed,now=Date.now){
  /** @type {Map<string,Chat>} */
  const tabs=new Map();
  const closing=new Set();
- /** @type {{agents:Reports,active:Chat|null,checking:boolean,error:string,limit:string}} */
+ /** @type {{agents:Reports,command?:Command|null,active:Chat|null,checking:boolean,error:string,limit:string}} */
  const state={agents:[],active:null,checking:false,error:'',limit:''};
  let unsubscribe;
  let generation=0;
@@ -85,6 +88,7 @@ export function createChatSession(desktop,changed,now=Date.now){
  function finish(chat){
   revoke(chat);
   if(chat.turn?.cancelled)chat.entries.push({kind:'stopped'});
+  chat.turn?.ticket?.finish();
   chat.turn=null;
   if(chat.agent?.startsWith('model-')){
    let turns=0;
@@ -97,9 +101,16 @@ export function createChatSession(desktop,changed,now=Date.now){
     if(++turns>24||size>4*1024*1024)break;
     start=i;
    }
-   if(start&&start<chat.entries.length)chat.entries=chat.entries.slice(start);
+   if(start&&start<chat.entries.length){
+    for(const entry of chat.entries.splice(0,start))entry.ticket?.dispose();
+    chat.entries=chat.entries.slice();
+   }
   }
   publish();
+ }
+ function discard(chat){
+  for(const item of chat.entries)item.ticket?.dispose();
+  release(chat);
  }
  function release(chat){
   const id=chat.id;
@@ -122,7 +133,7 @@ export function createChatSession(desktop,changed,now=Date.now){
   const chat=state.active;
   if(!chat)return;
   revoke(chat);
-  release(chat);
+  discard(chat);
   const next=conversation(chat.project,chat.agent);
   tabs.set(chat.project.projectId,next);
   state.active=next;
@@ -171,7 +182,7 @@ export function createChatSession(desktop,changed,now=Date.now){
     const current=projects.find(p=>p.projectId===id);
     if(!current){
      revoke(chat);
-     release(chat);
+     discard(chat);
      tabs.delete(id);
     }else if(!current.active){
      chat.project=contextOf(current,null);
@@ -197,8 +208,23 @@ export function createChatSession(desktop,changed,now=Date.now){
   }
  }
  function setReports(agents){
-  state.agents=agents.filter(a=>Object.hasOwn(assistants,a.id)||a.profile)
+  state.agents=agents.filter(a=>Object.hasOwn(assistants,a.id)||a.profile||a.custom)
    .sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready'));
+ }
+ /** @param {Command|null} command */
+ function setCommand(command,choose=false){
+  state.command=command;
+  const reports=state.agents.filter(a=>!a.custom);
+  if(command)reports.push({id:command.id,custom:command.name,state:'ready',isolation:'unverified'});
+  setReports(reports);
+  for(const chat of tabs.values()){
+   if(chat.agent?.startsWith('custom-')&&chat.agent!==command?.id&&!chat.id&&!chat.turn)chat.agent='';
+  }
+  if(choose&&command)select(command.id);
+  else publish();
+ }
+ function commandBusy(){
+  return [...tabs.values()].some(c=>c.agent?.startsWith('custom-')&&(c.id||c.turn));
  }
  /** @param {Model[]} profiles */
  function setModels(profiles,selected=''){
@@ -224,9 +250,12 @@ export function createChatSession(desktop,changed,now=Date.now){
   try{
    if(!unsubscribe)unsubscribe=await desktop.onAgentChat(receive);
    if(disposed)return unsubscribe?.();
-   const [agents,profiles]=await Promise.all([desktop.agentList(),desktop.modelList?.()??[]]);
+   const [agents,profiles,command]=await Promise.all([
+    desktop.agentList(),desktop.modelList?.()??[],desktop.commandLoad?.()??null
+   ]);
    if(disposed)return;
    setReports(agents);
+   setCommand(command);
    setModels(profiles);
    for(const chat of tabs.values())chat.agent??=state.agents[0]?.id;
    await refresh();
@@ -247,7 +276,8 @@ export function createChatSession(desktop,changed,now=Date.now){
  }
  async function mode(value){
   const chat=state.active;
-  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask'].includes(value))return;
+  if(!chat||chat.failed||chat.changing||chat.mode===value||!['read','ask','edits'].includes(value))return;
+  if(value==='edits'&&!desktop.getMCPHandlers()?.undo)return;
   if(chat.turn&&!chat.turn.sent)return;
   revoke(chat);
   chat.mode=value;
@@ -272,6 +302,7 @@ export function createChatSession(desktop,changed,now=Date.now){
   const chat=state.active;
   if(!chat||!canSend()||!chat.draft.trim())return;
   const text=chat.draft;
+  /** @type {NonNullable<Chat['turn']>} */
   const turn={sent:false,cancelled:false};
   chat.turn=turn;
   chat.error='';
@@ -287,7 +318,7 @@ export function createChatSession(desktop,changed,now=Date.now){
      if(!active())return finish(chat);
      chat.id=await desktop.agentOpen(chat.agent);
      if(!current())return release(chat);
-     if(chat.mode==='ask')await desktop.agentSetMode(chat.id,'ask');
+     if(chat.mode!=='read')await desktop.agentSetMode(chat.id,chat.mode);
     }finally{
      opening=false;
     }
@@ -299,7 +330,14 @@ export function createChatSession(desktop,changed,now=Date.now){
    const project=chat.project;
    const prompt=JSON.stringify(project)+'\n\n'+text;
    if(new TextEncoder().encode(prompt).length>65536)throw Error('invalidPrompt');
-   chat.entries.push({kind:'user',text,project});
+   /** @type {Message} */
+   const item={kind:'user',text,project};
+   chat.entries.push(item);
+   item.ticket=desktop.getMCPHandlers()?.undo?.begin(chat.id,project.projectId,code=>{
+    item.undo=code;
+    if(!chat.turn)publish();
+   });
+   turn.ticket=item.ticket;
    chat.draft='';
    turn.sent=true;
    publish();
@@ -333,7 +371,7 @@ export function createChatSession(desktop,changed,now=Date.now){
  }
  async function answer(item,allow){
   const chat=state.active;
-  if(!chat||chat.mode!=='ask'||chat.approvals.get(item.id)!==item||item.pending)return;
+  if(!chat||chat.mode==='read'||chat.approvals.get(item.id)!==item||item.pending)return;
   if(item.expiresAt<=now())return tick();
   item.pending=true;
   publish();
@@ -365,7 +403,7 @@ export function createChatSession(desktop,changed,now=Date.now){
    if(event.type==='tool'&&['running','done','denied','error'].includes(event.state)){
     if(last?.kind==='tool'&&last.tool===tool&&last.status==='running')last.status=event.state;
     else chat.entries.push({kind:'tool',tool,status:event.state});
-   }else if(event.type==='approval'&&chat.mode==='ask'&&chat===state.active&&Number.isSafeInteger(event.expiresAt)){
+   }else if(event.type==='approval'&&chat.mode!=='read'&&chat===state.active&&Number.isSafeInteger(event.expiresAt)){
     /** @type {Approval} */
     const item={kind:'approval',tool,id:event.approvalId,expiresAt:event.expiresAt,seconds:0};
     item.summary=event.summary;
@@ -379,11 +417,19 @@ export function createChatSession(desktop,changed,now=Date.now){
   }
   publish();
  }
+ /** @param {Message} item */
+ function undo(item){
+  const chat=state.active;
+  if(!chat||chat.turn||!chat.entries.includes(item)||!item.ticket||!item.undo)return;
+  item.undo=item.ticket.restore();
+  publish();
+  if(item.undo==='undone')void refresh();
+ }
  function destroy(){
   disposed=true;
   unsubscribe?.();
-  for(const chat of tabs.values())release(chat);
+  for(const chat of tabs.values())discard(chat);
   tabs.clear();
  }
- return {state,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
+ return {state,undo,setCommand,commandBusy,setModels,open,refresh,reset,select,mode,canSend,send,stop,tick,answer,destroy};
 }

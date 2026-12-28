@@ -59,7 +59,7 @@ The [CI test](../../tests/desktop/mcp-clients-cli.mjs) uses isolated user direct
 ## Desktop ACP chat host (0.100)
 
 The [host](../../src-tauri/src/agent_chat.rs) starts discovery on request. The webview selects an ID from the
-[fixed launch table](../../src-tauri/src/agent_chat/agents.rs). Rust chooses the executable, arguments, child environment
+[launch table](../../src-tauri/src/agent_chat/agents.rs) or a saved local profile. Rust builds the command, child environment
 and a private temporary working directory. It never copies login files. The installed software runs with the user's OS
 identity and can use its own login. An empty directory and disabled ACP filesystem and terminal capabilities do **not**
 sandbox a native executable. Only use trusted local installations.
@@ -71,6 +71,16 @@ Codex requires a readable server inventory and disables each existing server and
 Its patch tool can still request permission and must be denied. Claude uses empty tools and setting sources with strict MCP.
 Antigravity, OpenCode, Vibe, Grok, Copilot, Qwen and Goose are `unverified`. Their own tools, settings and integrations
 may operate independently of the CAM gate. CI exercises a [fake agent](../../tests/desktop/fake-acp.mjs) only for ACP.
+
+The [custom command](../../src-tauri/src/agent_chat/custom.rs) is always unverified. Only the local settings bridge
+can replace it. Version 1 of `chat-command.json` stores one name, resolved program and literal argument list atomically.
+Each line is one argument, including spaces and quotes. No environment settings, shell evaluation or test run.
+Windows uses the existing checked .cmd launcher and rejects .bat. Settings are plain text. Never put secrets there.
+The [Antigravity check](../../src-tauri/src/agent_chat/antigravity.rs) requires a native binary containing the ACP server
+identity and process-per-session option before using [Google's CLI](https://antigravity.google/docs/ide/extensions/acp/)
+or the [registry executable](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json).
+The ambiguous Unix name `antigravity` also requires a resolved `antigravity-acp` directory. Discovery never runs
+that program. Wrappers and unrecognized builds can appear missing.
 
 Each ACP chat gets a separate loopback port, bearer, MCP session owners, generation, renderer lifetime and
 [policy](../../src-tauri/src/mcp/panel.rs). The server runs independently of the external MCP preference.
@@ -122,8 +132,14 @@ per project tab on first send. The tab strip signals changes. Local `list_projec
 the tab ID, safe name, revision and checked operation IDs. This context guides the assistant and does not grant
 access or restrict the server to a tab. Switching tabs stops a pending turn. Hiding the panel keeps the chat,
 while removing the tab or choosing a new conversation closes it. History and permission choices stay in memory.
-New chats start read-only and can request individual approvals. Cards describe the tool, since native events
-omit arguments. Rust adds fixed instructions only to the first prompt, outside the operator’s byte limit.
+Rust skips individual reviews in `edits` only for live STL, setup, operation, selection and calculation changes.
+Draft actions, navigation, job cancellation, view and simulation still ask. Existing local approvals remain independent.
+A [local journal](../../src/desktop/agent-chat-undo.js) binds each claim and delayed publication to a message.
+It keeps eight pre-change tab snapshots across chats, sharing meshes. In-place draft publication is covered.
+Undo requires the original active tab, book and revision. Only adjacent edits can be undone in reverse order.
+Restoration discards results, advances the revision and pauses autosave until manual save. Normal edits can autosave.
+Undo cannot reverse disk writes, library changes, tab creation or navigation. It is never a tool.
+Rust adds fixed instructions only to the first prompt, outside the operator’s byte limit.
 Serve the repository root locally and open [the preview](../../tests/desktop/agent-chat-preview.html) for a fake bridge.
 
 ## Source paths and public URLs

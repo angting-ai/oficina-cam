@@ -355,6 +355,7 @@ test('model settings are lazy, secrets are write-only and the picker keeps both 
  let stored=false;
  const methods=modelBridge({__TAURI__:{core:{async invoke(name,args){
   calls.push([name,args]);
+  if(name==='command_load')return null;
   if(name==='model_list')return [local];
   if(name==='model_names')return args.service.preset==='ollama'?pending.promise:['Next'];
   if(name==='model_save')return [local,remote];
@@ -379,7 +380,7 @@ test('model settings are lazy, secrets are write-only and the picker keeps both 
   picker.value=value;
   return picker.onchange();
  };
- assert.deepEqual(calls,[['model_list',{}]]);
+ assert.deepEqual(calls,[['model_list',{}],['command_load',{}]]);
  assert.equal(picker.children.at(-1).value,'configure');
  assert.ok(picker.children.some(node=>node.value==='claude'));
  await choose(local.id);
@@ -515,5 +516,85 @@ test('model list failure permits typing and vault failure clears the input witho
  assert.equal(saved.length,1);
  assert.equal(key.value,'');
  assert.ok(!doc.elements.some(node=>node.textContent.includes('private response')));
+ view.destroy();
+});
+
+test('custom assistant is a single unverified picker entry with literal arguments, launched only on send',async()=>{
+ const doc=fakeDocument();
+ const {bridge,calls}=fixture();
+ let saved;
+ bridge.commandLoad=async()=>null;
+ bridge.commandSave=async(id,value)=>{
+  saved=value&&{...value,id:'custom-1'};
+  return saved;
+ };
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ await view.show();
+ const byLabel=label=>doc.elements.find(node=>node['aria-label']===label);
+ const picker=byLabel('Assistant');
+ picker.value='command';
+ picker.onchange();
+ byLabel('Name').value='Shop';
+ byLabel('Program').value='C:/Program Files/Shop/Assistant.exe';
+ const args=byLabel('Arguments');
+ args.value='--title\nA B\n"literal"\n$HOME';
+ byLabel('Name').oninput();
+ const save=doc.elements.filter(node=>node.tag==='button'&&node.textContent==='Save').at(-1);
+ await save.onclick({isTrusted:false});
+ assert.equal(saved,undefined);
+ await save.onclick({isTrusted:true});
+ assert.deepEqual(saved.args,['--title','A B','"literal"','$HOME']);
+ assert.equal(saved.program,'C:/Program Files/Shop/Assistant.exe');
+ assert.equal(picker.children.filter(item=>item.value===saved.id).length,1);
+ assert.equal(picker.value,saved.id);
+ assert.ok(doc.elements.some(item=>item.textContent.includes(chatMessages.en.warning+' '+chatMessages.en.programAccess)));
+ assert.ok(!calls.some(call=>call[0]==='open'));
+ const input=doc.elements.find(node=>node.tag==='textarea');
+ input.value='Hello';
+ input.oninput();
+ await doc.elements.find(node=>node.className==='chat-send').onclick();
+ assert.deepEqual(calls.find(call=>call[0]==='open'),['open',saved.id]);
+ view.destroy();
+});
+
+test('undo appears once at turn end and only a local click can restore the message',async()=>{
+ const doc=fakeDocument();
+ const {bridge}=fixture();
+ const handlers=bridge.getMCPHandlers();
+ let emit;
+ let restores=0;
+ handlers.undo={begin:(chatId,projectId,notify)=>({
+  finish:()=>notify('undo'),
+  dispose:()=>{},
+  restore(){
+   restores++;
+   return 'undone';
+  }
+ })};
+ bridge.getMCPHandlers=()=>handlers;
+ bridge.onAgentChat=async callback=>{
+  emit=callback;
+  return ()=>{};
+ };
+ bridge.agentOpen=async()=> 'panel';
+ const view=installAgentChat(bridge,{doc,language:()=>'en',subscribe:()=>()=>{}});
+ await view.show();
+ const access=doc.elements.find(n=>n['aria-label']==='Permission');
+ assert.equal(access.children[2].textContent,chatMessages.en.edits);
+ access.value='edits';
+ await access.onchange();
+ const input=doc.elements.find(n=>n.tag==='textarea');
+ input.value='Edit';
+ input.oninput();
+ await doc.elements.find(n=>n.className==='chat-send').onclick();
+ const buttons=()=>doc.elements.filter(n=>n.textContent===chatMessages.en.undo&&!n.hidden);
+ assert.equal(buttons().length,0);
+ emit({type:'turnEnd',chatId:'panel',sequence:1});
+ assert.equal(buttons().length,1);
+ buttons()[0].onclick({isTrusted:false,detail:1});
+ assert.equal(restores,0);
+ buttons()[0].onclick({isTrusted:true,detail:1});
+ assert.equal(restores,1);
+ assert.equal(buttons().length,0);
  view.destroy();
 });

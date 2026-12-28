@@ -139,7 +139,9 @@ const plainArguments=value=>value&&typeof value==='object'&&!Array.isArray(value
 // Native claim is a lease: an expired request or an old server generation must
 // never reach the project adapter. Long calculations return a job, not a held
 // HTTP request. Reconfiguration also fences adapters that yield before commit.
-export function createMCPController({status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,onChange=()=>{},now=()=>Date.now()}){
+export function createMCPController({
+ status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,onChange=()=>{},now=()=>Date.now(),turnForChat
+}){
  let state={native:null,busy:false,mode:'loading',error:null,notice:null,lastCall:null},started=false,destroyed=false,epoch=0,unlisten=null;
  const seen=new Set(),inflight=new Set();let session={},lifetime=new AbortController();
  function revoke(){
@@ -154,23 +156,25 @@ export function createMCPController({status,configure,rotate,listen,claim,comple
   panels.get(id)?.destroy();
   panels.delete(id);
  }
- async function receive(request){
+ async function receive(request,sameTurn=()=>true){
   if(destroyed)return;
   if(request?.revokeChat)return dropPanel(request.revokeChat);
   if(request?.chatId){
    const {chatId,...envelope}=request;
    if(!panels.has(chatId)){
     if(panels.size>=2)return;
-    panels.set(chatId,createMCPController({claim,complete,call,now}));
+    const panelCall=(name,args,context)=>call(name,args,{...context,chatId});
+    panels.set(chatId,createMCPController({claim,complete,call:panelCall,now}));
    }
-   return panels.get(chatId).receive(envelope);
+   const token=turnForChat?.(chatId);
+   return panels.get(chatId).receive(envelope,()=>token===turnForChat?.(chatId));
   }
   if(destroyed||state.mode==='saving'||!request||typeof request.requestId!=='string'||!request.requestId||request.requestId.length>160||seen.has(request.requestId)||!Number.isSafeInteger(request.expiresAt)||request.expiresAt<=now())return;
   const id=request.requestId,currentEpoch=epoch;seen.add(id);if(seen.size>512){for(const old of seen)if(!inflight.has(old)){seen.delete(old);if(seen.size<=256)break;}}inflight.add(id);
   const isCurrent=()=>!destroyed&&epoch===currentEpoch&&now()<request.expiresAt;
   let acknowledge,accepted=false;
   try{
-   if(!await claim(id)||!isCurrent())return;
+   if(!await claim(id)||!isCurrent()||!sameTurn())return;
    const valid=typeof request.name==='string'&&/^[a-zA-Z0-9_.-]{1,128}$/.test(request.name)&&plainArguments(request.arguments??{})&&typeof request.allowChanges==='boolean';
    if(!valid){await complete(id,errorResult('Invalid MCP command envelope.'));return;}
    publish({lastCall:{name:request.name,state:'pending'}});
@@ -378,7 +382,22 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
  }
  const handlers=()=>desktop.getMCPHandlers?.();
  available=typeof handlers()?.call==='function';
- controller=createMCPController({confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),status:()=>desktop.mcpStatus(),configure:options=>desktop.mcpConfigure(options),rotate:()=>desktop.mcpRotateToken(),listen:callback=>desktop.onMCPToolCall(callback),claim:id=>desktop.mcpClaim(id),complete:(id,result)=>desktop.mcpComplete(id,result),call:(...args)=>{const handler=handlers()?.call;if(typeof handler!=='function')throw Error(text('unavailable'));return handler(...args);},onChange:render});
+ controller=createMCPController({
+  turnForChat:id=>handlers()?.undo?.token(id),
+  confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),
+  status:()=>desktop.mcpStatus(),
+  configure:options=>desktop.mcpConfigure(options),
+  rotate:()=>desktop.mcpRotateToken(),
+  listen:callback=>desktop.onMCPToolCall(callback),
+  claim:id=>desktop.mcpClaim(id),
+  complete:(id,result)=>desktop.mcpComplete(id,result),
+  call:(...args)=>{
+   const handler=handlers()?.call;
+   if(typeof handler!=='function')throw Error(text('unavailable'));
+   return handler(...args);
+  },
+  onChange:render
+ });
  enabled.onchange=changes.onchange=port.oninput=()=>controller.notify(null);
  apply.onclick=async()=>{
   const wasRunning=controller.getState().native?.running;

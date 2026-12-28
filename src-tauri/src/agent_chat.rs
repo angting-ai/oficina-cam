@@ -1,5 +1,7 @@
 //! Desktop chat host for ACP assistants and direct models. No assistant, credentials or discovery work at startup.
 mod agents;
+mod antigravity;
+pub(crate) mod custom;
 mod protocol;
 mod direct;
 pub(crate) mod models;
@@ -273,6 +275,10 @@ pub(crate) async fn agent_open(app: tauri::AppHandle, agent_id: String) -> Check
         if agent_id.starts_with("model-") {
             let model = models::find(&app, &agent_id)?;
             return chats.open_model(model, events, mcp::app_dispatch(app.clone()), Arc::new(vault::System));
+        }
+        if agent_id.starts_with("custom-") {
+            let profile = custom::find(&app, &agent_id)?;
+            return chats.open(&agents::CUSTOM, events, mcp::app_dispatch(app.clone()), |cwd, _, _| profile.prepare(cwd));
         }
         let agent = AGENTS.iter().find(|agent| agent.id == agent_id).ok_or("notFound")?;
         chats.open(agent, events, mcp::app_dispatch(app.clone()), |cwd, panel, server| agent.launch(cwd, panel, server))

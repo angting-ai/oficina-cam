@@ -1,4 +1,4 @@
-//! Closed launch table and adapter-specific isolation settings.
+//! Built-in launch table and adapter-specific isolation settings.
 use crate::mcp::panel::Panel;
 use crate::mcp_clients::{bounded, checked_command, execute, locate, search_dirs, Checked};
 use serde::{Deserialize, Serialize};
@@ -15,14 +15,16 @@ type Version = [u32; 3];
 pub(super) struct Agent {
     pub id: &'static str,
     program: &'static str,
-    args: &'static [&'static str],
+    pub args: &'static [&'static str],
     minimum: Option<(Version, Version)>,
 }
+
+pub(super) static CUSTOM: Agent = Agent { id: "custom", program: "", args: &[], minimum: None };
 
 pub(super) const AGENTS: &[Agent] = &[
     Agent { id: "codex", program: "codex-acp", args: &[], minimum: Some(([0, 180, 0], [2, 18, 0])) },
     Agent { id: "claude", program: "claude-agent-acp", args: &[], minimum: Some(([2, 1, 358], [0, 120, 1])) },
-    Agent { id: "antigravity", program: "agy_acp_server.par", args: &[], minimum: None },
+    Agent { id: "antigravity", program: "agy", args: &["acp", "--process-per-session"], minimum: None },
     Agent { id: "opencode", program: "opencode", args: &["acp"], minimum: None },
     Agent { id: "vibe", program: "vibe-acp", args: &[], minimum: None },
     Agent { id: "grok", program: "grok", args: &["agent", "stdio"], minimum: None },
@@ -55,7 +57,7 @@ fn version(text: &str) -> Option<Version> {
     parts.next().is_none().then_some(version)
 }
 
-fn command(path: &Path, cwd: &Path, args: &[&str]) -> Checked<Command> {
+pub(super) fn command(path: &Path, cwd: &Path, args: &[&str]) -> Checked<Command> {
     let mut cmd = checked_command(path, cwd, args).map_err(|_| "incompatible")?;
     for (key, _) in env::vars_os() {
         let name = key.to_string_lossy().to_ascii_uppercase();
@@ -120,9 +122,11 @@ struct Installation {
 impl Agent {
     fn discover(&self, cwd: &Path) -> Checked<Installation> {
         let dirs = search_dirs();
-        let find = || locate(self.program, &dirs).filter(|path| {
-            !cfg!(windows) || self.id != "antigravity" || path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
-        });
+        let find = || if self.id == "antigravity" {
+            super::antigravity::find(&dirs)
+        } else {
+            locate(self.program, &dirs)
+        };
         let Some((min_cli, min_adapter)) = self.minimum else {
             return Ok(Installation { adapter: find().ok_or("notFound")?, cli: None });
         };

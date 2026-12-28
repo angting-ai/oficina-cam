@@ -1,3 +1,8 @@
+import test from 'node:test';
+import {updateSetupParameters} from '../../../src/projects/setup-update.js';
+import {generate} from '../../../src/cam/engine.js';
+import {serializeProject} from '../../../src/projects/project.js';
+import {programGcode,createProgram} from '../../../src/postprocessors/program.js';
 import {createProjectDraft} from '../../../src/application/project-draft.js';
 import {projectStockStamp,invalidateStockSessions,setupHistory,markSetupResult} from '../../../src/projects/configuration-work.js';
 import {validate,resolveOrigin} from '../../../src/cam/engine.js';
@@ -423,3 +428,95 @@ for(const mode of ['ack','timeout','reject','disable','rotate','destroy']){
 }
 
 console.log('PASS: actual MCP app transactions preserve project isolation and operation tool snapshots; dirty-once commits, busy guards, setup invalidation, autosave lease expiry, owned cancellation, STL equality/remapping and full stock dependency invalidation.');
+
+// Use the live editor transactions with headless controls and the actual geometry engine.
+test('panel edits round-trip a project and regenerate identical G-code',async()=>{
+ const h=harness();
+ const {c,$,ports}=h;
+ const tab=c.projectTabs[0];
+ const setupIds=Object.keys(h.setup);
+ const blank=()=>{};
+ Object.assign(c,{
+  updateSetupParameters,projectTabFields:()=>['project-name','tool-number','operation-name',...setupIds],setupIds,
+  projectFileHandle:{name:'part.ofcam'},projectRecovery:null,projectSaveMessage:'',projectIOVersion:1,
+  roughing2dDraft:{},roughing3dDraft:{},simTarget:0,simulationViewBefore:null,projectDefaultView:{},
+  yaw:0,pitch:0,roll:0,panX:0,panY:0,zoom:1,rotaryStock:null,simFrame:0,projectAutosave:{reset:blank,markDirty:blank},
+  collectProjectTools:()=>[],validateFixtures:value=>value,validateMachineProfile:value=>value,getPostProcessor:id=>({id}),
+  setProjectPostProcessor:id=>{c.selectedPostProcessor=id;},projectSaveStatus:blank,refreshProjectRecoveries:blank,
+  document:{querySelectorAll:()=>[]},simulationTimeline:null,activeProjectTab:()=>tab,
+  camWorkspace:{currentWorkbench:()=> 'xyz',sync:blank},setZeroPicking:blank,
+  readParameters:()=>({...base,...Object.fromEntries(setupIds.map(k=>[k,typeof base[k]==='number'?Number($(k).value):$(k).value]))})
+ });
+ for(const id of setupIds)$(id).value=String(base[id]);
+ $('sim-material').value='default';
+ Object.assign(c.projectSource,{size:184,lastModified:0});
+ $('sim-quality').value='standard';
+ $('sim-view').value='model';
+ $('sim-speed').value='1';
+ $('sim-lighting').value='studio';
+ $('sim-light-angle').value='45';
+ $('sim-contrast').value='1';
+ const functions=['captureProjectState','captureProjectTabState','restoreProjectTabState','applyProjectState'];
+ vm.runInContext(functions.map(appFunction).join('\n'),c);
+ const api=createMCPApplication(ports,{
+  activeProjectTab:c.activeProjectTab,captureProjectTabState:c.captureProjectTabState,
+  restoreProjectTabState:c.restoreProjectTabState
+ });
+ const context={allowChanges:true,session:{},generation:2};
+ const change=async(name,args={})=>{
+  const target={projectId:'active',expectedRevision:c.projectRevision};
+  const result=await api.call(name,{...target,...args},context);
+  assert.ok(!result.isError,result.content[0].text);
+  return result.structuredContent;
+ };
+ await change('add_operation',{operation:'parallel'});
+ const program=()=>{
+  const [entry]=c.entries;
+  entry.result=generate(c.model,entry.parameters);
+  return programGcode(createProgram([entry]));
+ };
+ const code=program();
+ const capture=()=>serializeProject(structuredClone(c.captureProjectState()));
+ const document=capture();
+ const original=c.originalModel;
+ c.selectedOperationId=1;
+ context.chatId='one';
+ const calls=[];
+ const ticket=api.undo.begin('one','active',status=>calls.push(status));
+ await change('add_operation',{operation:'parallel'});
+ await change('update_operation',{operationId:1,parameters:{feed:1200},toolNumber:9});
+ await change('reorder_operations',{operationIds:[2,1]});
+ await change('select_operations',{operationIds:[2]});
+ await change('remove_operation',{operationId:2});
+ await change('update_setup',{name:'Other',machineId:'machine-1',setup:{marginX:2},rotation:[0,0,90]});
+ const mesh=Buffer.alloc(84+2*50);
+ mesh.writeUInt32LE(2,80);
+ geometry(14).triangles.forEach((t,i)=>t.forEach((n,j)=>mesh.writeFloatLE(n,96+50*i+4*j)));
+ await change('import_stl',{name:'other.stl',dataBase64:mesh.toString('base64'),replaceExisting:true});
+ assert.notEqual(c.originalModel,original);
+ ticket.finish();
+ assert.deepEqual(calls,['undo']);
+ const revision=c.projectRevision;
+ assert.equal(ticket.restore(),'undone');
+ assert.equal(c.projectRevision,revision+1);
+ assert.equal(c.originalModel,original);
+ assert.equal(c.selectedOperationId,1);
+ assert.equal(c.entries[0].result,null);
+ assert.equal(c.sim,null);
+ assert.equal(c.projectDirty,true);
+ assert.equal(c.projectAutosaveEnabled,false);
+ assert.equal(capture(),document);
+ assert.equal(program(),code);
+ const calc=api.undo.begin('one','active',status=>calls.push(status));
+ const job=await change('calculate_operations');
+ calc.finish();
+ assert.equal(calls.length,1);
+ const worker=h.workers.at(-1);
+ worker.onmessage({data:{result:generate(c.model,worker.request.p)}});
+ await tick();
+ const report=await api.call('get_job',{jobId:job.jobId},context);
+ assert.equal(report.structuredContent.state,'completed');
+ assert.deepEqual(calls,['undo','undo']);
+ assert.equal(calc.restore(),'undone');
+ assert.equal(c.entries[0].result,null);
+});
