@@ -83,6 +83,422 @@
           }
         }
       ]
+    },
+    "step-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 0.167257282,
+            "axialMax": 4.5
+          },
+          "noise": {
+            "area": 10.15625,
+            "volume": 45.664063,
+            "coverage": 0.00614
+          }
+        }
+      ]
+    },
+    "step-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 0.167262989,
+            "axialMax": 4.7
+          },
+          "noise": {
+            "area": 20,
+            "volume": 93.960938,
+            "coverage": 0.001868
+          }
+        }
+      ]
+    },
+    "islands-a": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 0.167257282,
+            "axialMax": 4.5
+          },
+          "noise": {
+            "area": 15.25,
+            "volume": 68.585938,
+            "coverage": 0.006374
+          }
+        }
+      ]
+    },
+    "islands-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 1.180162485
+          },
+          "noise": {
+            "area": 26.75,
+            "volume": 125.56875,
+            "coverage": 1.164739
+          }
+        }
+      ]
+    },
+    "irregular-a": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 0.167201071
+          },
+          "noise": {
+            "area": 7.96875,
+            "volume": 35.859375,
+            "coverage": 0.005777
+          }
+        }
+      ]
+    },
+    "irregular-b": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "known": {
+            "filmThickness": 0.167262878
+          },
+          "noise": {
+            "area": 15.953125,
+            "volume": 74.979688,
+            "coverage": 0.013254
+          }
+        }
+      ]
+    },
+    "slot-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "angle": 2,
+          "plungeMax": 0,
+          "contactMax": 78.463040967,
+          "radialMax": 1.6,
+          "overload": 0,
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.017453293,
+            "area": 0.03125,
+            "volume": 0.140625
+          }
+        }
+      ]
+    },
+    "slot-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2.5,
+          "missingLayers": 0,
+          "angle": 2,
+          "plungeMax": 0,
+          "contactMax": 53.130102354,
+          "radialMax": 1.2,
+          "overload": 0,
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.026179939,
+            "area": 0.15625,
+            "volume": 0.734375
+          }
+        }
+      ]
+    },
+    "round-a": {
+      "quick": false,
+      "height": 0.05,
+      "operations": [
+        {
+          "axialMax": 3,
+          "missingLayers": 0,
+          "angle": 4,
+          "plungeMax": 0,
+          "contactMax": 41.409622109,
+          "overload": 0,
+          "known": {
+            "filmThickness": 0.05526598
+          },
+          "noise": {
+            "contactMax": 0.5,
+            "area": 0.109375,
+            "volume": 0.743751
+          }
+        }
+      ]
+    },
+    "round-b": {
+      "quick": false,
+      "height": 0.05,
+      "operations": [
+        {
+          "axialMax": 3,
+          "missingLayers": 0,
+          "angle": 4,
+          "plungeMax": 0,
+          "contactMax": 60,
+          "radialMax": 1.5,
+          "overload": 0,
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.026179939,
+            "area": 0.828125,
+            "volume": 5.507032
+          }
+        }
+      ]
+    },
+    "through-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 1.5,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "contactMax": 66.421821522,
+          "radialMax": 1.2,
+          "overload": 0,
+          "known": {
+            "filmThickness": 0.114128868
+          },
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.017453293,
+            "area": 3.453125,
+            "volume": 9.66875,
+            "coverage": 0.006945
+          }
+        }
+      ]
+    },
+    "through-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 1.5,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "contactMax": 66.421821522,
+          "radialMax": 1.5,
+          "overload": 0,
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.021816616,
+            "area": 0.296875,
+            "volume": 0.801563
+          }
+        }
+      ]
+    },
+    "blind-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 1.5,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "contactMax": 66.421821522,
+          "radialMax": 1.2,
+          "overload": 0,
+          "known": {
+            "filmThickness": 0.209760411
+          },
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.017453293,
+            "area": 0.15625,
+            "volume": 0.437188,
+            "coverage": 0.020466
+          }
+        }
+      ]
+    },
+    "blind-b": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 1.5,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "noise": {
+            "area": 0.0625,
+            "volume": 0.168625
+          }
+        }
+      ]
+    },
+    "deep-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 3,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "contactMax": 53.130102354,
+          "radialMax": 0.8,
+          "overload": 0,
+          "known": {
+            "filmThickness": 0.330836369
+          },
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.017453293,
+            "area": 0.1875,
+            "volume": 1.180876,
+            "coverage": 0.011095
+          }
+        }
+      ]
+    },
+    "deep-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 3,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "contactMax": 58.667748502,
+          "radialMax": 1.2,
+          "overload": 0,
+          "known": {
+            "filmThickness": 0.275609125
+          },
+          "noise": {
+            "contactMax": 0.5,
+            "radialMax": 0.021816616,
+            "area": 3.25,
+            "volume": 19.981,
+            "coverage": 0.007349
+          }
+        }
+      ]
+    },
+    "terrace-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "known": {
+            "filmThickness": 0.160432917,
+            "axialMax": 4
+          },
+          "noise": {
+            "area": 5.96875,
+            "volume": 28.638063,
+            "coverage": 0.020881
+          }
+        }
+      ]
+    },
+    "terrace-b": {
+      "quick": false,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2,
+          "missingLayers": 0,
+          "angle": 3,
+          "plungeMax": 0,
+          "known": {
+            "filmThickness": 0.172628602,
+            "axialMax": 4,
+            "angle": 3.213462112
+          },
+          "noise": {
+            "area": 11.125,
+            "volume": 51.771501,
+            "coverage": 0.024443
+          }
+        }
+      ]
+    },
+    "ridge-a": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2,
+          "missingLayers": 0,
+          "known": {
+            "height": 0.205566822
+          },
+          "noise": {
+            "height": 0.234166,
+            "area": 2,
+            "volume": 0.151304,
+            "coverage": 0.141605,
+            "column": 0.430789
+          }
+        }
+      ]
+    },
+    "ridge-b": {
+      "quick": true,
+      "height": 0.1,
+      "operations": [
+        {
+          "axialMax": 2,
+          "missingLayers": 0,
+          "known": {
+            "height": 0.273883159
+          },
+          "noise": {
+            "height": 0.045132,
+            "area": 4,
+            "volume": 0.228918,
+            "coverage": 2.236454,
+            "column": 0.268709
+          }
+        }
+      ]
     }
   }
 }

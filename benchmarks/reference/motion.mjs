@@ -39,6 +39,7 @@ export function* readMotion(nc,parameters,stream){
     const s=stream.next().value,b=i===n?m.b:at(m,i/n);
     if(!s?.a||!equal(a,s.a)||!equal(b,s.b)||s.feed!==m.feed||(s.kind==='rapid')!==m.rapid||
       (s.operationIndex??0)!==m.operation||!!m.center!==!!s.arc)throw Error('NC / motion mismatch line '+m.line);
+    m.link=!!(s.link||s.microLift||stream.links?.has(s.pathIndex+','+s.pointIndex));
     a=b;
    }
   }

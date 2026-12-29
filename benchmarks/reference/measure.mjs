@@ -5,7 +5,12 @@ import {at,epsilon,grid,holeDistance,pitch,sweep,target,wallDistance,wallExtrema
 import {filmRegion,wallProfile} from './wall-profile.mjs';
 import {readMotion} from './motion.mjs';
 
-const domains={
+import {reachableStock} from './reachable.mjs';
+import {significance} from './significance.mjs';
+import {engagement} from './engagement.mjs';
+import {roughingIds} from '../../tests/helpers/roughing-reference.mjs';
+
+const legacy={
  face:['face/flat'],p01:['contours2d/flat','drill/drill'],'2d':['contours2d/flat'],
  '3d':['parallel/ball'],heavy:['parallel/ball']
 };
@@ -17,16 +22,29 @@ export function parametersFor(id,input){
   if(Object.keys(obj).some(k=>/assembly|index(ed|ing)|rotary|3\+1|restStock|fixtures|models/i.test(k))||
     obj.mode||obj.axisMode)throw Error('Unsupported mode: single part XYZ only, no assembly, 3+1, rotary or fixtures');
  }
+ if(roughingIds.includes(id)){
+  const {p,drawing,context}=input;
+  const supported=p?.operation==='rough'?['flat','ball']:['flat'];
+  if(!drawing||params.length!==1||!supported.includes(p.tool)||
+   !['contours2d','rough','adaptive2d','adaptive3d'].includes(p.operation)||
+   (p.operation==='contours2d'&&!p.contourMultiLayer)||p.restMachining||p.adaptiveFineStep||
+   p.top!==0||p.marginX||p.marginY||p.originRef!=='stock'||p.originPoint!==0||p.originZ!=='stock-top'||
+   (p.originAxis??'x+')!=='x+'||Object.keys(context).some(k=>!['machine','adaptiveCAD'].includes(k))){
+   throw Error('Unsupported roughing operation, tool, origin or context');
+  }
+  return params;
+ }
  if(input.context&&Object.keys(input.context).length)throw Error('Unsupported reference context');
- if(!domains[id]||params.length!==domains[id].length||params.some((p,i)=>!p||
-  p.operation+'/'+p.tool!==domains[id][i]||!!p.cadPocket!==(id==='p01'&&i===0)))throw Error('Missing or unsupported operation in '+id);
+ if(!legacy[id]||params.length!==legacy[id].length||params.some((p,i)=>!p||
+  p.operation+'/'+p.tool!==legacy[id][i]||!!p.cadPocket!==(id==='p01'&&i===0)))throw Error('Missing or unsupported operation in '+id);
  return params;
 }
 
-function begin(stock,model,p,tolerance){
+function begin(stock,model,p,tolerance,input,moves){
+ const part=input.drawing?reachableStock(stock,input,moves):null;
  const ball=p.tool==='ball',drill=p.tool==='drill';
- const floor=drill?-11.7:p.cadPocket?-4:ball?-model.size[2]:0;
- const vertical=Math.min(p.flute,drill?11.7:ball?p.flute:p.depth);
+ const floor=part?part.floor:drill?-11.7:p.cadPocket?-4:ball?-model.size[2]:0;
+ const vertical=Math.min(p.flute,drill?11.7:ball&&!part?p.flute:p.depth);
  const holder=p.holderDiameter&&p.holderLength&&p.reach;
  const metrics={
   gouge:0,sphere:ball?0:null,wall:p.cadPocket||drill||p.areaMode==='silhouette'?0:null,
@@ -35,15 +53,25 @@ function begin(stock,model,p,tolerance){
   axialMax:null,radialMax:null,fullWidth:drill?null:0,angle:null,seconds:0,cut:0,rapid:0,retracts:0
  };
  const contact=ball?ballContact(model,p.diameter/2):null;
- const load=p.cadPocket||p.operation==='face'?new Float64Array(stock.heights.length):null;
+ const load=part||p.cadPocket||p.operation==='face'?new Float64Array(stock.heights.length):null;
  const boundary=p.areaMode==='silhouette'?silhouette(model,p.diameter/2):null;
- const distance=p.cadPocket?(x,y)=>6-wallDistance(x,y):boundary?normalDistance(model):null;
+ const distance=!part&&p.cadPocket?(x,y)=>6-wallDistance(x,y):boundary?normalDistance(model):null;
  if(distance)Object.assign(metrics,{filmThickness:0,filmHeight:0,filmArea:0});
- if(p.cadPocket)Object.assign(metrics,{filmAxial:0,filmWidth:0,filmLoadArea:0});
+ if(!part&&p.cadPocket)Object.assign(metrics,{filmAxial:0,filmWidth:0,filmLoadArea:0});
  const floorNoise=p.originRef==='custom'?.001:.0005;
  const profile=distance?wallProfile(model,p,floor,floorNoise):null;
- return {profile,floorNoise,p,stock,load,contact,boundary,distance,tolerance,metrics,floor,vertical,locations:{},
-  required:target(stock,model,p),axial:[],radial:[],entry:true};
+ const adaptive=p.operation.startsWith('adaptive');
+ const measure={part,adaptive,profile,floorNoise,p,stock,load,contact,boundary,distance,tolerance,metrics,floor,vertical,locations:{},
+  required:part?.required??target(stock,model,p),axial:[],radial:[],entry:true};
+ if(part){
+  measure.input=input;
+  measure.peak=(key,value,point)=>peak(measure,key,value,point);
+  measure.layers=part.planes.map(z=>({z,axial:0,location:null}));
+  Object.assign(metrics,{wall:part.film?0:null,linkCut:0,linkContact:adaptive?0:null,allowanceLoss:0,plunges:0,
+   filmThickness:part.film?0:null,filmHeight:0,filmArea:0,unreachable:0,unreachableArea:0,plungeMax:0,missingLayers:0});
+  if(adaptive)measure.contactArc=engagement(model,p,measure.peak,metrics);
+ }
+ return measure;
 }
 
 function peak(o,key,value,where){
@@ -112,7 +140,7 @@ function inspect(o,m){
   const hit=o.boundary(m);
   if(hit)violation(o,'wall',hit.excess,hit.point);
  }
- if(p.cadPocket||drill){
+ if(!o.part&&(p.cadPocket||drill)){
   for(const point of wallExtrema(m)){
    const [x,y,z]=point;
    if(z>0)continue;
@@ -126,9 +154,13 @@ function inspect(o,m){
  if(v.holder!==null)clearance(o,m,'holder',p.holderDiameter/2,p.reach);
  const [left,right,bottom,top]=bounds(stock,m,r);
  const height=sweep(m,p,r);
+ if(o.part){
+  o.part.inspect(m,height,o.peak);
+  o.contactArc?.inspect(m);
+ }
  if(!rapid)o.profile?.include(m,height);
  const n=Math.max(1,Math.ceil(run/.5));
- const bands=rapid||drill||!run?null:new Float64Array(n*2).fill(Infinity);
+ const bands=o.adaptive||rapid||drill||!run?null:new Float64Array(n*2).fill(Infinity);
  let axial=0,plunge=0,where=low;
  const ux=run?(b[0]-a[0])/run:0,uy=run?(b[1]-a[1])/run:0;
  for(let j=bottom;j<=top;j++){
@@ -143,11 +175,18 @@ function inspect(o,m){
     continue;
    }
    if(required[k]-z>epsilon)violation(o,'gouge',required[k]-z,[x,y,z]);
+   if(o.part){
+    if(m.link){
+     peak(o,'linkCut',delta,[x,y,z]);
+     if(o.adaptive)peak(o,'linkContact',delta,[x,y,z]);
+    }
+    if(required[k]<p.top)peak(o,'allowanceLoss',required[k]+p.allowance-z,[x,y,z]);
+   }
    stock.heights[k]=z;
    plunge=Math.max(plunge,delta);
    let layer=delta;
    if(o.load){
-    const width=p.cadPocket&&delta>p.depth+epsilon?o.distance(x,y):Infinity;
+    const width=!o.part&&p.cadPocket&&delta>p.depth+epsilon?o.distance(x,y):Infinity;
     if(width>=0&&width<=o.tolerance){
      peak(o,'filmAxial',delta,[x,y,z]);
      peak(o,'filmWidth',width,[x,y,z]);
@@ -176,12 +215,24 @@ function inspect(o,m){
  }
  if(!rapid&&!run&&b[2]<a[2]){
   o.plunged=(o.plunged??0)+plunge;
+  if(o.part&&plunge>epsilon){
+   if(o.plunged===plunge)v.plunges++;
+   peak(o,'plungeMax',o.plunged,where);
+  }
   violation(o,'vertical',o.plunged-o.vertical,where);
+ }
+ if(o.part&&!rapid){
+  const level=o.layers.find(l=>low[2]>=l.z-epsilon)??o.layers.at(-1);
+  if(axial>level.axial){
+   level.axial=axial;
+   level.location=where;
+  }
+  if(run&&b[2]===a[2]&&Math.abs(b[2]-level.z)<epsilon)level.present=true;
  }
  if(axial>epsilon){
   peak(o,'axialMax',axial,where);
   o.axial.push([axial,length]);
-  if(o.entry&&a[2]>b[2])peak(o,'angle',Math.atan2(a[2]-b[2],run)*180/Math.PI,b);
+  if((o.adaptive||o.entry)&&a[2]>b[2])peak(o,'angle',Math.atan2(a[2]-b[2],run)*180/Math.PI,b);
   if(bands)for(let i=0;i<n;i++){
    const width=Math.min(2*r,pitch-bands[i*2]-bands[i*2+1]);
    if(!(width>0))continue;
@@ -207,22 +258,36 @@ function finish(o,tolerance){
  if(!metrics.cut)throw Error('Empty NC operation '+p.operation);
  let count=0,cells=0,volume=0,deviation=0,missed=0;
  const {floorNoise}=o;
- const profile=o.profile?.finish();
- const onWall=profile?filmRegion(profile,p.diameter/2):null;
+ const profile=o.part?o.part.finish?.():o.profile?.finish();
+ const onWall=profile&&!o.part?filmRegion(profile,p.diameter/2):null;
  const films=profile?new Float64Array(required.length):null;
  metrics.height=0;
  for(let k=0;k<required.length;k++){
   if(Number.isNaN(required[k]))continue;
   count++;
-  const actual=stock.heights[k],error=actual-required[k]-p.allowance;
-  required[k]=p.tool==='ball'?Math.abs(error):Math.max(0,error);
+  const actual=stock.heights[k];
+  if(o.part){
+   const ideal=o.part.reachable[k],loss=ideal-o.part.nominal[k];
+   if(loss>epsilon){
+    metrics.unreachable+=loss*pitch**2;
+    metrics.unreachableArea+=pitch**2;
+   }
+   if(ideal>=p.top){
+    required[k]=NaN;
+    count--;
+    continue;
+   }
+   required[k]=ideal;
+  }
+  const error=actual-required[k]-(o.part?0:p.allowance);
+  required[k]=!o.part&&p.tool==='ball'?Math.abs(error):Math.max(0,error);
   const point=()=>[stock.x0+(k%stock.nx)*pitch,stock.y0+Math.floor(k/stock.nx)*pitch,actual];
   if(error>epsilon)volume+=error;
   if(error>floorNoise+epsilon){
    cells++;
    const [x,y]=point();
-   const width=o.distance?.(x,y);
-   if(films&&onWall(x,y,width)){
+   const width=o.part?o.part.film?.(k,x,y):o.distance?.(x,y);
+   if(films&&(o.part?width!=null:onWall(x,y,width))){
     films[k]=error;
     required[k]=width;
     peak(o,'filmThickness',width,point());
@@ -231,27 +296,45 @@ function finish(o,tolerance){
    }else peak(o,'height',error,point());
   }
   if(required[k]>tolerance+epsilon)missed++;
-  if(p.tool==='ball'&&Math.abs(error)>deviation){
+  if(!o.part&&p.tool==='ball'&&Math.abs(error)>deviation){
    deviation=Math.abs(error);
    locations.deviation=point();
   }
  }
  if(!count)throw Error('Missing required region');
  Object.assign(metrics,{area:cells*pitch**2,volume:volume*pitch**2,coverage:100*(count-missed)/count,
-  deviation:p.tool==='ball'?deviation:null,axialTypical:median(o.axial),radialTypical:median(o.radial)});
- for(const [x,y,width] of profile??[])peak(o,'filmThickness',width,[x,y]);
- return {operation:p.operation,profile,metrics,locations,step:p.step,load:o.load,field:required,films,floorNoise,
-  nx:stock.nx,x0:stock.x0,y0:stock.y0};
+  deviation:!o.part&&p.tool==='ball'?deviation:null,axialTypical:median(o.axial),radialTypical:median(o.radial)});
+ if(o.part){
+  metrics.reachableArea=count*pitch**2;
+  metrics.filmShare=100*metrics.filmArea/metrics.reachableArea;
+  metrics.axialOverArea=0;
+  for(const depth of o.load)if(depth>p.depth+epsilon)metrics.axialOverArea+=pitch**2;
+  if(o.part.plan?.missing){
+   metrics.missingLayers=o.part.plan.missing;
+   locations.missingLayers=[null,null,o.part.plan.location];
+  }
+  if(o.contactArc){
+   metrics.radialTypical=median(o.contactArc.widths);
+   metrics.contactTypical=median(o.contactArc.angles);
+  }
+ }
+ for(const [x,y,width,z] of profile??[])peak(o,'filmThickness',width,o.part?[x,y,z]:[x,y]);
+ const goal=o.part?.plan?o.part.plan.goal:o.part?.planes.at(-1);
+ const thresholds=o.part?significance(o.input,goal,metrics.reachableArea):undefined;
+ return {operation:p.operation,layers:o.layers,thresholds,profile,metrics,locations,step:p.step,load:o.load,field:required,films,floorNoise,
+  actual:o.part?stock.heights:null,nx:stock.nx,x0:stock.x0,y0:stock.y0};
 }
 
 export function measure(id,input,nc,limits,stream,offset){
  const params=parametersFor(id,input),stock=grid(input.model,params[0],offset);
  const operations=[];
- let current=begin(stock,input.model,params[0],limits.height);
- for(const move of readMotion(nc,params,stream)){
+ const motion=readMotion(nc,params,stream);
+ const moves=input.drawing?.regions?[...motion]:motion;
+ let current=begin(stock,input.model,params[0],limits.height,input,moves);
+ for(const move of moves){
   if(move.operation!==operations.length){
    operations.push(finish(current,limits.height));
-   current=begin(stock,input.model,params[move.operation],limits.height);
+   current=begin(stock,input.model,params[move.operation],limits.height,input);
   }
   inspect(current,move);
  }

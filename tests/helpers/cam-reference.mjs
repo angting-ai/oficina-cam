@@ -1,3 +1,4 @@
+import {roughingIds,roughingReference} from './roughing-reference.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {demo,generate,gcode} from '../../src/cam/engine.js';
@@ -8,7 +9,7 @@ import {stepHolesForModel,stepPocketFloorAt,stepPocketFloorsForModel} from '../.
 import {createProgram,programGcode} from '../../src/postprocessors/program.js';
 import {simulationMotionSegments} from '../../src/simulation/simulation.js';
 
-export const referenceIds=['face','p01','2d','3d','heavy'];
+export const referenceIds=['face','p01','2d','3d','heavy',...roughingIds];
 const setup={marginX:0,marginY:0,top:0,bottomMargin:0,originRef:'stock',originPoint:0,originZ:'stock-top',originAxis:'x+'};
 
 // Deliberately independent of the operation editor, library and MCP defaults.
@@ -44,6 +45,7 @@ export async function plateProject(){
 
 // Preserve the measured PoC's key order as well as the values for its input digest.
 export async function referenceCase(id){
+ if(roughingIds.includes(id))return roughingReference(id);
  if(id==='face')return manualFacing();
  if(id==='p01'){
   const {originalModel:model,operations}=await plateProject();

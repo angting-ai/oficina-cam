@@ -1,9 +1,11 @@
 // @ts-check
 export const groups={
- safety:['gouge','sphere','wall','rapidContact','depth','upper','vertical','shank','holder','fixtures','plungeApproval'],
- quality:['height','filmThickness','area','volume','coverage','deviation'],
- cutting:['axialMax','axialTypical','radialMax','radialTypical','fullWidth','angle'],
- film:['filmHeight','filmArea','filmAxial','filmWidth','filmLoadArea'],
+ safety:['gouge','sphere','wall','rapidContact','depth','upper','vertical','shank','holder','fixtures','plungeApproval','linkContact'],
+ quality:['height','filmThickness','area','volume','coverage','deviation','allowanceLoss','missingLayers'],
+ cutting:['axialMax','axialTypical','radialMax','radialTypical','fullWidth','angle',
+  'contactMax','contactTypical','above','overload','plunges','plungeMax'],
+ film:['reachableArea','filmShare','axialOverArea','filmHeight','filmArea','filmAxial','filmWidth','filmLoadArea','linkCut',
+  'unreachableArea','unreachable','entryFullWidth','engaged'],
  efficiency:['seconds','cut','rapid','retracts'],
  cost:['points','ms']
 };
@@ -27,7 +29,7 @@ function approvals(op){
 function strictOperation(prior,b){
  const a=prior??b;
  const result={known:{},noise:{},approved:{}};
- for(const key of [...groups.cutting,'volume']){
+ for(const key of [...groups.cutting,'volume','missingLayers']){
   if(key in a||key in b)result[key]=minimum(a[key]??b[key],b[key]??a[key]);
  }
  for(const [key,value] of Object.entries(a.known??{})){
@@ -53,7 +55,7 @@ export function strictPolicy(proposed,base){
   const a=prior??b;
   if(a.operations.length!==b.operations.length)throw Error('Changed operation count '+id);
   const operations=b.operations.map((op,i)=>strictOperation(prior?.operations[i],op));
-  cases[id]={operations,height:minimum(a.height,b.height),quick:a.quick||b.quick};
+  cases[id]={isNew:!prior,operations,height:minimum(a.height,b.height),quick:a.quick||b.quick};
  }
  const warnPercent=minimum(previous.warnPercent,proposed.warnPercent);
  return {cases,timePercent:minimum(previous.timePercent,proposed.timePercent),warnPercent};

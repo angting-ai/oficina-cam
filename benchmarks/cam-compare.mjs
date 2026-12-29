@@ -45,7 +45,9 @@ async function run(base,update){
    if(update)capture[id]=snapshot(a);
    else{
     const b=calculate(id,input,rules,second);
-    cases.push({...compare(id,a,b,policy),ms:performance.now()-start});
+    const item=compare(id,a,b,policy);
+    cases.push({...item,ms:performance.now()-start});
+    console.error(id,item.result,Math.round(performance.now()-start)+' ms');
    }
   }catch(error){
    if(update)throw error;
@@ -85,6 +87,10 @@ async function check(){
  emit();
  try{
   if(!path)throw Error('Supply the base source tree');
+  if(mode==='complete'){
+   const tests=resolve('tests/benchmarks/roughing-defects.test.mjs');
+   execFileSync(process.execPath,['--test','--test-concurrency=1',tests],{stdio:['ignore',2,2]});
+  }
   report=await run(resolve(path),false);
  }catch(error){
   report.cases=[failure('run',error)];
