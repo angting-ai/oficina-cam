@@ -79,6 +79,8 @@ test('fixture collisions name the affected chain and component, including the ma
   const preview=previewChamfer(panel,p,context,edges);
   assert.equal(preview.error?.code,'FIXTURE_COLLISION',component);
   assert.equal(preview.error.fixtureReport.collisions[0].component,component);
+  assert.equal(preview.error.inspection.hits[0].component,component);
+  assert.ok(preview.error.inspection.blocks[0].length>0);
   assert.deepEqual(preview.error.chamferIds,[front.id]);
   assert.equal(preview.chains.length,2);
   assert.throws(()=>generate(panel,p,undefined,context.job),error=>error.code==='FIXTURE_COLLISION');

@@ -82,7 +82,7 @@ const labels={
  pending:['Aplique o ângulo ou restaure o valor anterior.','Apply the angle or restore the previous value.',"Aplique el ángulo o restablezca el valor anterior.", "Übernehmen Sie den Winkel oder stellen Sie den vorherigen Wert wieder her.", "Applicare l’angolo o ripristinare il valore precedente.", "Appliquez l’angle ou rétablissez la valeur précédente.","Примените угол или восстановите прежнее значение.","Açıyı uygulayın veya önceki değeri geri yükleyin.","Zastosuj kąt lub przywróć poprzednią wartość.",'請套用角度或還原先前的值。']
 };
 
-const lang=()=>document.documentElement.lang.slice(0,2);
+const lang=()=>document.documentElement.lang;
 const label=k=>labels[k]?.[['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(lang())]??labels[k]?.[1];
 const $=id=>document.getElementById(id);
 const clean=a=>+a.toFixed(5);
@@ -228,7 +228,12 @@ export function mountRotary(kit,host){
   catch(error){
    const machine=host.state().machine;
    if(r.rotaryExclusion||!error.rotaryHit||machine.rotaryA?.autoAvoid!==true)throw error;
-   const change=kit.planRotaryExclusion(r,error.rotaryHit,session?.config,machine,kit,host.engine,lang(),checkResult);
+   let change;
+   try{change=kit.planRotaryExclusion(r,error.rotaryHit,session?.config,machine,kit,host.engine,lang(),checkResult);}
+   catch(failure){
+    if(failure.code==='NO_ROTARY_EXCLUSION'&&error.inspection)failure.inspection=error.inspection;
+    throw failure;
+   }
    if(!change)throw error;
    if(change.retry){restart(change.retry);return false;}
    verify(change.result);data.result=change.result;

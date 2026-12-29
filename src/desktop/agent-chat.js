@@ -1,4 +1,7 @@
 // @ts-check
+import {bindChatMenu} from './ai-chat-menu.js';
+import {aiPanels} from './ai-settings.js';
+import {agentManager} from './ai-agents.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 import {commandEditor} from './agent-chat-command.js';
 import {modelEditor,modelTitle} from './agent-chat-models.js';
@@ -107,6 +110,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  bar.append(picker,fresh,close);
  const notice=make('div','chat-detail');
  const command=make('code','chat-install');
+ const retry=button('chat-recheck');
  const warning=make('div','chat-detail');
  const access=make('select');
  const read=make('option');
@@ -118,7 +122,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  if(desktop.getMCPHandlers()?.undo)access.append(read,ask,edits);
  else access.append(read,ask);
  const scope=make('div','chat-detail');
- top.append(bar,notice,command,warning,access,scope);
+ top.append(bar,notice,command,retry,warning,access,scope);
  const history=make('div','chat-history');
  history.tabIndex=0;
  const live=make('div','chat-live');
@@ -144,6 +148,13 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
  const {state}=session;
  const editor=modelEditor({desktop,make,button,session,render});
  const custom=commandEditor({desktop,make,button,session,render});
+ const ai=aiPanels.get(desktop.agentOpen);
+ const manager=ai?agentManager({ai,desktop,doc,session,assistants,helpers,configure:async(kind,profile)=>{
+  await show();
+  if(kind==='command')return custom.open();
+  await editor.open(profile);
+ }}):null;
+ const menu=manager?bindChatMenu({doc,manager,bar,picker,access,button,session}):null;
  const configure=make('option');
  configure.value='command';
  top.append(editor.box,custom.box);
@@ -287,10 +298,10 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   configure.disabled=session.commandBusy();
   if(reports!==state.agents){
    reports=state.agents;
-   picker.replaceChildren(...state.agents.map(a=>{
+   picker.replaceChildren(...state.agents.filter(a=>a.id===chat?.agent||!manager||manager.allowed(a)).map(a=>{
     const option=make('option');
     option.value=a.id;
-    option.textContent=a.profile?modelTitle(a.profile):(a.custom??assistants[a.id])+' · '+labels[a.state];
+    option.textContent=manager?manager.text(a):a.profile?modelTitle(a.profile):(a.custom??assistants[a.id])+' · '+labels[a.state];
     return option;
    }));
    if(desktop.commandLoad)picker.append(configure);
@@ -304,7 +315,9 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   picker.value=editingCommand?'command':editing?'configure':agent?.id??'';
   notice.hidden=command.hidden=warning.hidden=access.hidden=bottom.hidden=history.hidden=editing;
   picker.disabled=!chat||!!chat.id||!!chat.turn||chat.failed||state.checking;
-  fresh.disabled=!chat||state.checking;
+  fresh.disabled=state.checking;
+  retry.hidden=editing||!ai||state.checking||!session.needsScan()&&!!chat;
+  retry.textContent=ai?.refreshCaption()??'';
   notice.textContent=agent&&agent.state!=='ready'?labels[agent.state]:'';
   if(agent?.state==='notFound'&&agent.id==='antigravity')notice.textContent=labels.needCLI;
   if(agent?.state==='notFound'&&agent.custom)notice.textContent=labels.missingProgram;
@@ -317,6 +330,7 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   context.textContent=chat?attachment(chat.project):'';
   privacy.textContent=agent?.profile?(agent.profile.local?labels.local:labels.online):labels.privacy;
   privacy.hidden=!!chat?.entries.some(item=>item.kind==='user');
+  menu?.sync();
   transcript(chat);
   if(chat&&input.value!==chat.draft)input.value=chat.draft;
   const code=state.error||chat?.error;
@@ -383,11 +397,17 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
    else if(!picker.disabled)picker.focus();
   }
  }
+ function checkInstall(){
+  if(!panel.hidden&&session.needsScan()&&!editor.active(state.active)&&!custom.active(state.active))void session.rescan();
+ }
+ doc.defaultView?.addEventListener?.('focus',checkInstall);
+ retry.onclick=()=>session.rescan();
  toggle.onclick=()=>panel.hidden?show():hide();
  close.onclick=hide;
  fresh.onclick=()=>{
   custom.close();
   editor.close();
+  menu?.archive();
   session.reset();
   input.focus();
  };
@@ -403,7 +423,8 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   }
   custom.close();
   editor.close();
-  session.select(picker.value);
+  if(menu)menu.select(picker.value);
+  else session.select(picker.value);
  };
  access.onchange=()=>session.mode(access.value);
  input.oninput=()=>{
@@ -423,8 +444,10 @@ export function installAgentChat(desktop,{doc=document,language=getLanguage,subs
   editor.close();
   unsubscribe();
   observer?.disconnect();
+  doc.defaultView?.removeEventListener?.('focus',checkInstall);
   if(frame)doc.defaultView?.cancelAnimationFrame(frame);
   clearInterval(timer);
+  menu?.destroy();
   session.destroy();
   panel.remove();
   toggle.remove();

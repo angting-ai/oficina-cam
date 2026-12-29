@@ -138,3 +138,19 @@ test('simulation and viewport use the original numbers, never rounded metric lab
  assert.equal(displayLength(3.175),'0.125');
  assert.equal(drawingLength(3.175,'en'),'0.125 in');
 });
+
+test('Traditional Chinese converts both tolerance limits and tooltips for inch projects',()=>{
+ const before=getLanguage(),scope='#cam-context-help';
+ try{
+  setLanguage('zh-TW',{persist:false});
+  change('in');
+  const range=read('Use uma tolerância de percurso entre 0,005 e 1 mm para a Crista Constante.');
+  assert.match(range,/0\.00019685\s*–\s*0\.03937 in/u);
+  assert.match(read(CAM_HELP.feedPerTooth.text,{scope}),/英吋/u);
+  assert.match(read(CAM_HELP.plunge.text,{scope}),/in\/min/u);
+  assert.doesNotMatch(read(CAM_HELP.plunge.text,{scope}),/公釐/u);
+  assert.match(read(CAM_HELP.cuttingSpeed.text,{scope}),/Vc \[ft\/min\].*RPM ÷ 12\./);
+  change('mm');
+  assert.match(read(CAM_HELP.plunge.text,{scope}),/公釐/u);
+ }finally{setLanguage(before,{persist:false});change('in');}
+});

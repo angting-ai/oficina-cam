@@ -2,6 +2,18 @@ import {plungeReview} from './plunge-review.js';
 
 // Operator messages stay separate from the stable job states and error codes.
 const calculationNotices={
+ done:[
+  'Percursos atualizados. Confira a simulação antes de exportar.',
+  'Toolpaths updated. Check the simulation before exporting.',
+  'Trayectorias actualizadas. Compruebe la simulación antes de exportar.',
+  'Werkzeugwege aktualisiert. Prüfen Sie die Simulation vor dem Export.',
+  'Percorsi aggiornati. Controlla la simulazione prima di esportare.',
+  'Parcours mis à jour. Vérifiez la simulation avant l’export.',
+  'Траектории обновлены. Проверьте симуляцию перед экспортом.',
+  'Takım yolları güncellendi. Dışa aktarmadan önce simülasyonu kontrol edin.',
+  'Ścieżki narzędzia zaktualizowane. Przed eksportem sprawdź symulację.',
+  '刀具路徑已更新。匯出前請先檢查加工模擬結果。'
+ ],
  cancelled:[
   'Recálculo cancelado. Nenhum percurso foi alterado.',
   'Recalculation cancelled. All toolpaths are unchanged.',
@@ -12,7 +24,7 @@ const calculationNotices={
   'Пересчёт отменён. Все траектории остались без изменений.',
   'Yeniden hesaplama iptal edildi. Hiçbir takım yolu değiştirilmedi.',
   'Anulowano ponowne obliczanie. Wszystkie ścieżki narzędzia pozostały bez zmian.',
-  '已取消重新計算。所有刀具路徑都未變更。'
+  '已取消重新計算。所有刀具路徑均保持原狀，未套用任何變更。'
  ],
  failed:[
   'Recálculo incompleto. Nenhum percurso foi alterado.',
@@ -24,7 +36,7 @@ const calculationNotices={
   'Не удалось пересчитать траектории. Все траектории остались без изменений.',
   'Yeniden hesaplama başarısız oldu. Hiçbir takım yolu değiştirilmedi.',
   'Nie udało się ponownie obliczyć ścieżek narzędzia. Wszystkie ścieżki pozostały bez zmian.',
-  '重新計算失敗。所有刀具路徑都未變更。'
+  '重新計算失敗。所有刀具路徑均保持原狀，未套用任何變更。'
  ],
  REFRESH_OR_AUTOSAVE_FAILED:[
   'Percursos atualizados. Falha ao atualizar a tela ou o salvamento automático. Salve o projeto manualmente e confira a simulação.',
@@ -327,4 +339,21 @@ export function createCalculationJobs({uuid=()=>crypto.randomUUID(),now=()=>Date
   return ['0','1'].includes(batchMode)?manualBatchWorkers(batchMode==='1',geometryState):null;
  }
  return {start,get,cancel,beginWorker,reserveInput,manualBatch,plungeReview};
+}
+
+export function calculationStatus($,s,kind='info',progress=null){
+ const footer=$('status'),panel=$('calculation-status'),bar=$('calculation-progress');
+ const measuring=!!(bar&&progress);
+ if(bar){
+  if(measuring){
+   const fraction=progress.fraction??(progress.total>0?progress.current/progress.total:undefined);
+   // A stage without a count keeps the last known position. A new job
+   // starts indeterminate until the planner reports actual work.
+   if(Number.isFinite(fraction)&&fraction>0)bar.value=Math.min(1,Math.max(bar.value,fraction));
+  }else if(!bar.hidden)bar.removeAttribute('value');
+  bar.hidden=!measuring;
+ }
+ if(measuring&&footer.hidden&&footer.dataset.sourceText===s&&panel.dataset.kind===kind)return;
+ footer.hidden=measuring;footer.dataset.sourceText=s;footer.textContent=measuring?'':s;
+ panel.textContent=s;panel.dataset.kind=kind;
 }

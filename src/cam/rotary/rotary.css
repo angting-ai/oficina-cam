@@ -227,3 +227,19 @@ body:is(.has-rotary,.has-cylinder-trace) [data-page=fixtures]{display:none!impor
 #rotary-apply,#rotary-angle-apply,#wrap-current,#wrap-create,#finish-open,#rotary-stock #finish-continue{background:#85ccf7;color:#132638;border:1px solid #85ccf7;font-weight:600}
 #rotary-stock :is(#finish-continue,#finish-align):hover{filter:brightness(1.15)}
 #finish-next-hint{color:#a4d9ff!important;font-weight:600}
+
+#rotary-nc-preview{width:min(1120px,96vw);max-height:94vh;padding:16px;color:#dae7f2;background:#263342;border:1px solid #556a80;border-radius:10px}
+#rotary-nc-preview::backdrop{background:#09111ccc}
+#rotary-nc-preview header,#rotary-nc-preview .nc-controls{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#rotary-nc-preview form{display:grid;grid-template-columns:230px minmax(0,1fr);gap:15px;margin:12px 0 0}
+#rotary-nc-preview .nc-inputs,#rotary-nc-preview section{display:flex;min-width:0;flex-direction:column;gap:9px}
+#rotary-nc-preview label{font-size:12px;display:flex;align-items:center;gap:6px}
+#rotary-nc-preview label:has(select),#rotary-nc-preview label:has(input[type=number]){display:grid;grid-template-columns:auto minmax(0,1fr)}
+#rotary-nc-preview label:has([name=cutter]){grid-template-columns:minmax(0,1fr)}
+#rotary-nc-preview select,#rotary-nc-preview input:not([type=checkbox]){min-width:0;width:100%}
+#rotary-nc-preview output,#rotary-nc-preview small{font-size:12px;color:#b5cadd;overflow-wrap:anywhere}
+#rotary-nc-preview output[role=status]{color:#fcd185;min-height:16px}
+#rotary-nc-preview canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:12/7;touch-action:none;background:#182530;border-radius:6px;cursor:grab}
+#rotary-nc-preview .play{width:42px;flex:none}
+#rotary-nc-preview .nc-controls label{white-space:nowrap}
+@media(max-width:750px){#rotary-nc-preview form{grid-template-columns:1fr}}

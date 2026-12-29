@@ -7,6 +7,7 @@ import {createFixtureCollisionQuery} from '../../../src/safety/fixtures.js';
 import {requiresToolChange} from '../../../src/postprocessors/program.js';
 import {reliefMesh} from '../../../src/images/heightmap.js';
 import {sweptRadius} from '../../../src/cam/rotary/rotary-geometry.js';
+import {cylindricalInspection} from '../../../src/safety/collision-inspection.js';
 import {createCylindricalProgram} from '../../../src/cam/rotary/rotary-trace-plan.js';
 import {rotarySurfacePaths} from '../../../src/cam/rotary/rotary-surface.js';
 import * as guards from '../../../src/cam/rotary/rotary-guards.js';
@@ -62,6 +63,14 @@ let hit;
 assert.throws(()=>build([unsafe],hardware),e=>{
  hit=e.rotaryHit;
  return hit?.part==='jaws'&&hit.tool==='cutter'&&hit.motion==='cut'&&hit.angle>3600&&hit.angle<3780;
+});
+assert.throws(()=>createCylindricalProgram([unsafe],hardware,kit,engine,'en','mach3',cylindricalInspection),e=>{
+ assert.equal(e.inspection.state,'blocked-collision');
+ assert.equal(e.inspection.cylinder.angle,hit.angle);
+ assert.equal(e.inspection.hits[0].part,'jaws');
+ assert.ok(e.inspection.blocks[0].length);
+ assert.equal(e.inspection.paths,undefined);
+ return e.rotaryHit.kind==='collision';
 });
 const {retry}=planRotaryExclusion(unsafe.result,hit,null,hardware,kit,engine,'en');
 assert(retry.lo>=-24+cutterProfile(params).radius);

@@ -63,7 +63,7 @@ const words={
 export function mountSurfaceControls(host,api){
  const $=id=>document.getElementById(id), get=k=>$('finish-'+k);
  const axes=()=>api.kit.rotaryPanelFrame(host.machineAxis());
- const tr=k=>words[k]?axes().label(k,words[k][['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(document.documentElement.lang.slice(0,2))]??words[k][1]):api.t(k);
+ const tr=k=>words[k]?axes().label(k,words[k][['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(document.documentElement.lang)]??words[k][1]):api.t(k);
  const label=k=>'<span data-rf="'+k+'"></span>';
  const number=k=>'<label><span>'+label(k)+' · '+(k==='angle'?'°':'mm')+'</span><input id="finish-'+k+'" type="number" step="any" required></label>';
  const checkbox=k=>'<label class="rf-check"><input type="checkbox" id="finish-'+k+'">'+label(k)+'</label>';

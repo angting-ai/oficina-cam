@@ -28,7 +28,8 @@ async function check(browser,file){
  });
  try{
   await page.addInitScript(()=>{delete window.showOpenFilePicker;});
-  await page.goto(url);await click('#startup-continue');
+  await page.goto(url+'?webglPaths=0'); // This probe counts Canvas lineTo calls.
+  await click('#startup-continue');
   const [picker]=await Promise.all([page.waitForEvent('filechooser'),click('#ribbon-project-open')]);
   await picker.setFiles(path.resolve(file));
   await page.waitForFunction(n=>document.querySelectorAll('#program-list .operation-node').length===n,count);

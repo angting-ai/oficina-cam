@@ -43,12 +43,17 @@ export function readPathPreview(preview,expected){
     !owns(coordinates,Float64Array,6*n)||!owns(categories,Uint8Array,n)||!owns(motions,Uint32Array,n)||
     new Set([coordinates.buffer,categories.buffer,motions.buffer]).size!==3)return null;
  for(let i=0;i<coordinates.length;i++)if(!Number.isFinite(coordinates[i]))return null;
- const segments=new Array(n);
  for(let i=0;i<n;i++){
   if(categories[i]>=kinds.length||motions[i]>=motionCount||(i>0&&motions[i]<motions[i-1])||(i>=3&&motions[i]===motions[i-3]))return null;
-  const j=i*6;
-  segments[i]={a:[coordinates[j],coordinates[j+1],coordinates[j+2]],
-   b:[coordinates[j+3],coordinates[j+4],coordinates[j+5]],kind:kinds[categories[i]]};
  }
- return {segments,count,simplified,motions};
+ let segments;
+ // Keep the transferred arrays intact. Only a Canvas fallback or an inspector
+ // needs to materialize the individual JS points.
+ return {coordinates,categories,count,simplified,motions,get segments(){
+  return segments??=Array.from(categories,(category,i)=>{
+   const j=6*i;
+   return {a:[coordinates[j],coordinates[j+1],coordinates[j+2]],
+    b:[coordinates[j+3],coordinates[j+4],coordinates[j+5]],kind:kinds[category]};
+  });
+ }};
 }

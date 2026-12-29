@@ -194,6 +194,8 @@ assert.equal(await installMCPUI({},{doc:{getElementById(){return null;}}}),null)
 {
  const h=uiHarness(),ui=await h.install();h.configureError=Error('Could not bind '+h.native.token);h.nodes.get('mcp-enabled').checked=true;h.nodes.get('mcp-enabled').onchange();assert.equal(await h.nodes.get('mcp-apply').onclick(),false);assert.equal(h.nodes.get('mcp-status').textContent,'Disabled');assert.equal(h.nodes.get('mcp-detail').textContent.includes(h.native.token),false);assert.match(h.nodes.get('mcp-detail').textContent,/\[access key\]/);ui.destroy();
 }
+assert.deepEqual(JSON.parse(mcpClientConfiguration(status({universal:true}))).mcpServers['oficina-cam'],
+ {type:'http',url:status({}).url},'no credentials in universal client configuration');
 assert.throws(()=>mcpClientConfiguration(status({url:'https://evil.invalid/mcp'})),/invalid/);
 {
  const h=uiHarness({initial:status({token:'',error:'Credential file could not be read.'})}),ui=await h.install();assert.equal(ui.controller.getState().native.token,'');assert.equal(h.nodes.get('mcp-rotate-token').disabled,false,'a local credential error must remain recoverable');for(const id of ['mcp-copy-config','mcp-copy-token','mcp-show-token'])assert.equal(h.nodes.get(id).disabled,true);assert.equal(await h.nodes.get('mcp-rotate-token').onclick(),true);assert.equal(h.nodes.get('mcp-copy-config').disabled,false);assert.equal(h.nodes.get('mcp-token').type,'password');assert.throws(()=>mcpClientConfiguration(status({token:'',error:'Credential error'})),/not available/);ui.destroy();

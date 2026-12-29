@@ -68,12 +68,17 @@ assert.ok(start>0&&end>start);
 const controls=new Map(),commands=[],observers=[],newOperations=[],openedOperations=[];
 let createAllowed=true,acceptNewOperation=true,calculations=0;
 const ribbonEvents=[];
+let previews=0,language='pt',refreshLanguage;
 function ribbonNode(cls){
  return {cls,children:[],dataset:{},attributes:{},style:{},getBoundingClientRect(){return {right:900};},append(...children){this.children.push(...children);},
+  querySelector(selector){assert.equal(selector,'span');return this.caption??={};},
   contains(node){return this===node||this.children.some(child=>child.contains(node));},
   setAttribute(name,value){this.attributes[name]=value;},focus(){ribbonContext.document.activeElement=this;}};
 }
 const ribbonContext={
+ onExternalNC(){previews++;},
+ getLanguage(){return language;},
+ subscribeLanguage(fn){refreshLanguage=fn;},
  active:null,activeGrouping:null,presetLibrary:{},machineLibrary:{},reachAnalysis:{},onCalculateProgram(){calculations++;},
  showPresetReview(){},supportsOperation(){return true;},$(){return {disabled:false};},
  make(tag,cls){return ribbonNode(cls);},group(){return ribbonNode('row');},q(selector){if(!controls.has(selector))controls.set(selector,{disabled:true,clicks:0,click(){this.clicks++;}});return controls.get(selector);},
@@ -119,7 +124,17 @@ engraveArrow.onclick();engraveMenu.children[0].onclick();assert.equal(newOperati
 assert.equal(actions.children.length,1);
 const [simulate,actionsArrow,actionsMenu]=actions.children[0].children;
 assert.equal(simulate.label,'Simular');
-assert.deepEqual(actionsMenu.children.map(item=>item.label),['Analisar alcance','Calcular']);
+assert.deepEqual(actionsMenu.children.map(item=>item.caption?.textContent??item.label),
+ ['Analisar alcance','Calcular','Visualizar NC rotativo']);
+language='en';
+refreshLanguage();
+assert.equal(actionsMenu.children[2].caption.textContent,'Preview rotary NC');
+actionsArrow.onclick();
+actionsMenu.children[2].onclick();
+assert.equal(previews,1);
+assert.equal(actionsMenu.hidden,true);
+assert.equal(calculations,0);
+assert.equal(openedOperations.length,0);
 simulate.onclick();assert.deepEqual(openedOperations.pop(),['simulation',undefined]);
 actionsArrow.onclick();actionsMenu.children[0].onclick();assert.deepEqual(openedOperations.pop(),['reach',undefined]);
 actionsArrow.onclick();actionsMenu.children[1].onclick();assert.equal(calculations,1);
@@ -395,6 +410,9 @@ assert.equal(reliefEdits,1);assert.equal(refreshes.length,2);
   assert.equal(close.hidden,false);
   assert.equal(focuses.at(-1),'card');
   close.onclick();
+  c.syncRecalculationProgress(running,{run:{external:true,control:{}}});
+  c.syncRecalculationProgress({...running,state:'done',completed:1});
+  assert.equal(dialog.open,false,'a completed MCP job must not obstruct the simulation');
   for(const control of [undefined,{}]){
    c.syncRecalculationProgress(running,{run:{control}});
    c.syncRecalculationProgress({...running,state:'done'});

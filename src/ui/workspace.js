@@ -5,7 +5,7 @@ import {translateText,getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 export function flatFinishIcon(){return '<svg class="flat-finish-icon" viewBox="0 0 32 34" width="32" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 16 16 9 30 16 16 23z M2 16v6l14 7 14-7v-6 M16 23v6" fill="currentColor" fill-opacity=".08"/><path d="M6 16 16 11 26 16 16 21z M10 16 16 13 22 16 16 19z M14 16h4" fill="none"/><path d="M23 2v11h5V2 M23 8h5 M24 11l3-3" fill="none"/><path d="M22 14h7" stroke-width="2"/></svg>';}
 
 // Move the existing controls: one source of state and one handler per CAM action.
-export function initWorkspace({leadUI,pluginContext,pluginProject,getModelActions=()=>[],isAssembly=()=>false,library,presetLibrary,reachAnalysis,machineLibrary,fixtures,settingsBackup,importModel,getModelSource=()=>({kind:'none',desktop:false,busy:false,canImport:true}),onOpenSolidCraft=()=>{},onCylinderTrace,onRotaryFinish,onNewOperation,onWorkbenchChange,supportsOperation=()=>true,canCreateOperation=()=>true,getEditingOperation=()=>null,onPanelChange=()=>{},onTabChange=()=>{},beforePanelChange=()=>true,onCalculateProgram=()=>{},onRecalculateOperation=()=>{},onRefreshModel=()=>{},onEditRelief=()=>{},onEditVectorization=()=>{},onExportModel=()=>{},onExportSTEP=()=>{},canRecalculateOperation=()=>true}){
+export function initWorkspace({leadUI,pluginContext,pluginProject,getModelActions=()=>[],isAssembly=()=>false,library,presetLibrary,reachAnalysis,machineLibrary,fixtures,settingsBackup,importModel,getModelSource=()=>({kind:'none',desktop:false,busy:false,canImport:true}),onOpenSolidCraft=()=>{},onExternalNC,onCylinderTrace,onRotaryFinish,onNewOperation,onWorkbenchChange,supportsOperation=()=>true,canCreateOperation=()=>true,getEditingOperation=()=>null,onPanelChange=()=>{},onTabChange=()=>{},beforePanelChange=()=>true,onCalculateProgram=()=>{},onRecalculateOperation=()=>{},onRefreshModel=()=>{},onEditRelief=()=>{},onEditVectorization=()=>{},onExportModel=()=>{},onExportSTEP=()=>{},canRecalculateOperation=()=>true}){
  const $=id=>document.getElementById(id),q=s=>document.querySelector(s),make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
  const icons={file:'M5 3h10l6 6v20H5z M15 3v7h6 M9 17h8 M9 22h8',setup:'M16 3 29 10v14L16 31 3 24V10z M3 10l13 7 13-7 M16 17v14',face:'M3 22 16 29 29 22 16 15z M6 15 16 20 26 15 M6 10 16 15 26 10 M16 2v7',adaptive3d:'M4 24c0 4 24 4 24 0s-24-4-24 0 M7 17c0 3 18 3 18 0s-18-3-18 0 M10 10c0 2 12 2 12 0s-12-2-12 0 M16 3v5 M10 10v7 M7 17v7 M22 10v7 M25 17v7',contour:'M16 4a12 12 0 1 0 12 12 M16 8a8 8 0 1 0 8 8 M16 12a4 4 0 1 0 4 4 M16 2v12',rough:'M3 24h26 M6 19h20 M9 14h14 M12 9h8 M16 2v7',scallop:'M3 25q13-25 26 0 M7 25q9-17 18 0 M11 25q5-9 10 0',parallel:'M3 22q6-18 12-3t14-8 M3 28q6-18 12-3t14-8 M3 16q6-18 12-3t14-8',tool:'M12 3h8v15l-4 12-4-12z M12 10h8 M12 17h8',play:'M10 5 27 17 10 29z',export:'M5 4h13l7 7v18H5z M18 4v8h7 M10 21h12 M17 16l5 5-5 5',calc:'M5 3h22v28H5z M9 8h14 M10 15h3 M19 15h3 M10 21h3 M19 21h3',eye:'M2 17q14-19 28 0-14 19-28 0z M21 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0'};
  icons.fourAxis='M8 9h16c6 0 6 15 0 15H8c-6 0-6-15 0-15 M8 9c6 0 6 15 0 15 M1 16.5h4m3 0h4m3 0h4m3 0h4m3 0h2 M17 4c8 2 9 24 0 26m0-5v5l5 1';
@@ -95,7 +95,9 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
  }
  const recoveryPicker=make('label','project-recovery-picker','Cópia de recuperação<select id="project-recovery-select" aria-label="Cópia de recuperação"><option value="">Cópia mais recente</option></select>');$('project-recovery-status').before(recoveryPicker);
  if(settingsBackup)project.querySelector('#settings-backup').append(settingsBackup.element);
- const mcpHost=make('div','mcp-settings-host');mcpHost.id='mcp-settings-host';mcpHost.hidden=true;project.append(mcpHost);
+ const mcpHost=make('div','mcp-settings-host');mcpHost.id='mcp-settings-host';mcpHost.hidden=true;
+ if(globalThis.__TAURI__?.core?.invoke)page('ai','AI',mcpHost);
+ else project.append(mcpHost);
  const settingsButton=make('button','header-settings-button','<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5l.6 2.4 2 .9 2.2-.7 2.5 4.3-1.7 1.8v2.4l1.7 1.8-2.5 4.3-2.3-.7-2 .9-.5 2.4h-5l-.6-2.4-2-.9-2.2.7-2.5-4.3 1.7-1.8v-2.4L2.2 9.9 4.7 5.6l2.3.7 2-.9z" transform="translate(0 -1)"/><circle cx="12" cy="12" r="3.2"/></svg>');settingsButton.id='app-settings-button';settingsButton.type='button';settingsButton.dataset.panel='project';settingsButton.dataset.camHelp='app-settings';settingsButton.setAttribute('aria-label','Configurações do aplicativo');settingsButton.setAttribute('title','Configurações do aplicativo');settingsButton.setAttribute('aria-expanded','false');settingsButton.setAttribute('aria-controls','panel-project');$('github-project').after(settingsButton);settingsButton.onclick=()=>active==='project'?close():open('project');
  page('model','Modelo',$('file').closest('section'));
  const modelSection=pages.model.node.querySelector('section'),modelUpload=$('file').closest('label'),modelOriginalHint=modelSection.querySelector('.hint');
@@ -207,7 +209,7 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
   // it here retains its worker cancellation handler and leaves only one button.
   const cancel=$('project-cancel');if(cancel){if(cancel.parentElement!==recalcActions)recalcActions.prepend(cancel);cancel.hidden=recalcState!=='running';}
   recalcClose.hidden=recalcState==='running';recalcDialog.dataset.state=recalcState??'';
-  if(!progress||previous==='running'&&recalcState==='done'&&recalcDialog.dataset.source==='chat'){
+  if(!progress||previous==='running'&&recalcState==='done'&&['chat','external'].includes(recalcDialog.dataset.source)){
    closeRecalculationProgress({force:true});
    return;
   }
@@ -215,7 +217,7 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
   $('recalc-dialog-count').textContent=progress.completed+' de '+progress.total+(progress.total===1?' operação processada':' operações processadas');
   if(recalcState==='running'&&previous!=='running'){
    const chat=run?.control?.chat===true;
-   recalcDialog.dataset.source=chat?'chat':'';
+   recalcDialog.dataset.source=chat?'chat':run?.external?'external':'';
    const keep=chat&&chatFocus();
    recalcReturnFocus=document.activeElement;
    if(recalcDialog.open)recalcDialog.close();
@@ -265,7 +267,7 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
  oldAside.remove();q('.program-panel').remove();q('.bottom').remove();
  const locked=$('setup-locked'); // Was in the old sidebar: recreate its status in setup.
  if(!locked){const note=make('p','setup-locked','Origem, bloco e orientação são compartilhados. Alterações deixam os percursos pendentes de recálculo.');note.id='setup-locked';note.hidden=!$('file').disabled;pages.orientation.node.prepend(note);}
- const sets={reach:{title:'Alcance da ferramenta',pages:['reach']},project:{title:'Configurações do aplicativo',pages:pages.plugins?['project','plugins']:['project']},model:{title:'Importar modelo',pages:['model']},setup:{title:'Configuração da montagem',pages:['orientation','origin','stock',...(fixtures?['fixtures']:[]),...(machineLibrary?['machine']:[])]},operation:{title:'Operação de usinagem',pages:['strategy','tool','area','heights']},simulation:{title:'Simulação de usinagem',pages:['simulation']},output:{title:'Programa NC',pages:['output']},library:{title:'Biblioteca de ferramentas e presets',pages:presetLibrary?['library','presetlibrary']:['library']}};
+ const sets={reach:{title:'Alcance da ferramenta',pages:['reach']},project:{title:'Configurações do aplicativo',pages:['project',...(pages.ai?['ai']:[]),...(pages.plugins?['plugins']:[])]},model:{title:'Importar modelo',pages:['model']},setup:{title:'Configuração da montagem',pages:['orientation','origin','stock',...(fixtures?['fixtures']:[]),...(machineLibrary?['machine']:[])]},operation:{title:'Operação de usinagem',pages:['strategy','tool','area','heights']},simulation:{title:'Simulação de usinagem',pages:['simulation']},output:{title:'Programa NC',pages:['output']},library:{title:'Biblioteca de ferramentas e presets',pages:presetLibrary?['library','presetlibrary']:['library']}};
  let active=null,returnFocus=null,libraryReturnContext=false;
  function syncStrategyPresentation(){const name=getEditingOperation(),saved=typeof name==='string'&&name.length>0;strategyPicker.hidden=saved;strategyName.hidden=!saved;strategyName.textContent=saved?name:'';}
  function returnToOperation(){if(active!=='library'||!libraryReturnContext)return false;const tab=libraryReturnContext.activeTab;return open('operation',tab,{reason:'return-operation',afterOpen:()=>$('tab-'+tab).focus({preventScroll:true})});}
@@ -494,6 +496,17 @@ export function initWorkspace({leadUI,pluginContext,pluginProject,getModelAction
    }
    const calculate=command(menu,'Calcular','calc',()=>{choose();onCalculateProgram();});
    calculate.dataset.camHelp='calculate';buttons.push(calculate);
+   if(onExternalNC){
+    const preview=command(menu,'','play',()=>{choose();onExternalNC();});
+    preview.id='ribbon-rotary-nc';
+    preview.setAttribute('data-i18n-skip','');
+    const labels=['Visualizar NC rotativo','Preview rotary NC','Ver NC rotativo','Rotations-NC ansehen',
+     'Anteprima NC rotativo','Aperçu CN rotatif','Просмотр поворотной УП','Döner NC önizlemesi','Podgląd obrotowego NC','預覽旋轉軸 NC'];
+    const refresh=()=>{preview.querySelector('span').textContent=labels[['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(getLanguage())]??labels[1];};
+    refresh();
+    subscribeLanguage(refresh);
+    buttons.push(preview);
+   }
    return buttons;
   });
  panelCommand(group('PROGRAMA NC'),'Pós-processar','export','output');

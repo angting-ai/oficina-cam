@@ -52,6 +52,7 @@ export function translateText(value,target=getLanguage()){
   }
  }
  if(target==='zh-TW'){
+  if(value==='Base')return '底座';
   const counter=/^(\d+)(?:(?: de |\/)(\d+))? opera(?:ção|ções) (selecionad|processad)as?(?= · |$)/u.exec(value);
   if(counter)return (counter[3]==='selecionad'?'已選取':'已處理')+(counter[2]?'作業 '+counter[1]+'/'+counter[2]:' '+counter[1]+' 個作業')+translateText(value.slice(counter[0].length),target);
  }

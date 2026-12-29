@@ -33,7 +33,7 @@ const strings={
  selected:['Traços selecionados','Selected paths','Trazos seleccionados','Ausgewählte Linien','Tratti selezionati','Tracés sélectionnés',"Выбранные траектории","Seçili yollar","Wybrane kreski",'所選路徑'],
  limit:['Até uma volta por operação. Confira o modo G93 e desative o retorno automático de A.','One turn per operation. Verify G93 and disable A rollover.','Una vuelta por operación. Verifique G93 y desactive el reinicio de A.','Eine Umdrehung pro Vorgang. G93 prüfen und A-Rollover deaktivieren.','Un giro per operazione. Verificare G93 e disabilitare il rollover di A.','Un tour par opération. Vérifiez G93 et désactivez le retour automatique de A.',"Один оборот на операцию. Проверьте G93 и отключите сброс угла A после оборота.","Her operasyonda bir tur. G93 modunu kontrol edin ve A açısının sıfırlanmasını devre dışı bırakın.","Do jednego obrotu na operację. Sprawdź tryb G93 i wyłącz automatyczny powrót A.",'每個作業最多一圈。請確認 G93，並關閉 A 軸角度自動歸零。']
 };
-const lang=()=>document.documentElement.lang.slice(0,2);
+const lang=()=>document.documentElement.lang;
 const baseText=k=>strings[k]?.[['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(lang())]??strings[k]?.[1];
 const $=id=>document.getElementById(id);
 const wrap=id=>$('wrap-'+id);
@@ -216,10 +216,10 @@ export function mountCylinderTrace(kit,host){
  }
  wrap('show').onchange=()=>{togglePreview(wrap('show').checked);host.draw();};
  wrap('view').oninput=()=>{if(preview){preview.angle=wrap('view').valueAsNumber;host.draw();}};
- function program(rows){
+ function program(rows,inspect=null){
   const {post,fixtures,machine}=host.state();
   if(!host.engine.getPostProcessor(post).inverseTime||fixtures.length)throw Error(t('post'));
-  return kit.createCylindricalProgram(rows,machine,kit,host.engine,lang(),post);
+  return kit.createCylindricalProgram(rows,machine,kit,host.engine,lang(),post,inspect);
  }
  // Provenance is session-local. Projects store parameters, never stock
  // snapshots. Recalculation assigns new identities even to identical paths.
@@ -256,7 +256,7 @@ export function mountCylinderTrace(kit,host){
   return (a%360+540)%360-180;
  }
  function verify(row,show=false){
-  const seq=program(withStock(row));
+  const seq=program(withStock(row),host.engine.cylindricalInspection);
   if(show){
    preview=kit.createCylindricalPreview({rotaryNC:seq},seq.config,kit,host.engine);
    preview.angle=displayAngle(row);
@@ -346,7 +346,21 @@ export function mountCylinderTrace(kit,host){
    result:{origin:{position:[0,0,0]},p},plan:{safeZ:Math.ceil(lift*1000-1e-8)/1000},
    angle:0,rotation:0,kind:'ready'};
  }
+ const inspectionViews=new WeakMap();
+ function inspect(drawing){
+  const {angle,config,safeZ}=drawing.cylinder;
+  if(inspectionViews.has(drawing))return inspectionViews.get(drawing);
+  const setup={originX:0,originY:0,originZValue:0};
+  const inspectionView={drawing,angle,cylindrical:true,config,kind:'ready',rotation:(config.reverse?-1:1)*angle*Math.PI/180,
+   view:{model:kit.cylinderModel(config),angle:0,setup},result:{origin:{position:[0,0,0]}},plan:{safeZ}};
+  inspectionViews.set(drawing,inspectionView);
+  return inspectionView;
+ }
  function frame(play,info){
+  if(play.drawing){
+   return kit.indexedFrame(play,play.view,null,{...info,machine:host.state().machine,hardware:hardware(play.config),
+    stock:false,showTool:false,limits:null,paths:(_,project)=>host.engine.paintCollisionDrawing(info.ctx,project,play.drawing)});
+  }
   info={...info,machine:host.state().machine};
   if(play.regional)return play.frame(info,hardware(play.config));
   if(play.draftLimits&&play.result.p.rotaryFinish?.mode==='model'){
@@ -377,6 +391,6 @@ export function mountCylinderTrace(kit,host){
  }
  function resume(){togglePreview(false);}
  language();
- return {open,activate,program,verify,context,withStock,refresh,surface,heightPreview,worker:kit.surfaceWorker,clearFrame:()=>renderer?.clear(),read,fill,clear,has,timing,summary,frame,simulate,describe,resume,language,t,
+ return {open,activate,program,verify,inspect,context,withStock,refresh,surface,heightPreview,worker:kit.surfaceWorker,clearFrame:()=>renderer?.clear(),read,fill,clear,has,timing,summary,frame,simulate,describe,resume,language,t,
   preview:()=>activeView?preview:surface.regions.preview()??savedPreview()};
 }

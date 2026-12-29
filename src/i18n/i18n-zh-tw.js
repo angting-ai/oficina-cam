@@ -4,100 +4,100 @@ export const I18N_ZH_TW = {
  "Confira a direção de corte do Contorno 2D.":"請檢查 2D 外形的切削方向。",
  "Original (G1)":"原始（G1）",
  "Em DXF/SVG, o desbaste segue a profundidade do desenho sem adicionar sobremetal ao piso. Não há acabamento do piso.":
-  "DXF/SVG için kaba işleme tabana pay eklemeden çizim derinliğini izler. Tabana finiş uygulanmaz.",
+  "在 DXF/SVG 中，粗加工依照圖面深度進行，底面不另留餘量，也不做底面精加工。",
  "Passe de acabamento":
-  "Finiş pasosu",
+  "精加工刀次",
  "Reserva para acabamento · mm":
-  "Finiş için ayrılan pay · mm",
+  "精加工預留量 · mm",
  "Reserva nas paredes e ilhas":
-  "Duvar ve adalarda ayrılan pay",
+  "側壁與島嶼的預留量",
  "Sobremetal final da parede":
-  "Duvarda kalacak son pay",
+  "側壁最終餘量",
  "O desbaste leva o piso ao Z final com o sobremetal definido. Não há passe de acabamento no piso.":
-  "Kaba işleme, belirtilen payı koruyarak tabanı son Z seviyesine getirir. Tabana finiş pasosu uygulanmaz.",
+  "粗加工會依設定的餘量加工至底面的最終 Z 高度。底面不另做精加工。",
  "Área residual estimada por camada":
-  "Katman başına tahminî artık alan",
+  "每層預估殘留面積",
  "Informe uma reserva de pelo menos 0,001 na unidade do campo, sem ultrapassar a carga radial.":
-  "Alanda gösterilen birimde en az 0,001 ve en fazla radyal kavrama değeri kadar pay girin.",
+  "請依欄位單位輸入至少 0.001 的預留量，且不得超過徑向切寬。",
  "O acabamento exige um bolsão plano em XYZ, fresa reta e modo híbrido ou exato. Confira a seleção e as ligações.":
-  "Finiş için düz tabanlı XYZ cebi, düz parmak freze ve hibrit veya hassas mod gerekir. Seçimi ve bağlantıları kontrol edin.",
+  "精加工需要 XYZ 模式下的平底凹穴、平刀及混合或精確模式。請檢查選取範圍與連接路徑。",
  "A reserva impede a passagem ou deixa material fora da tolerância. Revise a reserva e a ferramenta.":
-  "Ayrılan pay geçişi engelliyor veya tolerans dışında malzeme bırakıyor. Payı ve takımı kontrol edin.",
+  "預留量會阻礙刀具通過，或使殘料超出公差。請檢查預留量與刀具。",
  "Não foi possível verificar a carga ou a folga no acabamento. Revise a reserva e a geometria.":
-  "Finiş sırasında kavrama veya boşluk doğrulanamadı. Payı ve geometriyi kontrol edin.",
+  "無法確認精加工時的刀具負載或安全間隙。請檢查預留量與幾何形狀。",
  "Confira a profundidade, o comprimento de corte e o alcance para o acabamento das paredes.":
-  "Duvar finişi için derinliği, kesici boyunu ve takım erişimini kontrol edin.",
+  "請檢查側壁精加工的深度、有效刃長與刀具伸出長度。",
  "O percurso de acabamento mudou. Recalcule antes de exportar.":
-  "Finiş yolu değişti. Dışa aktarmadan önce yeniden hesaplayın.",
+  "精加工刀具路徑已變更。請在匯出前重新計算。",
  "Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.":
-  "Bağlama elemanlarının yakınında finişi kontrol etmek için erişimi, sapı ve takım tutucuyu belirtin.",
+  "請輸入刀具伸出長度、刀桿及刀把資料，以檢查夾治具附近的精加工路徑。",
  "Para verificar a hélice junto aos fixadores, informe o alcance, a haste e o porta-ferramenta.":
-  "Bağlama elemanları yakınında helisi denetlemek için erişim, sap ve takım tutucu ölçülerini girin.",
+  "請輸入刀具伸出長度、刀桿及刀把資料，以檢查夾治具附近的螺旋下刀路徑。",
  "Hélice obrigatória com centro automático":
-  "Otomatik merkezli zorunlu helis",
+  "強制螺旋下刀，自動選擇中心",
  "O ponto define o centro da hélice. A órbita e o diâmetro varrido aparecem na prévia. Uma posição obrigatória não será deslocada.":
-  "Nokta, helis merkezini belirler. Önizlemede yörünge ve süpürülen toplam çap gösterilir. Zorunlu konum sabittir.",
+  "此點指定螺旋中心。預覽會顯示軌道與刀具掃掠直徑。指定的必要位置不會移動。",
  "A hélice não cabe no ponto obrigatório. Confira a posição, o diâmetro, o sobremetal e as ilhas.":
-  "Helis zorunlu noktaya sığmıyor. Konumu, çapı, işleme payını ve adaları kontrol edin.",
+  "指定位置的空間不足以螺旋下刀。請檢查位置、直徑、餘量與島嶼。",
  "A hélice não pôde ser verificada em todas as camadas. Confira o corte útil, o alcance e as folgas.":
-  "Helis her katmanda doğrulanamadı. Kesici uzunluğunu, erişimi ve boşlukları kontrol edin.",
+  "無法確認每一層的螺旋下刀路徑。請檢查有效刃長、刀具伸出長度與安全間隙。",
  "Marque um único centro obrigatório por cavidade. Confira os pontos fora da seleção ou sobrepostos.":
-  "Her cep için tek bir zorunlu merkez işaretleyin. Çakışan veya seçimin dışındaki noktaları kontrol edin.",
+  "每個凹穴只能指定一個必要中心。請檢查選取範圍外或重疊的點。",
  "Centro da hélice usada":
-  "Kullanılan helis merkezi",
+  "實際使用的螺旋中心",
  "Feche os traços internos como perfis separados antes de selecionar o bolsão.":
-  "Cebi seçmeden önce iç çizgileri ayrı profiller olarak kapatın.",
+  "選取凹穴前，請先將內部線段分別封閉成獨立輪廓。",
  "Separe as ramificações do desenho antes de selecionar o bolsão.":
-  "Cebi seçmeden önce çizimdeki dallanmış yolları ayırın.",
+  "選取凹穴前，請先分開圖面中的分支。",
  "Este perfil contém outros perfis. Clique na borda externa para selecioná-lo ou dentro de um bolsão.":
-  "Bu profil başka profiller içeriyor. Seçmek için dış kenarına ya da bir cebin içine tıklayın.",
+  "此輪廓內含其他輪廓。請按一下外邊界來選取此輪廓，或按一下凹穴內部。",
  "Em Selecionar perfis vetoriais, clique dentro do perfil fechado. Os contornos internos viram ilhas.":
-  "Vektör profillerini seç ile kapalı profilin içine tıklayın. İç konturlar ada olarak korunur.",
+  "在「選取向量輪廓」中，請按一下封閉輪廓內部。內部輪廓會成為島嶼。",
  "Use Limitar por faces e clique no fundo plano visível do bolsão.":
-  "Yüze Göre Seç ile cebin görünen düz tabanına tıklayın.",
+  "請使用「依面限制」，並按一下凹穴可見的平坦底面。",
  "Use Limitar por cavidade e clique dentro da abertura na vista superior.":
-  "Ceple sınırla ile üst görünümde açıklığın içine tıklayın.",
+  "請使用「依凹穴限制」，並在俯視圖中按一下開口內部。",
  "Selecione um perfil fechado sem cruzamentos ou toques. Clique longe das ilhas.":
-  "Kesişmeyen ve kenarları birbirine değmeyen kapalı bir profil seçin. Adalardan uzağa tıklayın.",
+  "請選取沒有交叉或相切的封閉輪廓。按一下遠離島嶼的位置。",
  "Bolsões selecionados":
-  "Seçilen cepler",
+  "已選取的凹穴",
  "Z do fundo":
-  "Taban Z",
+  "底面 Z",
  "Simplifique o desenho para identificar as ilhas com segurança.":
-  "Adaları güvenle belirlemek için çizimi sadeleştirin.",
+  "請簡化圖面，以便安全辨識島嶼。",
  "Não foi possível importar o STL:":
-  "STL dosyası içe aktarılamadı:",
+  "無法匯入 STL：",
  "Não foi possível atualizar o STL:":
-  "STL dosyası güncellenemedi:",
+  "無法更新 STL：",
  "Este STL contém {count} triângulos. O limite é {limit}. Exporte com tolerância maior ou use STEP.":
-  "Bu STL dosyasında {count} üçgen var. Sınır {limit}. Daha büyük toleransla dışa aktarın veya STEP kullanın.",
+  "此 STL 含有 {count} 個三角形，上限為 {limit}。請增大匯出公差或使用 STEP。",
  "O STL excede {limit} MiB. Exporte em STL binário ou use STEP.":
-  "STL dosyası {limit} MiB sınırını aşıyor. İkili STL olarak dışa aktarın veya STEP kullanın.",
+  "此 STL 超過 {limit} MiB。請匯出為二進位 STL 或使用 STEP。",
  "Não foi possível baixar este idioma. Confira a conexão e tente novamente.":"無法下載這個語言。請檢查網路連線後再試一次。",
  "Vértice STEP":
-  "STEP köşesi",
+  "STEP 頂點",
  "Ponto médio da aresta":
-  "Kenar orta noktası",
+  "邊的中點",
  "Extremidade do segmento":
-  "Çizgi parçasının ucu",
+  "線段端點",
  "Ponto do desenho":
-  "Çizim noktası",
+  "圖面上的點",
  "Centro do furo":
-  "Delik merkezi",
+  "孔中心",
  "Escolha o bloco para XYZ ou aponte para uma extremidade, um ponto médio ou um centro para definir só XY.":
-  "XYZ için kütüğü seçin. Yalnızca XY için bir uç, orta nokta veya merkez gösterin.",
+  "選取素材可設定 XYZ。若只要設定 XY，請指向端點、中點或中心。",
  "Zero XY definido. Referência Z mantida. Recalcule os percursos.":
-  "XY sıfırı ayarlandı. Z referansı korundu. Takım yollarını yeniden hesaplayın.",
+  "已設定 XY 原點，Z 基準維持不變。請重新計算刀具路徑。",
  "Confira os eixos e clique para confirmar XY.":
-  "Eksenleri kontrol edip XY onayı için tıklayın.",
+  "請檢查座標軸，並按一下以確認 XY。",
  "Seleção imprecisa. Aproxime a vista ou gire a peça na tela para separar os pontos.":
-  "Seçim belirsiz. Noktaları ayırmak için görünümü yakınlaştırın veya döndürün.",
+  "無法精確選取。請放大或旋轉視圖，讓各點在畫面上分開。",
  "Nenhum ponto visível. Use Posição personalizada para informar XY.":
-  "Görünür nokta yok. XY girmek için Özel konum seçin.",
+  "沒有可見的點。請使用「自訂位置」輸入 XY。",
  "O ponto do zero mudou ou não pôde ser confirmado. Escolha o zero novamente ou edite XY.":
-  "Sıfır noktası taşındı veya doğrulanamadı. Sıfırı yeniden seçin veya XY değerlerini düzenleyin.",
+  "原點位置已變更或無法確認。請重新選取原點或編輯 XY。",
  "O bloco define XYZ. Em três eixos, aponte para um ponto da peça ativa ou para a borda de um furo. Confira XY e os eixos antes de clicar. Esc cancela.":
-  "Kütük XYZ değerlerini belirler. Üç eksen modunda etkin parçadaki bir noktayı veya delik kenarını gösterin. Tıklamadan önce XY ve eksenleri kontrol edin. Esc iptal eder.",
+  "素材用來設定 XYZ。在三軸模式下，請指向使用中工件上的點或孔邊。按一下前請檢查 XY 與座標軸。按 Esc 取消。",
  "Escolha o topo (●) ou a base (◆) do bloco para definir XYZ. Para definir só XY, aponte para a borda destacada de um furo.":"請選擇素材頂面（●）或底面（◆）以設定 XYZ。若只要設定 XY，請將游標指向孔的醒目標示的邊緣。",
  "Confira o centro e os eixos. Clique na borda do furo para confirmar XY e manter a referência Z.":"請檢查中心與軸向。點按孔的邊緣以確認 XY，並保留 Z 基準。",
  "Centro do furo definido como zero XY. Referência Z mantida. Recalcule os percursos.":"已將孔中心設為 XY 原點。Z 基準維持不變。請重新計算刀具路徑。",
@@ -377,7 +377,7 @@ export const I18N_ZH_TW = {
  "O ângulo por lado da fresa rabo de andorinha deve ser maior que 0° e menor que 90°.":"鳩尾刀單側角度必須大於 0° 且小於 90°。",
  "O ângulo e o corte útil deixam o topo da cabeça sem diâmetro.":"依此角度與切削高度，刀頭頂部的直徑會變成零。",
  "O diâmetro do pescoço deve ser positivo e não pode exceder o diâmetro superior da cabeça.":"刀頸直徑必須為正值，且不得大於刀頭頂部直徑。",
- "Informe o comprimento do pescoço, de 0 a 2000 mm.":"請輸入 0 到 2000 mm 的頸長。",
+ "Informe o comprimento do pescoço, de 0 a 2000 mm.":"請輸入 0–2000 mm 的頸長。",
  "Informe o diâmetro da haste e o comprimento livre reais da fresa rabo de andorinha.":"請輸入鳩尾刀實際的柄徑與伸出長度。",
  "O comprimento livre deve cobrir o corte útil e o pescoço.":"伸出長度必須涵蓋切削高度與頸長。",
  "Use a fresa rabo de andorinha apenas na Gravação em Linha de 3 eixos.":"鳩尾刀只能用於 3 軸沿線加工。",
@@ -945,8 +945,8 @@ export const I18N_ZH_TW = {
  "Escolha uma cavidade, faces ou uma região XY.":"請選擇凹穴、面或 XY 區域。",
  "Selecione uma cavidade, faces ou uma região XY para a Crista Constante.":"請為等殘留高度加工選取凹穴、面或 XY 區域。",
  "A Crista Constante exige um modelo 3D e uma fresa esférica.":"等殘留高度加工需要 3D 模型與球刀。",
- "Altura de crista inválida. Use de 0,003 a 1 mm, até um quarto do diâmetro da fresa.":"殘留高度無效。請使用 0.003 至 1 mm，且不超過刀具直徑的四分之一。",
- "Use uma tolerância de percurso entre 0,005 e 1 mm para a Crista Constante.":"等殘留高度加工的刀具路徑公差請設在 0.005 至 1 mm。",
+ "Altura de crista inválida. Use de 0,003 a 1 mm, até um quarto do diâmetro da fresa.":"殘留高度無效。請使用 0.003–1 mm，且不超過刀具直徑的四分之一。",
+ "Use uma tolerância de percurso entre 0,005 e 1 mm para a Crista Constante.":"等殘留高度加工的刀具路徑公差請設在 0.005–1 mm。",
  "Inclinação da Crista Constante inválida. Use limites de 0° a 85° em ordem crescente.":"等殘留高度加工的斜度無效。請使用 0° 至 85° 的上下限，並由小到大排列。",
  "A seleção não contém superfícies na faixa de inclinação e alturas da Crista Constante.":"選取範圍內沒有落在等殘留高度加工斜度與高度範圍內的曲面。",
  "A região excede a malha de amostragem da Crista Constante. Divida a seleção ou aumente a crista-alvo.":"區域超出等殘留高度加工的取樣網格。請分割選取範圍或加大目標殘留高度。",
@@ -985,7 +985,7 @@ export const I18N_ZH_TW = {
  "Trechos sem folga foram omitidos. Confira a cobertura na simulação.":"已省略無法確認間隙的路段。請在模擬中檢查覆蓋。",
  "Percurso verificado na região selecionada.":"已在選取區域內檢查刀具路徑。",
  "O Contorno 3D em Z experimental exige um modelo 3D e uma fresa esférica.":"實驗性的等高外形需要 3D 模型與球刀。",
- "Contorno 3D em Z: use passo vertical de pelo menos 0,001 mm e tolerância de 0,01 a 1 mm.":"等高外形：每層切深至少 0.001 mm，公差 0.01 至 1 mm。",
+ "Contorno 3D em Z: use passo vertical de pelo menos 0,001 mm e tolerância de 0,01 a 1 mm.":"等高外形：每層切深至少 0.001 mm，公差 0.01–1 mm。",
  "Inclinação inválida. Use limites entre 1° e 90°, do menor para o maior.":"斜度無效。請使用 1° 至 90° 的上下限，並由小到大排列。",
  "Selecione uma faixa de alturas para o Contorno 3D em Z.":"請為等高外形選取高度範圍。",
  "Região XY inválida. Selecione dois cantos novamente.":"XY 區域無效。請重新選取兩個角。",
@@ -1148,14 +1148,14 @@ export const I18N_ZH_TW = {
  "Use uma imagem de até 32 megapixels.":"請使用 3200 萬像素以內的影像。",
  "Não foi possível decodificar a imagem.":"無法解碼影像。",
  "Pixels da imagem inválidos.":"影像像素無效。",
- "Informe dimensões de 0,001 a 2000 mm. A base mais o relevo deve caber em 2000 mm.":"請輸入 0.001 至 2000 mm 的尺寸。底座加上浮雕須在 2000 mm 以內。",
+ "Informe dimensões de 0,001 a 2000 mm. A base mais o relevo deve caber em 2000 mm.":"請輸入 0.001–2000 mm 的尺寸。底座加上浮雕須在 2000 mm 以內。",
  "Opções do mapa de altura inválidas.":"高度圖選項無效。",
  "Recorte inválido.":"裁切無效。",
- "Ajuste a largura para manter a altura da imagem entre 0,001 e 2000 mm.":"請調整寬度，讓影像高度保持在 0.001 至 2000 mm 之間。",
+ "Ajuste a largura para manter a altura da imagem entre 0,001 e 2000 mm.":"請調整寬度，讓影像高度保持在 0.001–2000 mm 之間。",
  "A grade do relevo é inválida.":"浮雕網格無效。",
  "O recorte deve ficar dentro da imagem original.":"裁切範圍必須在原始影像內。",
  "Dimensões da foto inválidas.":"照片尺寸無效。",
- "A altura da área de gravação deve ficar entre 0,001 e 2000 mm.":"雕刻區域高度須在 0.001 至 2000 mm 之間。",
+ "A altura da área de gravação deve ficar entre 0,001 e 2000 mm.":"雕刻區域高度須在 0.001–2000 mm 之間。",
  "Grade da foto incompatível com o recorte.":"照片網格與裁切範圍不符。",
  "Amostras da foto inválidas.":"照片取樣無效。",
  "Imagem original ausente ou inválida.":"原始影像遺失或無效。",
@@ -1501,7 +1501,7 @@ export const I18N_ZH_TW = {
  "Movimento recebido do SpaceMouse. Velocidade e eixos seguem as configurações do driver.":"已收到 SpaceMouse 的移動。速度與各軸依驅動程式設定。",
  "Não foi possível importar o modelo:":"無法匯入模型：",
  "Não foi possível atualizar o modelo:":"無法更新模型：",
- "Dimensões do modelo inválidas: use entre 0,001 e 2000 mm em cada eixo.":"模型尺寸無效：每個軸請使用 0.001 到 2000 mm。",
+ "Dimensões do modelo inválidas: use entre 0,001 e 2000 mm em cada eixo.":"模型尺寸無效：每個軸請使用 0.001–2000 mm。",
  "Abra STL, STEP, IGES ou OBJ. STEP e IGES são convertidos localmente em malha; para OBJ, escolha a unidade e confira as dimensões. No desktop, o painel oferece também Do SolidCraft.":"開啟 STL、STEP、IGES 或 OBJ。STEP 與 IGES 會在本機轉換為網格；OBJ 請選擇單位並檢查尺寸。在桌面版中，面板也提供「從 SolidCraft」。",
  "Atualize o modelo vinculado, confira a orientação ou exporte a malha STL. Para projetos com STEP, também é possível exportar o arquivo original incorporado.":"請更新連結的模型、檢查擺放方向，或匯出 STL 網格。含 STEP 的專案也可以匯出內嵌的原始檔案。",
  "Unidades do OBJ":"OBJ 單位",
@@ -1553,7 +1553,7 @@ export const I18N_ZH_TW = {
  "Posição do fixador inválida:":"夾治具位置無效：",
  "Dimensão do fixador inválida:":"夾治具尺寸無效：",
  "Rotação do fixador inválida.":"夾治具旋轉無效。",
- "Folga do fixador: informe de 0 a 1000 mm.":"夾治具間隙：請輸入 0 到 1000 mm。",
+ "Folga do fixador: informe de 0 a 1000 mm.":"夾治具間隙：請輸入 0–1000 mm。",
  "Limite de 64 fixadores atingido.":"已達 64 個夾治具的上限。",
  "Detalhe visual do cilindro inválido.":"圓柱顯示細節無效。",
  "Folga de cálculo inválida.":"計算間隙無效。",
@@ -3738,7 +3738,7 @@ export const I18N_ZH_TW = {
  "O STL vinculado não foi encontrado ou não pode ser reaberto neste navegador. Localize esse arquivo para refazer o vínculo.":"在此瀏覽器中找不到或無法重新開啟連結的 STL。請找到該檔案以重新建立連結。",
  "Não foi possível ler o STL:":"無法讀取 STL：",
  "Opção de usinagem de resíduos inválida.":"殘料加工選項無效。",
- "Tolerância adaptativa: use um valor entre 0,005 e 5 mm.":"適應性公差：請使用 0.005 到 5 mm 之間的值。",
+ "Tolerância adaptativa: use um valor entre 0,005 e 5 mm.":"適應性公差：請使用 0.005–5 mm 之間的值。",
  "Passo intermediário: use zero para desativar ou um valor até a camada principal.":"中間層間距：輸入 0 停用，或輸入不超過主切削層的值。",
  "A faixa de usinagem deve comportar o sobremetal axial e pelo menos 0,001 mm de remoção.":"加工範圍必須容納軸向預留量，且至少切除 0.001 mm。",
  "A camada principal não pode superar o comprimento de corte da fresa.":"主切削層不可超過刀具的刃長。",
@@ -3815,11 +3815,11 @@ export const I18N_ZH_TW = {
  "Modo de movimento Mach3 inválido.":"Mach3 運動模式無效。",
  "Escolha o lado interno ou externo da silhueta.":"請選擇外輪廓的內側或外側。",
  "Parâmetros devem ser números positivos até 1000000.":"參數必須是不超過 1000000 的正數。",
- "Margem, topo e sobremetal devem estar entre 0 e 10000 mm.":"裕度、頂面與預留量必須介於 0 到 10000 mm。",
+ "Margem, topo e sobremetal devem estar entre 0 e 10000 mm.":"裕度、頂面與預留量必須介於 0–10000 mm。",
  "A descida máxima por camada não pode superar o Corte útil da fresa.":"最大每層切深不可超過刀具的刃長。",
  "Z seguro deve ficar acima do bloco e do sobremetal.":"安全高度必須高於素材與預留量。",
  "Seleção do ponto zero inválida.":"原點選擇無效。",
- "Coordenadas do zero devem ser finitas e estar entre -100000 e 100000 mm.":"原點座標必須是有限值，且介於 -100000 到 100000 mm。",
+ "Coordenadas do zero devem ser finitas e estar entre -100000 e 100000 mm.":"原點座標必須是有限值，且介於 -100000–100000 mm。",
  "Referências e deslocamentos dos limites de usinagem inválidos.":"加工限制的基準與偏移無效。",
  "O limite inferior do faceamento não pode ficar acima do topo do bloco.":"面銑的下限不可高於素材頂面。",
  "Z seguro deve ficar acima do topo do bloco e do limite superior de usinagem.":"安全高度必須高於素材頂面與加工上限。",
@@ -3830,7 +3830,7 @@ export const I18N_ZH_TW = {
  "O corte ultrapassa o centro do eixo A (G54 Z0).":"切削超過 A 軸中心（G54 Z0）。",
  "O percurso ultrapassa um limite lateral do eixo A. Confira a região e a fresa.":"刀具路徑超出 A 軸的側向限制。請檢查區域與刀具。",
  "Z seguro deve ficar acima do limite superior de usinagem.":"安全高度必須高於加工上限。",
- "As margens externas X e Y do faceamento devem ficar entre 0 e 10000 mm.":"面銑的 X、Y 外側裕度必須介於 0 到 10000 mm。",
+ "As margens externas X e Y do faceamento devem ficar entre 0 e 10000 mm.":"面銑的 X、Y 外側裕度必須介於 0–10000 mm。",
  "Passagens extras do faceamento: informe um número inteiro de 1 a 100000.":"面銑額外刀次：請輸入 1 到 100000 的整數。",
  "A descida máxima por camada do faceamento deve ser pelo menos 0,001 mm.":"面銑的最大每層切深至少須為 0.001 mm。",
  "Confira a extensão e o padrão do faceamento.":"請檢查面銑的延伸範圍與樣式。",
@@ -4140,7 +4140,7 @@ export const I18N_ZH_TW = {
  "Máquina aplicada. Revise e recalcule as operações de rosqueamento com macho.":"機台已套用。請檢查並重新計算攻牙作業。",
  "Confirme o G33.1, a rotação atingida, a posição, o índice e a inversão do spindle.":"請確認 G33.1、主軸到速、位置回授、index 與主軸反轉。",
  "Confira a faixa de RPM para rosqueamento com macho. Use valores inteiros positivos.":"請檢查攻牙的 RPM 範圍。請使用正整數。",
- "Informe o sobrecurso de inversão verificado, de 0,001 a 10000 mm.":"請輸入已驗證的反轉過衝量，範圍 0.001 到 10000 mm。",
+ "Informe o sobrecurso de inversão verificado, de 0,001 a 10000 mm.":"請輸入已驗證的反轉過衝量，範圍 0.001–10000 mm。",
  "Habilite o rosqueamento sincronizado com macho em Configuração → Máquina.":"請在「加工設定 → 機台」啟用剛性攻牙。",
  "A rotação do macho deve ser inteira e ficar na faixa verificada da máquina.":"攻牙轉速必須是整數，且在機台已驗證的範圍內。",
  "O avanço sincronizado pelo passo e pela rotação excede o limite da máquina ou do eixo Z.":"由螺距與轉速算出的同步進給超過機台或 Z 軸限制。",

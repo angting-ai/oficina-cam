@@ -326,6 +326,8 @@ export function verifyCpsOutput(lines,sections,settings={},context){
    if(g.length||Object.keys(w).length!==1||pendingZ||beforeIndex||afterIndex||estPrompt||
      section&&started&&!close(xyz.z,values.safeZ)||
      mode!=='off'&&(!section||!ready||mode!==section.coolant||!spindle))fail('coolant');
+   // Independent outputs may both remain active until the script emits OFF.
+   if(coolant!=='off'&&mode!=='off'&&coolant!==mode)fail('coolant');
    coolant=mode;continue;
   }
   if(grbl&&g.some(n=>n===61||n===64))fail('unsupported path control');
@@ -415,7 +417,7 @@ export function verifyCpsOutput(lines,sections,settings={},context){
     spindle=false;stopped=true;rpm=undefined;starting=false;break;
    case 9: break;
    case 6:case 0:
-    if(dialect&&coolant!=='off'&&!repeatPause)fail('coolant');
+    if(dialect&&coolant!=='off'&&(!repeatPause||coolant!==section?.coolant))fail('coolant');
     if(est){
      if(!section||!estPrompt||!repeatPause&&(!initialStop()||spindle)||w.M!==0||ready||started)fail('Estlcam tool pause');
      if(repeatPause){

@@ -3,6 +3,9 @@ import {translateText} from '../i18n/i18n.js';
 
 // Source labels from the machining controls. Reuse the active interface catalog and units.
 const cutting={
+ centers:'Centros',cavitySeeds:'Cavidades',drillCycle:'Ciclo',drillRetract:'Retração · mm',drillPeck:'Passo vertical · mm',
+ contourMultiLayer:'Múltiplas passadas',bodyRef:'Corpo',automatic:'Atualização automática',scale:'Escala',thickness:'Espessura · mm',
+ blank:'Bloco',pockets:'Cavidades',holes:'Furos',radius:'Raio · mm',
  tool:'Geometria',
  diameter:'Diâmetro · mm',
  flute:'Corte útil · mm',
@@ -40,6 +43,8 @@ const cutting={
  adaptive2dReserve:'Reserva para acabamento · mm',
  optimizeAdaptiveLinks:'Otimizar ligações',
  fixtures:'Fixadores',
+ holderDiameter:'Ø porta-ferramenta · mm',
+ holderLength:'Comprimento do porta-ferramenta · mm',
  type:'Tipo',
  width:'Largura · mm',
  height:'Altura · mm',
@@ -101,7 +106,7 @@ const common=new Set([
 ]);
 
 function label(key,words,language,path){
- if(key==='depth'&&/^(fixtures|operations)\[/.test(path))return translateText('Profundidade · mm',language);
+ if(key==='depth'&&/^(fixtures|operations|blank.pockets)\[/.test(path))return translateText('Profundidade · mm',language);
  if(key==='clearance')return words.clearance+' · mm';
  if(['x','y','z'].includes(key))return key.toUpperCase()+' · mm';
  if(key==='setupId')return words.setup;

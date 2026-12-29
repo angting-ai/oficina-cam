@@ -61,7 +61,7 @@ import {isLateralForm,isSpecialMill,isMillCompatible,isSlotTool,isUndercutTool,c
 import {buildArea,restrictArea} from './2d/area.js';
 import {ncTranslator} from '../postprocessors/nc-language.js';
 import {ncHeaderMessages} from './nc-header-messages.js';
-import {getPostProcessor,postOutputLine,postProcessLines,ncMotionComment,ncHeaderLines,checkPostOptions,coolantLines,assertNcUnits,ncOutputFormat} from '../postprocessors/post-processors.js';
+import {getPostProcessor,postOutputLine,postProcessLines,ncMotionComment,ncHeaderLines,checkPostOptions,resolveOperationCoolant,coolantLines,assertNcUnits,ncOutputFormat} from '../postprocessors/post-processors.js';
 import {validateFixtures,analyzeFixtureCollisions,assertFixtureClearance} from '../safety/fixtures.js';
 import {createFixtureObstacles} from '../safety/fixture-obstacles.js';
 import {applyFixtureAvoidance} from '../safety/fixture-paths.js';
@@ -1003,7 +1003,7 @@ export function* gcodeLines(result,options={}){
  const post=getPostProcessor(options.postProcessor);
  checkPostOptions(post,options);
  if(post.custom){
-  const entry={result,toolNumber:options.toolNumber??result.p.toolNumber,name:options.operationName??result.p.operation};
+  const entry={result,coolant:options.operationCoolant,toolNumber:options.toolNumber??result.p.toolNumber,name:options.operationName??result.p.operation};
   yield* customProgramLines([{program:{operations:[entry]},workOffset:options.workOffset??'G54'}],post.profile,{...options,single:true});
   return;
  }
@@ -1011,9 +1011,10 @@ export function* gcodeLines(result,options={}){
   yield* positionedNativeLines(inner=>gcodeLines(result,inner),result,post,options,result.origin??resolveOrigin(result.modelSize,result.p));
   return;
  }
+ const coolant=resolveOperationCoolant(post,{coolant:options.operationCoolant},options);
  const emit=()=>{
   const lines=postOperationLines(result,options);
-  if(post.id!=='estlcam')return coolantLines(lines,options.coolant);
+  if(post.id!=='estlcam')return coolantLines(lines,coolant);
   const origin=result.origin??resolveOrigin(result.modelSize,result.p);
   return estlcamEquipment(lines,options,Number(ncOutputFormat(options).z(result.p.safe-origin.position[2])));
  };
@@ -1596,7 +1597,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
   progress?.({message:'Conferindo cortes, entradas, arcos e ligações finais contra os fixadores…'});
   const envelope=tapClearanceEnvelope(result);
   result.fixtureReport=analyzeFixtureCollisions(envelope,fixtures,{segments:simulationMotionSegments(envelope)});
-  assertFixtureClearance(result.fixtureReport);
+  assertFixtureClearance(result.fixtureReport,()=>simulationMotionSegments(envelope));
   if(result.p.adaptive2dFinish&&!result.fixtureReport.complete)throw Error('Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.');
   const contourHelix=profile&&result.pathArcs?.some(row=>row?.[0]?.kind==='helix');
   if(millingHoles||contourHelix||isVerticalProfile(p)&&result.pathArcs.some(arcs=>arcs.length)){
@@ -1605,7 +1606,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
    // more closely than the native arc, even within machining tolerance.
    const linear=millingHoles||contourHelix?{...result,motionPost:'linear'}:{...result,pathArcs:undefined};
    const report=analyzeFixtureCollisions(linear,fixtures,{segments:simulationMotionSegments(linear)});
-   assertFixtureClearance(report);
+   assertFixtureClearance(report,()=>simulationMotionSegments(linear));
    result.fixtureReport.linearCheckedSegments=report.checkedSegments;
   }
  }

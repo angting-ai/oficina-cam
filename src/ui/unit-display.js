@@ -109,7 +109,7 @@ function inchText(text,el,skip,source){
  if(el.closest?.('#cam-context-help')){
   // Unit-bearing formulas are rewritten together, including the divisor.
   if(source.startsWith('Referência em metros por minuto:'))return text.replace(/^.*?1000[^.。]*[.。]/u,'Vc [ft/min] = π × Ø [in] × RPM ÷ 12.');
-  text=text.replace(unitWord,'in').replace(/3[.,\s]000(?=\s*(?:mm|мм)\/)/gu,'3000');
+  text=text.replace(/每分鐘公釐/gu,'in/min').replace(/公釐/gu,'英吋').replace(unitWord,'in').replace(/3[.,\s]000(?=\s*(?:mm|мм)\/)/gu,'3000');
   if(source.includes('até 3.000'))text=text.replace(/3[.,\s]?000/u,formatMeasure(3000,'feed'));
  }
  return imperialText(text);

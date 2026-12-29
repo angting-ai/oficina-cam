@@ -184,6 +184,14 @@ for(const name of ['mach3mill','uccnc']){
    else reject(nc,name,job);
   }
  });
+ test('CPS XYZ · '+name+' · require OFF before a second channel on the same tool',()=>{
+  const raw=safe(name),sections=[{...section,coolant:'mist'},{...section,coolant:'flood'}];
+  const first=raw.slice(0,-2);
+  first.splice(first.indexOf('G0 X5. Y4.'),0,'M7');
+  const second=['M5','S10000 M3','M8','G17 G64','G0 Z5.',...raw.slice(raw.indexOf('G0 X5. Y4.'),-2),'M9','M5','M30'];
+  accept([...first,'M9',...second],name,sections);
+  reject([...first,...second],name,sections);
+ });
  test('CPS XYZ · '+name+' · a same-tool speed change needs an explicit stop after the prior retract',()=>{
   const raw=safe(name),sections=[section,{...section,values:{...values,rpm:14000}}];
   const first=raw.slice(0,-2);

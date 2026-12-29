@@ -4,7 +4,7 @@ import {generate} from '../../../src/cam/engine.js';
 import {serializeProject} from '../../../src/projects/project.js';
 import {programGcode,createProgram} from '../../../src/postprocessors/program.js';
 import {createProjectDraft} from '../../../src/application/project-draft.js';
-import {projectStockStamp,invalidateStockSessions,setupHistory,markSetupResult} from '../../../src/projects/configuration-work.js';
+import {projectStockStamp,resolveProjectSetup,invalidateStockSessions,setupHistory,markSetupResult} from '../../../src/projects/configuration-work.js';
 import {validate,resolveOrigin} from '../../../src/cam/engine.js';
 import {prepareMachiningContext,usesMachiningDependencies} from '../../../src/postprocessors/program.js';
 import {calculationNotice,createCalculationJobs} from '../../../src/application/calculation-jobs.js';
@@ -45,7 +45,7 @@ function harness(){
  const original=geometry(10),other=geometry(25),savedEntries=[{id:7,name:'Other finish',parameters:{...base},result:{paths:[[[1,1,-1],[2,1,-1]]]},selected:false}];
  const saved={projectRevision:17,model:other,nextOperationId:8,entries:savedEntries,simulationPanelOpen:false,sim:null,document:{name:'Other project',modelName:'other.stl',originalModel:other,setup:{...setup,marginX:2},rotation:[0,0,0],machine,source:{key:'other-source',name:'other.stl'},draft:{editingDirty:false,pending:false,rotationPending:false}}};
  const workers=[];
- const c={calculationNotice,calculationJobs:createCalculationJobs(),createProjectDraft,validate,prepareMachiningContext,usesMachiningDependencies,
+ const c={calculationNotice,calculationJobs:createCalculationJobs(),createProjectDraft,resolveProjectSetup,validate,prepareMachiningContext,usesMachiningDependencies,
   projectStockStamp,invalidateStockSessions,setupHistory,markSetupResult,
   projectSessionVersion:1,currentSetupHistory:()=>null,readParameters:()=>base,updateRecalculationProgress(){},setTimeout,clearTimeout,
   Worker:class{
@@ -279,7 +279,7 @@ for(const action of ['new','activate']){
 
 for(const key of ['cancelled','failed','REFRESH_OR_AUTOSAVE_FAILED']){
  const notices=INTERFACE_LANGUAGES.map(lang=>calculationNotice(key,lang));
- assert.ok(notices.every((value,i)=>typeof value==='string'&&value.length>(INTERFACE_LANGUAGES[i]==='zh-TW'?10:20)));
+ assert.ok(notices.every(value=>typeof value==='string'&&value.length>20));
  assert.equal(new Set(notices).size,INTERFACE_LANGUAGES.length);
  assert.equal(calculationNotice(key,'unknown'),calculationNotice(key,'en'));
 }

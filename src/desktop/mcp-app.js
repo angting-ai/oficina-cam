@@ -4,10 +4,12 @@ import {createCalculationJobs} from '../application/calculation-jobs.js';
 import {plungeReview} from '../application/plunge-review.js';
 import {inputFailure} from '../application/input-failure.js';
 import {applyCuttingParameters,resolveNativeOperation} from '../application/operation-resolution.js';
-import {inputTools,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
+import {inputTools,liveStrategies,MCP_TOOLS,MCP_STL_MAX_BYTES,MCP_STL_MAX_BASE64,mcpOperationSchema,validateMCPInput} from './mcp-schema.js';
 import {decodeModelBytes} from '../importers/model-import.js';
 import {parseSTL,validate,rotateModel,resolveOrigin} from '../cam/engine.js';
-import {localOutputReference,localOutputSelection} from '../application/local-output.js';
+import {detectCavity,cavitySectionOpenings} from '../cam/3d/cavity.js';
+import {mountingReview,requestProjectSave,workholdingChange} from './mcp-workholding.js';
+import {localReviewPlan,localOutputReference,localOutputSelection} from '../application/local-output.js';
 import {createProgram,operationNames,invalidateMachiningDependencies} from '../postprocessors/program.js';
 import {validateOperationParameters} from '../projects/project.js';
 import {checkStockSequence,assistedStockHistory} from '../projects/configuration-work.js';
@@ -52,6 +54,9 @@ const artifactErrors={
 // UI integration is a narrow adapter. Geometry/planning/export still use the
 // exact same validators and post-processor as manual programming.
 export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=>Date.now(),...tabs}={}){
+ const bodies=new Map(),externalHistory=[];
+ const reversible=new Set(['update_workholding','receive_model','import_stl','update_setup','add_operation','update_operation',
+  'remove_operation','reorder_operations','select_operations','calculate_operations']);
  const undo=createChatUndo(ports,tabs);
  let mutating=false,confirming=false,artifactGeneration=0,artifactSession,artifactPolicy;
  const jobs=ports.jobs??createCalculationJobs({uuid,now}),artifacts=new Map();
@@ -74,6 +79,9 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    restMachining:false,smoothPath:false,smoothingTolerance:.01,profileTabs:false,profilePassMode:'multiple',profileWidth:0,profileRampAngle:2,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'distance',profileTabSpacing:32,profileTabCount:4,profileTabPoints:[]};
   // Resolve continuous ramp defaults only after tool, preset and plunge overrides.
   delete p.profileRampStep;delete p.profileRampFeed;delete p.profileFinishTurns;
+  if(strategy==='drill')Object.assign(p,{drillAngle:t.drillAngle,drillCycle:'simple',drillPeck:2,drillRetract:1,allowance:0});
+  if(strategy==='adaptive2d')Object.assign(p,{adaptive2dStrategy:'auto',adaptive2dMotion:'hybrid',adaptive2dHelixDiameter:t.diameter*.5,
+   adaptiveLoad:t.diameter*.25,adaptiveRampAngle:2,allowance:0});
   p.step=Math.min(p.step,t.diameter*.8);return {parameters:p,toolNumber:t.toolNumber};
  }
  function operationCandidate(s,args,previous,context){
@@ -84,6 +92,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(args.toolId){
    const t=libraries.tools.find(item=>item.id===args.toolId);mcpAssert(t,'TOOL_NOT_FOUND','Unknown toolId. Call get_libraries.');
    for(const key of toolFields)p[key]=t[key]??(['reach','shankDiameter'].includes(key)?null:key==='flutes'?2:5);
+   if(strategy==='drill')p.drillAngle=t.drillAngle;
    if(strategy==='face')for(const key of ['cornerRadius','leadAngle','bodyDiameter','bodyLength']){
     if(t[key]!==undefined)p[key]=t[key];else delete p[key];
    }
@@ -98,6 +107,28 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    validateMCPInput(patch,mcpOperationSchema(strategy),'parameters');
    p=applyCuttingParameters(p,patch);
   }
+  if(p.cavitySeeds){
+   mcpAssert(!s.model.dxf&&!patch.areaFaces&&(!patch.areaMode||patch.areaMode==='cavity'),
+    'GEOMETRY_REQUIRED','Use model XY seeds without area overrides.');
+   p.areaMode='cavity';
+   p.areaFaces=[];
+   p.areaCavities=p.cavitySeeds.map(point=>{
+    const cavity=detectCavity(s.model,point);
+    mcpAssert(!cavity.clippedToModelBounds,'GEOMETRY_REQUIRED','Confirm open boundaries in the editor.');
+    return cavity;
+   });
+   delete p.cavitySeeds;
+  }
+  if(strategy==='drill'){
+   const drill=libraries.tools.find(t=>t.id===p.libraryToolId&&t.tool==='drill');
+   mcpAssert(drill&&p.tool==='drill'&&drill.diameter===p.diameter&&drill.flute===p.flute&&drill.drillAngle===p.drillAngle,
+    'TOOL_NOT_FOUND','Select a matching library drill by toolId.');
+   mcpAssert(previous||patch.limitBottomRef==='custom'&&patch.limitBottomOffset<0,'INVALID_ARGUMENT',
+    'Specify a negative custom final tip Z relative to the model top. No automatic breakthrough.');
+   if(p.centers)p.drillHoles=p.centers.map(({x,y})=>({kind:'manual',xy:[x,y]}));
+   delete p.centers;
+   mcpAssert(p.drillHoles?.length,'GEOMETRY_REQUIRED','Provide centers [{x,y}].');
+  }
   if(strategy==='profile2d'){
    // Editing a ramp must not replace the selected contour with the entire silhouette.
    if(p.profilePassMode==='continuous'){
@@ -111,7 +142,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   // Existing cavity chains are retained, but MCP cannot invent unverified ones.
   if(p.areaMode==='cavity')mcpAssert(p.areaCavities?.length,'GEOMETRY_REQUIRED','Select cavities in the interface before updating this operation.');
   mcpAssert(!previous?.needsAreaReview,'GEOMETRY_REVIEW_REQUIRED','Review and confirm the changed model selection in the interface.');
-  return {id:previous?.id??s.nextOperationId,name:args.name?.trim()||previous?.name||operationNames[strategy],toolNumber,selected:previous?.selected!==false,parameters:p,result:null,needsAreaReview:false,staleReason:'MCP: parâmetros alterados'};
+  return {id:previous?.id??s.nextOperationId,coolant:previous?.coolant,name:args.name?.trim()||previous?.name||operationNames[strategy],toolNumber,selected:previous?.selected!==false,parameters:p,result:null,needsAreaReview:false,staleReason:'MCP: parâmetros alterados'};
  }
  function pruneArtifacts(){for(const [id,item]of artifacts)if(now()-item.createdAt>=artifactLifetime)artifacts.delete(id);}
  function artifactLease({generation,session,allowChanges,signal,sessionExpiresAt}){
@@ -143,6 +174,34 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   const {bytes:_,...metadata}=item;return {...metadata,expiresAt:Math.min(item.createdAt+artifactLifetime,context.sessionExpiresAt??Infinity),nextOffset:0};
  }
  async function execute(name,args,context,ports){
+  if(name==='get_capabilities')return {
+   liveWrite:context.allowChanges===true,nc:false,units:'mm',feed:'mm/min',operations:liveStrategies,
+   workflow:['create_project','receive_model','update_setup','update_workholding','get_libraries','get_operation_schema','add_operation',
+    'calculate_operations','get_job','show_simulation'],
+   target:'Use the active projectId and latest expectedRevision. Omit contractVersion and draftId for live tools.',
+   save:'Use save_project_as for a local Save As dialog. No file access. Use update_workholding for live fixtures and holder.',
+   drafts:'Optional isolated v2 workflow. A draft cannot export NC or grant live access.'
+  };
+  if(name==='list_cad_bodies'){
+   const controller=ports.solidCraft?.();
+   mcpAssert(context.owner&&controller,'CAD_UNAVAILABLE','Open the SolidCraft desktop and retry.');
+   if(!await controller.refresh()){
+    mcpAssert(controller.getState().mode!=='pending','CAD_BUSY','Finish editing or free an idle SolidCraft connection and retry.');
+    throw failure('CAD_UNAVAILABLE','Open SolidCraft, check local access and retry.');
+   }
+   ensure(context);
+   const docs=controller.getState().documents.filter(d=>d.active&&!d.inProgress);
+   mcpAssert(docs.length===1,'CAD_UNAVAILABLE','Activate one ready document in SolidCraft.');
+   const [doc]=docs;
+   for(const [key,ref] of bodies)if(ref.until<=now()||ref.owner===context.owner)bodies.delete(key);
+   mcpAssert(doc.bodies.length+bodies.size<=2000,'LIMIT_REACHED','Too many body references.');
+   return {revision:doc.revision,bodies:doc.bodies.map(body=>{
+    const bodyRef=uuid();
+    bodies.set(bodyRef,{owner:context.owner,session:context.session,until:now()+120000,
+     documentId:doc.id,documentKey:doc.documentKey,bodyId:body.id,revision:doc.revision});
+    return {bodyRef,name:body.name.slice(0,160)};
+   })};
+  }
   if(name==='get_status')return {ready:true,activeProjectId:ports.activeProjectId(),busy:ports.busy({simulation:true})||null,softwareOnly:true};
   if(name==='list_projects')return {projects:ports.projects().map(({projectId,revision,name,active,operations,pendingEdits})=>
    ({projectId,revision,name:projectLabel(name),active,operations,pendingEdits}))};
@@ -154,6 +213,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    // Returned defaults are a valid parameters input, not an internal project
    // snapshot. Setup, tool linkage and other strategies have separate scopes.
    const supportedDefaults=Object.fromEntries(Object.keys(parameters.properties).filter(key=>base.parameters[key]!==undefined).map(key=>[key,base.parameters[key]]));
+   if(args.operation==='drill')delete supportedDefaults.tool;
    return {operation:args.operation,label:operationNames[args.operation],parameters,defaults:structuredClone(supportedDefaults),defaultToolId:base.parameters.libraryToolId||null,defaultToolNumber:base.toolNumber,notes:['Units are mm, mm/min, rpm, mm/tooth and Vc m/min.','Setup belongs to the project; use update_setup.','Existing operation strategy is immutable.']};
   }
   if(name==='get_job')return jobs.get(args.jobId,context);
@@ -170,9 +230,66 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   if(name==='create_project'){idle();ensure(context);const ok=await ports.newProject(args.name,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not create the project. Check pending work.');return describeMCPProject(state(ports.activeProjectId()));}
   if(name==='activate_project'){checkTarget(args,{active:false});idle();ensure(context);const ok=await ports.activate(args.projectId,()=>current(context));ensure(context);mcpAssert(ok,'APP_BUSY','Could not activate the project.');return describeMCPProject(state(args.projectId));}
   const s=checkTarget(args);idle({simulation:name==='close_simulation'||name==='set_view'});ensure(context);
+  if(name==='save_project_as')return requestProjectSave(ports,s,()=>current(context));
+  if(name==='update_workholding'){
+   const change=workholdingChange(s,args);
+   if(change){
+    ensure(context);
+    ports.commitSetup(change);
+   }
+   return describeMCPProject(state(s.id));
+  }
+  if(name==='check_machining'){
+   const {fixtureCheck}=localReviewPlan(()=>ports.state(s.id));
+   const chosen=localOutputSelection(s);
+   const {mounting,incomplete}=mountingReview(chosen,s.machine);
+   if(fixtureCheck)ports.acceptFixtureReview?.({fixtureFingerprint:JSON.stringify(s.fixtures),fixtureReport:fixtureCheck});
+   return {projectId:s.id,revision:s.revision,softwareOnly:true,fixtures:s.fixtures?.length??0,
+    fixtureStatus:fixtureCheck?.status??'not_configured',checkedSegments:fixtureCheck?.checkedSegments??0,
+    operations:chosen.map(e=>e.id),preflightPassed:true,mounting,incomplete,stockSimulationVerified:false,
+    limits:'Preflight only. Missing components are unverified. For an existing holder without reach, measure tool stickout. Run stock simulation and review clearances locally before NC release.'};
+  }
+  if(name==='list_machining_features'){
+   const openings=s.model.dxf?[]:cavitySectionOpenings(s.model,args.z);
+   const levels=new Set();
+   for(const t of s.model.triangles)if(t[2]===t[5]&&t[2]===t[8]&&levels.size<128)levels.add(t[2]);
+   return {projectId:s.id,revision:s.revision,size:s.model.size,levels:[...levels].sort((a,b)=>b-a),total:openings.length,
+    openings:openings.slice(0,128).map(({bounds,loops})=>{
+     const [x,y]=bounds.min.map((v,i)=>(bounds.max[i]+v)/2),span=bounds.max.map((v,i)=>v-bounds.min[i]);
+     const r=span[0]/2,round=loops.length===1&&loops[0].length>=16&&Math.abs(span[0]-span[1])<.01&&
+      loops[0].every(([u,v])=>Math.abs(Math.hypot(x-u,y-v)-r)<Math.min(.05,r*.01));
+     return {bounds,boxCenter:{x,y},islands:loops.length-1,...(round?{estimatedDiameter:2*r}:{})};
+    })};
+  }
+  if(name==='link_cad_body'){
+   const ref=bodies.get(args.bodyRef),controller=ports.solidCraft?.();
+   mcpAssert(ref&&ref.owner===context.owner&&ref.session===context.session&&now()<ref.until&&controller,
+    'BODY_EXPIRED','Refresh list_cad_bodies.');
+   const old=s.source?.solidcraft;
+   const same=old&&old.bodyId===ref.bodyId&&(old.documentKey?old.documentKey===ref.documentKey:old.documentId===ref.documentId);
+   mcpAssert(same||!s.source&&!s.model.dxf&&!s.entries.length&&!s.assembly,'MODEL_EXISTS','Use an empty tab or the same linked body.');
+   const guard=()=>current(context)&&ports.activeProjectId()===s.id&&ports.state(s.id)?.revision===args.expectedRevision;
+   const ok=await controller.connect(ref.documentId,ref.bodyId,{automatic:args.automatic??old?.automatic??true,expected:ref,guard});
+   mcpAssert(ok,'CAD_CHANGED','Check the active SolidCraft document, finish editing and refresh list_cad_bodies.');
+   const updated=state(s.id);
+   return {...describeMCPProject(updated),linkedRevision:ref.revision,format:updated.source?.step?'step':'stl'};
+  }
+  if(name==='receive_model'){
+   const existing=!!(s.source||s.entries.length||s.model.dxf||s.assembly);
+   mcpAssert(!existing||args.replaceExisting===true&&!s.model.dxf&&!s.assembly&&!s.source?.solidcraft&&
+    !['svg','dxf'].includes(args.format),'MODEL_EXISTS','Create a new project or explicitly replace this independent mesh.');
+   const {incomingModel}=await import('./mcp-geometry.js');
+   const data=await incomingModel(args);
+   ensure(context);
+   const latest=checkTarget(args);
+   idle();
+   mcpAssert(latest.model===s.model&&latest.setupId===s.setupId,'REVISION_CONFLICT','Project changed.');
+   ports.importModel(data.model,data.name,data.size,existing,()=>current(context),data.source,data.drawing);
+   return describeMCPProject(state(s.id));
+  }
   if(name==='import_stl'){
    mcpAssert(/\.stl$/i.test(args.name)&&!/[\\/]/.test(args.name),'INVALID_ARGUMENT','Use an STL filename without a filesystem path.');
-   mcpAssert(args.replaceExisting===true||!s.source&&!s.entries.length,'MODEL_EXISTS','Use replaceExisting=true to update this project model, or create a new project.');
+   mcpAssert(!s.model.dxf&&!s.source?.solidcraft&&(args.replaceExisting===true||!s.source&&!s.entries.length),'MODEL_EXISTS','Use replaceExisting=true to update this project model, or create a new project.');
    const data=args.dataBase64;
    const padding=data.endsWith('==')?2:data.endsWith('=')?1:0;
    // A quantified group for each quartet can overflow the regexp stack on a valid large upload.
@@ -240,6 +357,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
  }
  async function call(name,args={},context={}){
   let acquired=false;
+  let checkpoint;
   const versioned=inputTools.has(name)||Object.hasOwn(args??{},'contractVersion')||Object.hasOwn(args??{},'draftId');
   try{
    const tool=mcpTools.get(name);mcpAssert(tool,'UNKNOWN_TOOL','Unknown MCP tool.');
@@ -266,7 +384,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
     return output({projects:ports.projects().map(({projectId,revision,active,pendingEdits})=>
      ({projectId,setupId:state(projectId).setupId,revision,active,pendingEdits}))});
    }
-   if(inputs?.negotiated(context)&&name!=='get_status')
+   if(inputs?.negotiated(context)&&(['export_project','read_artifact'].includes(name)||inputs.hasDraft?.(context)&&!tool.annotations.readOnlyHint))
     return {...output({error:inputFailure({code:'POLICY_DENIED'})}),isError:true};
    if(name==='import_stl'&&typeof args?.dataBase64==='string')
     mcpAssert(args.dataBase64.length<=MCP_STL_MAX_BASE64,'MODEL_TOO_LARGE',transportError);
@@ -274,7 +392,16 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    if(args.projectId&&ports.state(args.projectId)?.assisted)throw failure('NC_ACCESS_DENIED',ncDenied);
    if(name==='export_project'||name==='read_artifact')bindArtifacts(context);
    if(!tool.annotations.readOnlyHint){mcpAssert(context.allowChanges===true,'READ_ONLY','Enable Allow project changes in desktop MCP settings.');mcpAssert(!mutating,'APP_BUSY','Another MCP change is in progress.');mutating=true;acquired=true;}
-   const value=await execute(name,args,context,target);
+   let destination=target;
+   if(!context.chatId&&undo.local&&reversible.has(name)){
+    const chatId=Symbol();
+    checkpoint=undo.local.begin(chatId,args.projectId,status=>{
+     if(status==='undo'&&!externalHistory.includes(checkpoint))externalHistory.push(checkpoint);
+     while(externalHistory.length>8)externalHistory.shift()?.dispose();
+    });
+    destination=undo.forRequest({chatId,external:true});
+   }
+   const value=await execute(name,args,context,destination);
    ensure(context);
    return value?.content?value:output(value);
   }catch(error){
@@ -289,7 +416,13 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
    }
    return {...output({error:{code:error.code??'INVALID_ARGUMENT',message:String(error.message??error)}}),isError:true};
   }
-  finally{if(acquired)mutating=false;}
+  finally{checkpoint?.finish();if(acquired)mutating=false;}
  }
- return {call,undo:undo.local};
+ function restoreExternal(){
+  const last=externalHistory.at(-1);
+  const outcome=last?.restore()??'undoExpired';
+  if(['undone','undoExpired'].includes(outcome))externalHistory.pop();
+  return outcome;
+ }
+ return {call,undo:undo.local,restoreExternal};
 }

@@ -28,6 +28,7 @@
  let state=0;
  // Same order as browser-language.js: the saved choice, then the browser.
  function preferred(value){
+  if(globalThis.__TAURI__?.core&&!Object.hasOwn(messages,value))return 'en';
   const requested=navigator.languages?.length?navigator.languages:[navigator.language];
   return [value,...requested.map(tag=>/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(String(tag??'').toLowerCase())?'zh-TW':String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
  }

@@ -9,6 +9,21 @@ function atSharedHeight(entry,safe){
 // Worker results are immutable. Reuse their estimates while the tree is
 // rendered, without retaining another array of toolpath segments.
 const machiningTimeCache=new WeakMap();
+// Only the operation tree consumes this cache. Motion timing, collision checks,
+// simulation stock and NC always use the complete, original operation.
+export function acceptWorkerEstimate(result,machine,post,packet){
+ const valid=point=>Array.isArray(point)&&point.length===3&&point.every(Number.isFinite);
+ if(!packet||!result?.paths?.length||!machine||!post||packet.post!==post||packet.safe!==result.p?.safe||
+    !Number.isFinite(packet.safe)||packet.profile!==machineProfileKey(machine)||
+    !Number.isFinite(packet.duration)||packet.duration<0||!valid(packet.start)||!valid(packet.end)||
+    packet.timingModel!=='acceleration-lookahead')return false;
+ const {duration,start,end,timingModel}=packet;
+ const key=packet.safe+':'+packet.profile+':'+post;
+ const cache=machiningTimeCache.get(result)??new Map();
+ cache.set(key,{duration,start:start.slice(),end:end.slice(),timingModel});
+ machiningTimeCache.set(result,cache);
+ return true;
+}
 export function operationTimeEstimate(result,safe=result?.p?.safe,rapidFeed=3000,motionPost=result?.motionPost){
  const machine=rapidFeed&&typeof rapidFeed==='object'?rapidFeed:null;
  if(!result?.paths?.length||!Number.isFinite(safe)||!machine&&(!Number.isFinite(rapidFeed)||rapidFeed<=0))return null;

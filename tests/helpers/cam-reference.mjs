@@ -61,13 +61,14 @@ export async function referenceCase(id){
   limitBottomRef:'model-bottom',limitBottomOffset:0,parallelAngle:37},context:{}};
 }
 
-export function calculateReference({model,p,context,operations}){
- if(!operations)return generate(model,p,()=>{},context);
- return createProgram(operations.map(entry=>({...entry,result:generate(model,entry.parameters)})));
+export function calculateReference({model,p,context,operations},api={generate,createProgram}){
+ const {generate:calculate,createProgram:combine}=api;
+ if(!operations)return calculate(model,p,()=>{},context);
+ return combine(operations.map(entry=>({...entry,result:calculate(model,entry.parameters)})));
 }
 
-export function postReference(result){
- return (result.operations?programGcode:gcode)(result,{postProcessor:'mach3'});
+export function postReference(result,api={programGcode,gcode}){
+ return (result.operations?api.programGcode:api.gcode)(result,{postProcessor:'mach3'});
 }
 
 const sha256=value=>createHash('sha256').update(value).digest('hex');

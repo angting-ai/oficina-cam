@@ -343,7 +343,7 @@ function finishModel(config,source,engine){
 
 export function createCylindricalPreview(source,config,kit,engine){
  const {operations,moves,safeZ,duration}=source.rotaryNC;
- const rotaryFinish=operations.some(e=>e.result.p.rotaryFinish);
+ const rotaryFinish=source.externalSurface===true||operations.some(e=>e.result.p.rotaryFinish);
  const groups=operations.map((entry,i)=>({firstOperation:i,program:{operations:[entry],origin,p:entry.result.p}}));
  for(const m of moves){
   const g=groups[m.operationIndex];
@@ -353,7 +353,7 @@ export function createCylindricalPreview(source,config,kit,engine){
   }
  }
  const plan={groups,operationCount:groups.length,duration,safeZ};
- const view={model:rotaryFinish?finishModel(config,source,engine):cylinderModel(config),angle:0,setup:{originX:0,originY:0,originZValue:0}};
+ const view={model:rotaryFinish&&!source.externalSurface?finishModel(config,source,engine):cylinderModel(config),angle:0,setup:{originX:0,originY:0,originZValue:0}};
  return {indexed:true,cylindrical:true,rotaryFinish,view,frame:kit.indexedFrame,plan,source,config,
   angle:groups[0].angle??0,operationIndex:0,groupIndex:0,kind:'ready',
   result:{origin,operations,p:operations[0].result.p},
@@ -381,7 +381,7 @@ export function createCylindricalSimulation(source,config,options,kit,engine){
   stock.removed=total*unit;
  }
  const surface=sim.rotaryFinish?makeSurfaceSweeper(stock,config,operations,engine,record):null;
- const trace=operations.some(e=>!e.result.p.rotaryFinish)?makeSweeper(stock,config,operations,engine,record):null;
+ const trace=!source.externalSurface&&operations.some(e=>!e.result.p.rotaryFinish)?makeSweeper(stock,config,operations,engine,record):null;
  const signed=(config.reverse?-1:1)*rad;
  const spacing=Math.min(stock.dy,stock.dz)/3;
  let i=0,at=0,bin=0,clearMove=null;
@@ -404,7 +404,7 @@ export function createCylindricalSimulation(source,config,options,kit,engine){
   while(i<moves.length&&stop>sim.time+eps){
    const m=moves[i],{a,b,kind,operationIndex:op}=m;
    const t=Math.min(stop,m.end),goal=fraction(m,t);
-   const finish=operations[op].result.p.rotaryFinish&&(kind==='cut'||kind==='plunge');
+   const finish=(source.externalSurface||operations[op].result.p.rotaryFinish)&&(kind==='cut'||kind==='plunge');
    const n=finish?surface.bins(m):kind==='cut'?Math.ceil(Math.abs(b[3]-a[3])*rad*config.width/(2*spacing)):0;
    const edge=n?(bin+(finish?1:.5))/n:Infinity;
    let f=Math.min(goal,edge);
@@ -504,5 +504,7 @@ function drawTrace(sim,ctx,project){
 }
 export function cylindricalFrame(sim,renderer,host){
  return sim.frame(sim,sim.view,renderer,{...host,
-  paths:(_,project)=>{if(host.showPaths)drawTrace(sim,host.ctx,project);}});
+  paths:(_,project)=>{
+   if(host.showPaths&&!host.cylinderPaths?.(sim,project))drawTrace(sim,host.ctx,project);
+  }});
 }

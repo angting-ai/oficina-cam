@@ -1,5 +1,6 @@
 import {refreshCustomPosts} from './custom-ui.js';
-import {getPostProcessor,postProcessors,cpsSupportsCoolant} from './post-processors.js';
+import {customEditorText} from './custom-editor-i18n.js';
+import {getPostProcessor,postProcessors,cpsSupportsCoolant,operationCoolantModes} from './post-processors.js';
 
 const mach3PauseNote='Desmarcada, a troca usa Tn M6. Marcada, o programa retrai, desliga o spindle e pausa em M0, sem chamar a macro M6. Use pontas pré-ajustadas à mesma altura. Confira a parada do spindle e preserve XYZ/A e G54 até retomar.';
 const indexedDdcsNote='3 eixos e 3+1 indexado. Sem G93 simultâneo. A suavização depende do firmware. Zere a ponta no G54 sem compensação ativa.';
@@ -18,7 +19,31 @@ export const postProcessorNotes=Object.freeze({
 
 // This is a temporary choice for preview/download, independent of the
 // project's post, saved UI language and manual tool-change settings.
+export function renderOperationCoolant(document,post,language){
+ const select=document.getElementById('operation-coolant');
+ if(!select?.options||!post)return;
+ const t=customEditorText(language??document.documentElement?.lang);
+ const modes=operationCoolantModes(post);
+ const icons={off:'○',flood:'≋',mist:'⁙',air:'➜'};
+ const global=document.getElementById('post-coolant');
+ const fallback=post.profile&&!post.profile.cps?post.profile.coolantMode:global?.value||'off';
+ const label=document.getElementById('operation-coolant-label');
+ if(label)label.textContent=t('coolantMode');
+ for(const item of select.options){
+  // An untouched row inherits the existing post preference. Explicit Off
+  // remains a real override when the operator later enables that preference.
+  const mode=item.value||fallback;
+  item.disabled=!modes.includes(mode);
+  item.hidden=!item.value||item.disabled;
+  item.textContent=(item.disabled?'⚠ ':'')+icons[mode]+' '+t(mode);
+ }
+ // Leave previously chosen unsupported values visible and editable.
+ select.disabled=false;
+ if(global)global.oninput=()=>renderOperationCoolant(document,post);
+}
 export function renderPostLanguageUI(document,language){
+ const selector=document.getElementById('post-processor');
+ if(selector?.value)renderOperationCoolant(document,getPostProcessor(selector.value),language);
  const toggle=document.getElementById('post-english');
  const fallback=language==='ru'||language==='tr'||language==='pl'||language==='zh-TW';
  document.getElementById('post-english-field').hidden=language==='en';
@@ -99,6 +124,7 @@ export function renderPostProcessorUI(document,id){
    option.disabled=!!post.profile?.cps&&!cpsSupportsCoolant(post.profile,option.value);
   }
  }
+ renderOperationCoolant(document,post);
  const pause=document.getElementById('post-manual-pause'),managed=document.getElementById('post-controller-tools');
  const managedGroup=document.getElementById('post-controller-tools-field'),managedNote=document.getElementById('post-controller-tools-note');
  if(managedGroup)managedGroup.hidden=!post.controllerTools;

@@ -28,7 +28,7 @@ export function createDesktopBridge(host){
   }
  };
  let initialized=false,initializing=null,storageTimer=null,settingsRevision=0,savedRevision=0,settingsTail=Promise.resolve(),linksPromise=null,linksTail=Promise.resolve(),recoveryTail=Promise.resolve(),closeHandler=null,updateHandler=null,closing=false,updating=false,solidCraftHandlers=null,solidCraftController=null,mcpHandlers=null;
- /** @typedef {'codex'|'claude'|'antigravity'|'opencode'|'vibe'|'grok'|'copilot'|'qwen'|'goose'} AgentId */
+ /** @typedef {'codex'|'claude'|'antigravity'|'opencode'|'vibe'|'grok'|'copilot'|'qwen'|'gemini'|'goose'} AgentId */
  /** @typedef {{id:AgentId,state:'ready'|'notFound'|'adapterMissing'|'updateRequired',isolation:'verified'|'unverified'}} Agent */
  /**
   * @typedef {{chatId:string,sequence:number} & (
@@ -39,6 +39,8 @@ export function createDesktopBridge(host){
   * )} ChatEvent
   */
  const chats=new Set();
+ /** @type {Promise<Agent[]>|null} */
+ let scanning=null;
  /** @param {string} agentId @returns {Promise<string>} */
  async function agentOpen(agentId){
   const chatId=await invoke('agent_open',{agentId});
@@ -214,12 +216,12 @@ export function createDesktopBridge(host){
   setSolidCraftHandlers:handlers=>{solidCraftHandlers=handlers;},getSolidCraftHandlers:()=>solidCraftHandlers,
   setSolidCraftController:controller=>{solidCraftController=controller;},getSolidCraftController:()=>solidCraftController,
   /** @returns {Promise<Agent[]>} */
-  agentList:()=>invoke('agent_list'),
+  agentList:()=>scanning??=invoke('agent_list').finally(()=>{scanning=null;}),
   agentOpen,onAgentChat,
   agentSend:(chatId,text)=>invoke('agent_send',{chatId,text}),
   /** Ends the current turn. The chat stays open. @param {string} chatId */
   agentStop:chatId=>invoke('agent_stop',{chatId}),
-  /** @param {string} chatId @param {'read'|'ask'|'edits'} mode */
+  /** @param {string} chatId @param {'read'|'ask'|'edits'|'full'} mode */
   agentSetMode:(chatId,mode)=>invoke('agent_set_mode',{chatId,mode}),
   agentApprove:(chatId,approvalId,allow)=>invoke('agent_approve',{chatId,approvalId,allow}),
   agentClose(chatId){
@@ -229,7 +231,7 @@ export function createDesktopBridge(host){
   mcpClientsStatus:()=>invoke('mcp_clients_status'),
   mcpClientConnect:client=>invoke('mcp_client_connect',{client}),
   mcpClientDisconnect:client=>invoke('mcp_client_disconnect',{client}),
-  mcpStatus:()=>invoke('mcp_status'),mcpConfigure:options=>invoke('mcp_configure',{enabled:options.enabled,port:options.port,allowChanges:options.allowChanges}),mcpRotateToken:()=>invoke('mcp_rotate_token'),mcpClaim:requestId=>invoke('mcp_claim',{requestId}),mcpComplete:(requestId,result)=>invoke('mcp_complete',{requestId,result}),onMCPToolCall:callback=>host.__TAURI__.event.listen('mcp-tool-call',event=>callback(event.payload)),
+  mcpStatus:()=>invoke('mcp_status'),mcpConfigure:options=>invoke('mcp_configure',{enabled:options.enabled,port:options.port,allowChanges:options.allowChanges,...(options.universal===undefined?{}:{universal:options.universal,compact:options.compact,access:options.access})}),mcpRotateToken:()=>invoke('mcp_rotate_token'),mcpClaim:requestId=>invoke('mcp_claim',{requestId}),mcpComplete:(requestId,result)=>invoke('mcp_complete',{requestId,result}),onMCPToolCall:callback=>host.__TAURI__.event.listen('mcp-tool-call',event=>callback(event.payload)),
   setMCPHandlers:handlers=>{mcpHandlers=handlers;},getMCPHandlers:()=>mcpHandlers,
   async save(value,name,kind='export',check,authorize){
    check?.();

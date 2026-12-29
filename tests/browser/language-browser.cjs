@@ -64,7 +64,9 @@ const labels={
     await by(tab+'-tab').click();
     assert.equal(await by(tab+'-tab').getAttribute('aria-selected'),'true');
     assert.equal(await by('relief-cancel').textContent(),cancel);
-    const text=await by(tab+'-panel').innerText();
+    const panel=by(tab==='relief'?'editor-panel':tab+'-panel');
+    await panel.waitFor({state:'visible'});
+    const text=await panel.innerText();
     assert.ok(text.trim().length>20,lang+' '+tab+' editor');
     if(lang!=='pt')assert.doesNotMatch(text,/Sobrepor referência|Desfazer|Pincéis|Altura do relevo|Preto e branco|Recorte da imagem|Ângulo da luz/);
    }

@@ -1,0 +1,88 @@
+{
+  "timePercent": 5,
+  "warnPercent": 1,
+  "cases": {
+    "face": {
+      "quick": true,
+      "height": 0,
+      "operations": [
+        {
+          "axialMax": 0.5
+        }
+      ]
+    },
+    "p01": {
+      "quick": true,
+      "height": 0.05,
+      "operations": [
+        {
+          "axialMax": 2,
+          "noise": {
+            "area": 5.734375,
+            "volume": 22.9375
+          }
+        },
+        {}
+      ]
+    },
+    "2d": {
+      "quick": true,
+      "height": 0.03,
+      "operations": [
+        {
+          "known": {
+            "filmThickness": 0.426939485
+          },
+          "volume": 89.4435375,
+          "noise": {
+            "area": 1.34375,
+            "volume": 1.342875,
+            "coverage": 0.018029
+          }
+        }
+      ]
+    },
+    "3d": {
+      "quick": true,
+      "height": 0.09,
+      "operations": [
+        {
+          "known": {
+            "height": 0.322644324,
+            "deviation": 0.322644324
+          },
+          "volume": 706.283541456,
+          "noise": {
+            "height": 0.00204,
+            "area": 0.03125,
+            "volume": 0.073724,
+            "coverage": 0.030141,
+            "deviation": 0.00204,
+            "column": 0.034591
+          }
+        }
+      ]
+    },
+    "heavy": {
+      "quick": false,
+      "height": 0.09,
+      "operations": [
+        {
+          "known": {
+            "height": 0.28836626,
+            "deviation": 0.28836626
+          },
+          "volume": 661.525751588,
+          "noise": {
+            "height": 0.000599,
+            "area": 0.03125,
+            "volume": 0.086397,
+            "coverage": 0.048527,
+            "deviation": 0.000599,
+            "column": 0.031223
+          }
+        }
+      ]
+    }
+  }
+}

@@ -129,7 +129,7 @@ function regionScene(host,kit,notify){
   };
   worker.onmessage=e=>finish(e.data);worker.onerror=()=>finish({});
   notify('applying');
-  worker.postMessage({regionalPreview:true,model,p:{rotaryFinish:f},context:{lang:document.documentElement.lang.slice(0,2)}});
+  worker.postMessage({regionalPreview:true,model,p:{rotaryFinish:f},context:{lang:document.documentElement.lang}});
  }
  function create(f,model,active,first,focus){
   if(![f.diameter,f.length,f.offsetX,f.offsetY,f.offsetZ,f.angle,f.tolerance,f.depth].every(finite)||
@@ -182,7 +182,7 @@ function regionScene(host,kit,notify){
 export function mountRotaryRegions(host,kit,panel,settings){
  const $=k=>document.getElementById('rr-'+k);
  const axes=()=>kit.rotaryPanelFrame(host.machineAxis());
- const tr=k=>axes().label(k,words[k][['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(document.documentElement.lang.slice(0,2))]??words[k][1]);
+ const tr=k=>axes().label(k,words[k][['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(document.documentElement.lang)]??words[k][1]);
  const number=v=>Number(v.toFixed(3)).toLocaleString(document.documentElement.lang||'en',{maximumFractionDigits:3,useGrouping:false});
  const field=(id,key,unit)=>'<label><span><span data-rr="'+key+'"></span> · '+unit+'</span><input id="rr-'+id+'" type="number" step="any" required></label>';
  const button=(id,key)=>'<button type="button" id="rr-'+id+'" data-rr="'+key+'"></button>';

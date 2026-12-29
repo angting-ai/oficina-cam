@@ -1,3 +1,5 @@
+import {aiSettings} from './ai-settings.js';
+import {aiLabels} from './ai-labels.js';
 import {clientMessages,createMCPClients} from './mcp-clients.js';
 import {getLanguage,subscribeLanguage} from '../i18n/i18n.js';
 import {desktopNotice} from './desktop-ui.js';
@@ -123,6 +125,10 @@ const mcpMessages={
 };
 const clientText=()=>clientMessages[getLanguage()]??clientMessages.en;
 const text=key=>(mcpMessages[getLanguage()]??mcpMessages.en)[key]??clientText()[key];
+function serverOptions(value){
+ const {enabled,port,allowChanges,universal,compact,access}=value;
+ return {enabled,port,allowChanges,...(universal!==undefined?{universal,compact,access}:{})};
+}
 function mcpStatus(value){
  if(!value||typeof value.enabled!=='boolean'||typeof value.running!=='boolean'||typeof value.allowChanges!=='boolean'||!Number.isInteger(value.port)||value.port<1024||value.port>65535||value.url!==`http://127.0.0.1:${value.port}/mcp`||typeof value.token!=='string'||value.running&&!value.enabled)throw Error(text('invalid'));
  const unavailable=value.token===''&&typeof value.error==='string'&&value.error.length>0&&!value.running;
@@ -132,7 +138,9 @@ function mcpStatus(value){
 export function mcpClientConfiguration(status){
  const value=mcpStatus(status);
  if(!value.token)throw Error(text('unavailable'));
- return JSON.stringify({mcpServers:{'oficina-cam':{type:'http',url:value.url,headers:{Authorization:'Bearer '+value.token}}}},null,2);
+ const entry={type:'http',url:value.url};
+ if(!value.universal)entry.headers={Authorization:'Bearer '+value.token};
+ return JSON.stringify({mcpServers:{'oficina-cam':entry}},null,2);
 }
 const errorResult=message=>({isError:true,content:[{type:'text',text:message}]});
 const plainArguments=value=>value&&typeof value==='object'&&!Array.isArray(value);
@@ -141,10 +149,10 @@ const plainArguments=value=>value&&typeof value==='object'&&!Array.isArray(value
 // never reach the project adapter. Long calculations return a job, not a held
 // HTTP request. Reconfiguration also fences adapters that yield before commit.
 export function createMCPController({
- status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,onChange=()=>{},now=()=>Date.now(),turnForChat
+ status,configure,rotate,listen,claim,complete,call,confirmProjectCopy,confirmAction,onChange=()=>{},now=()=>Date.now(),turnForChat
 }){
  let state={native:null,busy:false,mode:'loading',error:null,notice:null,lastCall:null},started=false,destroyed=false,epoch=0,unlisten=null;
- const seen=new Set(),inflight=new Set();let session={},lifetime=new AbortController();
+ const seen=new Set(),inflight=new Set(),cancelled=new Set();let session={},lifetime=new AbortController();
  function revoke(){
   epoch++;lifetime.abort();session={};lifetime=new AbortController();
  }
@@ -170,9 +178,13 @@ export function createMCPController({
    const token=turnForChat?.(chatId);
    return panels.get(chatId).receive(envelope,()=>token===turnForChat?.(chatId));
   }
+  if(request?.cancelled){
+   if(inflight.has(request.requestId))cancelled.add(request.requestId);
+   return;
+  }
   if(destroyed||state.mode==='saving'||!request||typeof request.requestId!=='string'||!request.requestId||request.requestId.length>160||seen.has(request.requestId)||!Number.isSafeInteger(request.expiresAt)||request.expiresAt<=now())return;
   const id=request.requestId,currentEpoch=epoch;seen.add(id);if(seen.size>512){for(const old of seen)if(!inflight.has(old)){seen.delete(old);if(seen.size<=256)break;}}inflight.add(id);
-  const isCurrent=()=>!destroyed&&epoch===currentEpoch&&now()<request.expiresAt;
+  const isCurrent=()=>!destroyed&&epoch===currentEpoch&&!cancelled.has(id)&&now()<request.expiresAt;
   let acknowledge,accepted=false;
   try{
    if(!await claim(id)||!isCurrent()||!sameTurn())return;
@@ -181,6 +193,11 @@ export function createMCPController({
    publish({lastCall:{name:request.name,state:'pending'}});
    let result;
    try{
+    if(request.needsApproval&&(!await confirmAction?.(request,{isCurrent,expiresAt:request.expiresAt})||!isCurrent())){
+     await complete(id,errorResult('The operator declined or the approval expired.'));
+     publish({lastCall:{name:request.name,state:'failed'}});
+     return;
+    }
     result=await call(request.name,request.arguments??{},{requestId:id,allowChanges:request.allowChanges,generation:request.generation,session,owner:request.owner??session,sessionExpiresAt:request.sessionExpiresAt,signal:lifetime.signal,expiresAt:request.expiresAt,isCurrent,
      onAcknowledgement:callback=>{acknowledge=callback;},
      confirmProjectCopy:request.name==='export_project'&&confirmProjectCopy?
@@ -192,12 +209,12 @@ export function createMCPController({
    accepted=!result.isError&&epoch===currentEpoch&&!destroyed;
    publish({lastCall:{name:request.name,state:result.isError?'failed':'done'}});
   }catch(error){if(isCurrent())publish({error:message(error),lastCall:state.lastCall?.name===request.name?{name:request.name,state:'failed'}:state.lastCall});}
-  finally{inflight.delete(id);acknowledge?.(accepted);}
+  finally{inflight.delete(id);cancelled.delete(id);acknowledge?.(accepted);}
  }
  async function syncNative(){
   const value=mcpStatus(await status()),last=state.native;
   if(!destroyed){
-   if(last&&['token','enabled','running','port','allowChanges'].some(key=>last[key]!==value[key]))revoke();
+   if(last&&['token','enabled','running','port','allowChanges','universal','compact','access'].some(key=>last[key]!==value[key]))revoke();
    publish({native:value});
   }
   return value;
@@ -209,7 +226,7 @@ export function createMCPController({
    const saved=await syncNative();if(destroyed)return false;
    // A saved enabled preference is resumed only after the adapter and event
    // listener exist. The native service is constructed stopped on launch.
-   if(saved.enabled&&!saved.running)publish({native:mcpStatus(await configure({enabled:true,port:saved.port,allowChanges:saved.allowChanges}))});
+   if(saved.enabled&&!saved.running)publish({native:mcpStatus(await configure(serverOptions({...saved,enabled:true})))});
    return !destroyed;
   }catch(error){publish({error:message(error)});return false;}
   finally{publish({busy:false,mode:'ready'});}
@@ -228,13 +245,13 @@ export function createMCPController({
  }
  async function apply(options){
   if(!options||typeof options.enabled!=='boolean'||typeof options.allowChanges!=='boolean'||!Number.isInteger(options.port)||options.port<1024||options.port>65535){publish({error:text('invalidPort'),notice:null});return false;}
-  return change(()=>configure({enabled:options.enabled,port:options.port,allowChanges:options.allowChanges}));
+  return change(()=>configure(serverOptions(options)));
  }
  async function ensureServer(){
   const saved=state.native;
   if(!saved||state.busy||destroyed)return 'failed';
   if(saved.running)return 'running';
-  const options={enabled:true,port:saved.port,allowChanges:saved.allowChanges};
+  const options=serverOptions({...saved,enabled:true});
   const applied=await change(()=>configure(options),false);
   return applied&&state.native?.running?'started':'failed';
  }
@@ -266,8 +283,9 @@ const copyMessages={
 
 // The native request has a short lease. Keep the UI responsive, default to
 // denial, and close the prompt when the session changes or the lease expires.
-function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt}){
- const [question,revision,denyLabel,shareLabel]=copyMessages[getLanguage()]??copyMessages.en;
+function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt},action){
+ const [copy,revision,denyLabel,copyLabel]=copyMessages[getLanguage()]??copyMessages.en;
+ const question=action?.question??copy,shareLabel=action?.approve??copyLabel;
  const dialog=doc.createElement('dialog');
  if(!dialog.showModal||!isCurrent())return false;
  const make=(tag,label)=>{const node=doc.createElement(tag);node.textContent=label;return node;};
@@ -278,7 +296,7 @@ function confirmCopy(doc,{name,projectId,expectedRevision},{isCurrent,expiresAt}
  dialog.style.cssText='max-width:min(420px,85vw);color:#f4f7fb;background:#202b37;border:1px solid #86c8ed;padding:20px;overflow-wrap:anywhere';
  deny.type=share.type='button';deny.autofocus=true;
  const details=make('div',''),actions=make('div','');
- details.style.cssText='display:grid;gap:4px;padding:12px;background:#18222c;border-radius:6px';
+ details.style.cssText='white-space:pre-wrap;display:grid;gap:4px;padding:12px;background:#18222c;border-radius:6px';
  details.append(make('strong',name),make('small','ID · '+projectId),make('small',revision+' '+expectedRevision));
  actions.style.cssText='display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 4px 4px';
  remaining.style.cssText='margin-right:auto;min-width:4ch;font-variant-numeric:tabular-nums';
@@ -347,7 +365,7 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   accessHint,actions(apply,refresh),last,manual);
  host.append(style,panel);
  host.hidden=false;
- let controller=null;
+ let controller=null,ai;
  let previous=null;
  let revealed=false;
  let copying=false;
@@ -380,11 +398,20 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   for(const node of [show,copyToken,copyConfig])node.disabled=state.busy||!value?.token||copying;
   last.textContent=state.lastCall?text('last')+': '+state.lastCall.name+' · '+text(state.lastCall.state):text('none');
   panel.setAttribute('aria-busy',String(state.busy));panel.dataset.dirty=String(draft);
+  if(ai){
+   configHint.hidden=!!value?.universal;
+   ai.render(state,available);
+  }
  }
  const handlers=()=>desktop.getMCPHandlers?.();
  available=typeof handlers()?.call==='function';
  controller=createMCPController({
   turnForChat:id=>handlers()?.undo?.token(id),
+  confirmAction:({name,arguments:args,owner},lease)=>{
+   const w=aiLabels(),safe=JSON.stringify(args,(key,value)=>key==='dataBase64'?'…':value);
+   return confirmCopy(doc,{name:(w.tools?.[name]??name)+' · '+w.session+' '+owner+'\n'+safe.slice(0,600),
+    projectId:args.projectId??'—',expectedRevision:args.expectedRevision??'—'},lease,{question:w.approveChange,approve:w.allow});
+  },
   confirmProjectCopy:(target,lease)=>confirmCopy(doc,target,lease),
   status:()=>desktop.mcpStatus(),
   configure:options=>desktop.mcpConfigure(options),
@@ -418,10 +445,15 @@ export async function installMCPUI(desktop,{doc=globalThis.document,clipboard=gl
   finally{copying=false;render(controller.getState());}
  }
  copyToken.onclick=()=>copy('token');copyConfig.onclick=()=>copy('config');
+ if(doc.getElementById('panel-ai')){
+  ai=aiSettings({doc,make,desktop,panel,manual,clients,enabled,port,portText,enabledText,field,address,stateLabel,
+   detail,refresh,last,controller:()=>controller,handlers});
+ }
  const unsubscribe=subscribeLanguage(()=>render(controller.getState()));render(controller.getState());
  if(typeof handlers()?.call==='function')await controller.start();else controller.report(Error(text('unavailable')));
  return {element:panel,controller,destroy(){
   destroyed=true;
+  ai?.destroy();
   clients?.destroy();
   controller.destroy();
   unsubscribe();

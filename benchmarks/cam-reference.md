@@ -1,5 +1,7 @@
 # CAM regression baseline (B0)
 
+See [Independent CAM comparison](cam-comparison.md) for the operation checks, limits, known defects and CI commands.
+
 Run in the repository root with Node 24.21.0 and the checked-in CAM Core.
 
 ```sh

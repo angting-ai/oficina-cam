@@ -10,7 +10,7 @@ const sample={count:50000,simplified:true,segments:[
  {kind:'cut',a:[9,9,9],b:[10,10,10]}
 ]};
 const original=structuredClone(sample);
-function fixture(){
+function fixture(retain=false,motionScale=1){
  const calls=[],events=new Map(),errors=[];
  const gl=new Proxy({
   SAMPLES:1,STENCIL_BITS:2,NO_ERROR:0,
@@ -28,7 +28,7 @@ function fixture(){
   getTransform:()=>({a:2,b:0,c:0,d:2,e:0,f:0}),drawImage:(...args)=>calls.push(['drawImage',...args]),
   beginPath(){},stroke(){calls.push(['stroke',this.strokeStyle,this.lineWidth,this.globalAlpha]);},
   moveTo:(...args)=>calls.push(['move',...args]),lineTo:(...args)=>calls.push(['line',...args])};
- const renderer=createPathRenderer({canvas,onChange:()=>calls.push(['refresh'])});
+ const renderer=createPathRenderer({canvas,retain,motionScale,onChange:()=>calls.push(['refresh'])});
  const paint=(display=sample,project=orthographic,geometry=null)=>paintPathSegments(ctx,display,project,400,200,renderer,geometry);
  const get=key=>calls.filter(row=>row[0]===key).map(row=>row.slice(1));
  return {gl,ctx,canvas,errors,events,renderer,paint,get};
@@ -104,4 +104,145 @@ test('unsupported projection, viewport, malformed sample and GPU failures cannot
   assert.equal(renderer.getStats().gpuBytes,0);
  }
  assert.equal(get('drawImage').length,0);assert.equal(paint(),'webgl');
+});
+
+test('multi-operation frames share allocations and discard hidden results and replaced models',()=>{
+ const {get,paint,renderer}=fixture(),second={...sample},third={...sample};
+ const render=(...items)=>{
+  renderer.beginFrame();
+  for(const item of items)assert.equal(paint(item),'webgl');
+  renderer.endFrame();
+ };
+ render(sample,second);render(second,sample);
+ assert.equal(renderer.getStats().builds,2);
+ render(second,third);
+ assert.equal(get('deleteBuffer').length,1);
+ assert.equal(renderer.getStats().builds,3);
+ render();assert.equal(renderer.getStats().gpuBytes,0);
+ assert.equal(get('deleteBuffer').length,3);
+});
+
+test('rotary trace splits at three degrees, filters hidden operations and reuses the upload during rotation',()=>{
+ const {get,ctx,renderer}=fixture();
+ const moves=[{kind:'rapid'},{kind:'cut',operationIndex:1,a:[2,0,8,0],b:[3,0,9,10]},
+  {kind:'cut',operationIndex:2,a:[3,0,9,10],b:[4,0,7,11]}];
+ const sim={source:{rotaryNC:{moves}},angle:0,config:{width:30},pathIndices:new Set([1])};
+ const draw=()=>renderer.cylinder(ctx,sim,([x,y,z])=>[2*x,2*y,z],400,200);
+ assert.equal(draw(),true);
+ const data=get('bufferData')[0][1];
+ assert.equal(data.length,8+4*6);
+ assert.deepEqual([...data.slice(8,11)],[2,0,15]);
+ sim.angle=90;
+ assert.equal(draw(),true);assert.equal(get('bufferData').length,1);
+ sim.pathIndices=new Set([2]);sim.rotaryFinish=true;
+ assert.equal(draw(),true);assert.equal(get('bufferData')[1][1].length,14);
+ assert.deepEqual(get('uniform1f').filter(([name])=>name==='width').map(a=>a[1]),[1.9,1.9,.85]);
+ assert.equal(get('deleteBuffer').length,1);
+});
+
+test('one ineligible layer cannot evict other visible results',()=>{
+ const {renderer,paint}=fixture();
+ for(let i=0;i<3;i++){
+  renderer.beginFrame();
+  assert.equal(paint(),'webgl');
+  assert.equal(paint({segments:[] }),'canvas2d');
+  renderer.endFrame();
+ }
+ assert.equal(renderer.getStats().builds,1);
+});
+
+test('transferred XYZ fragments use the same vertices without materializing Canvas objects',()=>{
+ const a=fixture(),b=fixture();
+ const display={
+  get segments(){throw Error('Eager conversion');},
+  coordinates:Float64Array.from(sample.segments.flatMap(s=>[...s.a,...s.b])),
+  categories:Uint8Array.of(2,1,0,1)
+ };
+ assert.equal(a.paint(display),'webgl');
+ assert.equal(b.paint(),'webgl');
+ assert.deepEqual(a.get('bufferData')[0][1],b.get('bufferData')[0][1]);
+ assert.deepEqual(a.get('drawArraysInstanced'),b.get('drawArraysInstanced'));
+});
+
+test('large worker uploads never draw before validation, drop stale fences, and recover on Canvas',t=>{
+ const frames=new Map();
+ let serial=0;
+ globalThis.requestAnimationFrame=fn=>{frames.set(++serial,fn);return serial;};
+ globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ t.after(()=>{delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;});
+ for(const outcome of ['ready','error','disposed','lost']){
+  const {paint,renderer,gl,events,get,errors}=fixture();
+  const display={coordinates:new Float64Array(6*4096),categories:new Uint8Array(4096),segments:sample.segments};
+  gl.fenceSync=()=>({});
+  const distorted=([x,y,z])=>[x*2,y,z];
+  for(let k=0;k<2;k++)assert.equal(paint(display,distorted),'canvas2d');
+  assert.equal(get('bufferData').length,0);
+  gl.clientWaitSync=()=>gl.TIMEOUT_EXPIRED;
+  assert.equal(paint(display),'pending');
+  assert.equal(get('drawImage').length,0);
+  frames.get(serial)();
+  const late=frames.get(serial);
+  if(outcome==='disposed'||outcome==='lost'){
+   if(outcome==='disposed')renderer.dispose();
+   else events.get('webglcontextlost')({preventDefault(){}});
+   const n=get('refresh').length;
+   late();
+   assert.equal(get('refresh').length,n);
+   assert.equal(renderer.getStats().gpuBytes,0);
+   continue;
+  }
+  if(outcome==='error')errors.push(1);
+  gl.clientWaitSync=()=>gl.CONDITION_SATISFIED;
+  late();
+  assert.equal(get('refresh').length,1);
+  assert.equal(get('deleteSync').length,1);
+  assert.equal(paint(display),outcome==='ready'?'webgl':'canvas2d');
+  assert.equal(paint(display),outcome==='ready'?'webgl':'canvas2d');
+  assert.equal(get('bufferData').length,1);
+ }
+});
+
+test('only an identical XYZ projection with a retained backing store reuses its pixels',()=>{
+ const {get,paint,renderer,events}=fixture(true);
+ paint();paint();
+ assert.equal(get('drawArraysInstanced').length,3);
+ assert.equal(get('drawImage').length,2);
+ assert.equal(renderer.getStats().reused,1);
+ paint(sample,([x,y,z])=>[x+1,y,z]);
+ paint(sample,orthographic,{});
+ assert.equal(get('drawArraysInstanced').length,9);
+ events.get('webglcontextlost')({preventDefault(){}});
+ assert.equal(paint(),'canvas2d');
+ events.get('webglcontextrestored')();
+ paint();
+ assert.equal(get('drawArraysInstanced').length,12);
+});
+
+test('camera motion lowers pixel fill, retains every segment and schedules exactly one full redraw',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const {get,canvas,renderer,paint}=fixture(true,.75);
+ const dense={segments:Array(16000).fill(sample.segments[0])};
+ function frame(moving,display=dense){
+  renderer.beginFrame(moving);
+  assert.equal(paint(display),'webgl');
+  renderer.endFrame();
+ }
+ frame(true,sample);
+ assert.equal(canvas.width,800);
+ frame(true);
+ assert.equal(canvas.width,600);
+ assert.equal(get('drawArraysInstanced').at(-1)[3],16000);
+ t.mock.timers.tick(40);
+ frame(true);
+ t.mock.timers.tick(40);
+ assert.equal(get('refresh').length,0);
+ t.mock.timers.tick(24);
+ assert.equal(get('refresh').length,1);
+ frame(false);
+ assert.equal(canvas.width,800);
+ assert.equal(canvas.height,400);
+ frame(true);
+ renderer.clear();
+ t.mock.timers.tick(500);
+ assert.equal(get('refresh').length,1);
 });

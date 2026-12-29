@@ -1,4 +1,6 @@
 import {createSurfaceOrderCache} from '../cam/3d/parallel-kernel.js';
+import {playbackService} from '../simulation/stock-frames.js';
+import {machineProfileKey} from '../machines/machine-profile.js';
 import {preparePathPreview} from '../ui/path-preview.js';
 import {measureCamKernel} from '../cam/cam-kernel.js';
 import {analyzeToolReach} from '../safety/tool-reach-analysis.js';
@@ -6,11 +8,19 @@ import {generate} from '../cam/engine.js';
 import {simulationTimingSummary} from '../simulation/simulation.js';
 import {detectCavity} from '../cam/3d/cavity.js';
 import {validateFixtures} from '../safety/fixtures.js';
+function estimateForTree(result,machine,post){
+ if(!machine||!post||post.startsWith('custom-')||result.operations)return;
+ try{
+  const {duration,start,end,timingModel}=simulationTimingSummary({...result,motionPost:post},machine);
+  return {duration,start,end,timingModel,post,safe:result.p.safe,profile:machineProfileKey(machine)};
+ }catch{return;}
+}
 function sendWithPreview(result,ticket,reply){
  let preview;
  try{preview=preparePathPreview(result,ticket);}catch{/* Fall back to the normal display. */}
  if(!preview){self.postMessage(reply);return;}
  const {coordinates,categories,motions}=preview;
+ if(reply.timing)reply.timing.sent=performance.timeOrigin+performance.now();
  try{self.postMessage({...reply,preview},[coordinates.buffer,categories.buffer,motions.buffer]);}
  catch{self.postMessage(reply);}
 }
@@ -39,6 +49,7 @@ function calculationProgress(workerGeneration){
  return {report,finish};
 }
 let surfaceOrders;
+let stockFrame;
 self.onmessage=({data})=>{
  const updates=data.task?null:calculationProgress(data.workerGeneration);
  const key=data.geometryKey;
@@ -46,6 +57,10 @@ self.onmessage=({data})=>{
   data.p?.operation==='parallel'&&typeof key==='string'&&key.length>0&&key.length<=8192;
  if(!cacheable)surfaceOrders?.clear();
  try{
+ if(data.task==='stock-frame'){
+  stockFrame??=playbackService((message,buffers)=>self.postMessage(message,buffers));
+  return stockFrame(data);
+ }
  if(data.task==='path-preview')return sendWithPreview(data.input,data.preview,{});
  const progress=updates?.report??(value=>self.postMessage({progress:value}));
  if(data.task==='analyze-reach')self.postMessage({reachAnalysis:analyzeToolReach(data.model,data.tool,data.options,progress)});else if(data.task==='select-cavity')self.postMessage({cavity:detectCavity(data.model,data.seed,progress)});else{
@@ -83,6 +98,16 @@ self.onmessage=({data})=>{
    }
   }
   self.postMessage({plan,duration,short,shallow});
- }else if(data.preview&&!data.task&&!kernel&&!retry)sendWithPreview(result,data.preview,{result,...stamp});
+ }else if(data.preview&&!data.task&&!kernel&&!retry){
+  const estimate=estimateForTree(result,data.context?.machine,data.estimatePost);
+  sendWithPreview(result,data.preview,{result,...stamp,...(estimate?{estimate}:{})});
+ }
  else self.postMessage(kernel?{result,kernel,...stamp}:{result,...stamp});
-}}catch(e){surfaceOrders?.clear();self.postMessage({error:data.rotaryRetry?.failure??e.message,...updates?.finish()});}finally{if(data.measureKernel)measureCamKernel(false);}};
+}}catch(e){
+ surfaceOrders?.clear();
+ const inspection=!data.rotaryRetry&&!data.task&&e.inspection;
+ if(inspection&&e.chamferIds)inspection.chamferIds=e.chamferIds;
+ const message={error:data.rotaryRetry?.failure??e.message,...updates?.finish()};
+ if(inspection)self.postMessage({...message,inspection},inspection.blocks.map(block=>block.buffer));
+ else self.postMessage(message);
+}finally{if(data.measureKernel)measureCamKernel(false);}};

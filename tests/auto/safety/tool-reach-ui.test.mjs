@@ -1,3 +1,4 @@
+import {syncViewportLegend} from '../../../src/ui/viewport-layers.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -52,6 +53,13 @@ const done=(h,value=complete)=>h.workers.at(-1).onmessage({data:{reachAnalysis:s
  assert.ok(n.get('reach-components').children.some(value=>value.textContent==='Área conclusiva: 25,0% · resolução 0,5 mm'),'report uses surface area rather than the 50% ratio of patch counts');
  h.ui.element.hidden=true;assert.match(h.ui.getMapLegend().toolLabel,/T1/,'closing inspector does not discard the fixed viewport legend');h.ui.element.hidden=false;
  assert.equal(h.ui.getMapLegend({simulation:true}),null);
+ const layer={classList:{toggle(){}},closest(){return this;}};
+ const legend={...layer},get=id=>id==='reach-map-legend'?legend:{...layer};
+ assert.equal(syncViewportLegend(get,h.ui,false),display);
+ assert.equal(legend.hidden,false);
+ assert.equal(syncViewportLegend(get,h.ui,true),null);
+ assert.equal(legend.hidden,true);
+ assert.equal(syncViewportLegend(get,h.ui,false),display);
  assert.equal(h.ui.getDisplayModel({simulation:true}),null,'analysis map never covers the material simulation');assert.equal(h.ui.getDisplayModel(),display,'hiding for simulation does not alter the original model');
  n.get('reach-map-toggle').click();assert.equal(h.ui.getDisplayModel(),null);assert.equal(h.ui.getMapLegend(),null);n.get('reach-map-toggle').click();assert.equal(h.ui.getDisplayModel(),display);
  assert.deepEqual(h.current,snapshot,'inspection never edits the operation tool');assert.deepEqual(h.model,h.workers[0].sent[0].model);
@@ -114,7 +122,7 @@ for(const invalid of ['',0,-1,'NaN']){const h=harness();h.nodes.get('reach-resol
  const c={projectRestoring:false,editingId:7,editingDirty:true,draftPending:true,confirmOperationLeave(){throw Error('Inspection must not save/discard the draft');}};vm.createContext(c);vm.runInContext(line,c);
  for(const [current,next] of [['operation','reach'],['reach',null],['reach','operation']])assert.equal(c.beforePanelChange(next,{current,resume(){}}),true);
  assert.equal(c.editingDirty,true);assert.equal(c.editingId,7);
- assert.match(source,/displayModel=reachDisplay\?\?(?:zDisplay\?\.model\?\?)?model/);assert.match(source,/getDisplayModel\(\{simulation:simActive\|\|simulationPanelOpen\}\)/);
+ assert.match(source,/displayModel=reachDisplay\?\?(?:zDisplay\?\.model\?\?)?model/);assert.match(source,/syncViewportLegend\(\$,toolReachUI,simActive\|\|simulationPanelOpen\)/);
  const workspace=fs.readFileSync('src/ui/workspace.js','utf8');assert.match(workspace,/model-analyze-reach/);assert.match(workspace,/ribbon-analyze-reach/);assert.match(workspace,/reach-return-operation/);
  const worker=fs.readFileSync('src/workers/worker.js','utf8');assert.match(worker,/data\.task==='analyze-reach'/);assert.match(worker,/reachAnalysis:analyzeToolReach\(data\.model,data\.tool,data\.options,progress\)/);
 }

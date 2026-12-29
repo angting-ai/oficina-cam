@@ -1,3 +1,4 @@
+import {collisionDrawing} from './collision-inspection.js';
 import {hasSpecialDrillProfile} from '../tools/drill-profile.js';
 // Fixture geometry is independent of the machinable STL and is stored in the
 // model/setup frame: x/y are the centre, z is the bottom, rotation is about +Z.
@@ -67,6 +68,10 @@ function rectangleSegmentDistance(a,b,w,d){
  for(const x of [-w,w])for(const y of [-d,d])distance=Math.min(distance,pointSegmentDistance(x,y,a,b));
  return distance;
 }
+export function componentBounds(components){
+ return {height:Math.max(...components.map(c=>c.high)),radius:Math.max(...components.map(c=>c.radius))};
+}
+
 export function componentGeometry(p){
  if(!p||(!isUndercutTool(p)&&!isSpecialMill(p)&&!['flat','ball','tapered-ball','drill','vbit','threadMill','tap'].includes(p.tool))||!positive(p.diameter)||!positive(p.flute))throw Error('Verificação de fixadores: geometria cortante da ferramenta inválida.');
  validateTaper(p);validateToolReachParameters(p);
@@ -271,9 +276,15 @@ export function analyzeFixtureCollisions(result,input,options={}){
  return report;
 }
 
-export function assertFixtureClearance(report){
+export function assertFixtureClearance(report,finalMotion){
  if(!report||!['clear','collision','incomplete'].includes(report.status)||!Array.isArray(report.collisions))throw Error('Verificação de fixadores ausente ou inválida.');
- if(report.collisions.length){const hit=report.collisions[0],component={cutter:'fresa',bearing:'rolamento',neck:'pescoço',body:'corpo da fresa',shank:'haste',holder:'porta-ferramenta'}[hit.component]??'ferramenta',error=Error('Fixador “'+hit.fixtureName+'”: interferência com '+component+' ou com a folga de segurança. Revise a posição do fixador e o percurso.');error.code='FIXTURE_COLLISION';error.fixtureReport=report;throw error;}
+ if(report.collisions.length){const hit=report.collisions[0],component={cutter:'fresa',bearing:'rolamento',neck:'pescoço',body:'corpo da fresa',shank:'haste',holder:'porta-ferramenta'}[hit.component]??'ferramenta',error=Error('Fixador “'+hit.fixtureName+'”: interferência com '+component+' ou com a folga de segurança. Revise a posição do fixador e o percurso.');error.code='FIXTURE_COLLISION';error.fixtureReport=report;
+  if(finalMotion){
+   try{error.inspection=collisionDrawing(report.collisions,finalMotion());}
+   catch{/* Do not replace a failed motion check with a partial drawing. */}
+  }
+  throw error;
+ }
  return report;
 }
 

@@ -60,7 +60,7 @@ function harness(){
  const names=['allowsSpecialMill','rotationInputs','readParameters','captureProjectParameters','captureProjectDraft','captureSharedSetup','collectProjectTools','captureProjectState','applyLibraryTool','updateToolNumberWarning','invalidate','cancelProgramRecalculation','selectedEntries','operationParameters','programReady','checkOperationMetadata','renderProgram','applyParameterInputs','editOperation','saveOperation','resetDraft','exportTarget','projectMessage','updateProjectUI','updateRecalculationProgress','applyProjectState','updateModelLabels'];
  vm.runInContext([...names,'currentModelName','setModelNameLabels','updateToolUI','applyMaterialPreset'].map(appFunction).join('\n'),c);
  const inputHandlers=source.split('\n').filter(line=>line.startsWith('for(const id of ids)')||line.startsWith("$('feedPerTooth').addEventListener")||line.startsWith("$('cuttingSpeed').addEventListener"));assert.equal(inputHandlers.length,3);vm.runInContext(inputHandlers.join('\n'),c);c.updateToolUI();
- const toolNumberHandler=source.split('\n').find(line=>line.startsWith("for(const id of ['operation-name','tool-number'])"));assert.ok(toolNumberHandler);vm.runInContext(toolNumberHandler,c);
+ const toolNumberHandler=source.split('\n').find(line=>line.startsWith("for(const id of ['operation-name','tool-number','operation-coolant'])"));assert.ok(toolNumberHandler);vm.runInContext(toolNumberHandler,c);
  return {c,nodes,messages,calls,storage};
 }
 function populate(c){
@@ -121,6 +121,27 @@ function populate(c){
  assert.doesNotThrow(()=>c.checkOperationMetadata(c.entries));assert.equal(program.createProgram(c.entries).toolChanges,1,'same-number distinct tools still need manual replacement');
  c.editOperation(1);assert.equal(c.$('diameter').value,'2');assert.equal(c.$('feed').value,'1234','subsequent editing uses the replacement snapshot');
  c.editingDirty=false;c.editOperation(2);assert.equal(c.$('diameter').value,'4');assert.equal(c.$('feed').value,'900','the other operation keeps its own tool and feeds');
+}
+
+// Metadata edits never invalidate a calculated path or a neighbouring row.
+{
+ const {c}=harness();
+ populate(c);
+ const [first,second]=c.entries;
+ c.editOperation(1);
+ const control=c.$('operation-coolant');
+ assert.equal(control.value,'');
+ control.value='mist';
+ control.dispatch('input');
+ assert.equal(c.editingDirty,true);
+ assert.equal(c.entries[0].coolant,undefined);
+ assert.equal(c.saveOperation(),true);
+ assert.equal(c.entries[0].coolant,'mist');
+ assert.equal(c.entries[0].result,first.result);
+ assert.equal(c.entries[1].result,second.result);
+ assert.equal(control.value,'');
+ c.editOperation(1);
+ assert.equal(control.value,'mist');
 }
 
 // Repeated numbers are an informational warning even with identical geometry;

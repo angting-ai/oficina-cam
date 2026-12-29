@@ -109,7 +109,7 @@ export function trimTrace(result,range,block){
 export function planRotaryExclusion(result,hit,config,machine,kit,engine,lang,verifyHole){
  const axis=machine.rotaryA,p=result.p;
  if(hit?.kind!=='collision'||axis?.autoAvoid!==true)return null;
- const block=()=>Error(text('blocked',lang));
+ const block=()=>Object.assign(Error(text('blocked',lang)),{code:'NO_ROTARY_EXCLUSION'});
  const margin=kit.rotarySafetyMargin(axis);
  const {missing,components}=engine.createFixtureCollisionQuery({...p,holderLength:machine.holderLength,holderDiameter:machine.holderDiameter},[]);
  if(missing.length)throw Error(kit.rotaryHitText(k=>kit.rotaryGuardText(k,lang),{kind:'unknown',tool:missing[0]}));

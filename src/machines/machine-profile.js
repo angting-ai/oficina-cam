@@ -21,7 +21,7 @@ function machineNumber(value,label,max,zero=false){if(typeof value!=='number'||!
 // and their XYZ timing key. A malformed fixture must never disappear on import.
 function machineRotaryAxis(a){
  const invalid=()=>{
-  const lang=globalThis.document?.documentElement?.lang?.slice(0,2);
+  const lang=globalThis.document?.documentElement?.lang;
   const message=({
    pt:'Confira os limites do eixo A e as dimensões da fixação.',
    es:'Revise los límites del eje A y las dimensiones de la sujeción.',
@@ -125,7 +125,7 @@ export function tappingMachineKey(machine){
 // the other, or round an out-of-range target to a controller precision.
 export function validateRetractReference(value){
  const invalid=()=>{
-  const lang=globalThis.document?.documentElement?.lang?.slice(0,2);
+  const lang=globalThis.document?.documentElement?.lang;
   throw Error(({
    pt:'Confira os limites e destinos em coordenadas de máquina. Informe Z de G53 ou G28 dentro dos limites, com até 3 casas decimais. O estacionamento XY exige Z de G53.',
    es:'Revise los límites y destinos en coordenadas de máquina. Introduzca Z de G53 o G28 dentro de los límites, con hasta 3 decimales. El estacionamiento XY requiere Z de G53.',

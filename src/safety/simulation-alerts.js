@@ -1,8 +1,16 @@
+import {indexedInspection,paintCollisionDrawing} from './collision-inspection.js';
 import {toWork} from '../cam/engine.js';
 import {getLanguage,INTERFACE_LANGUAGES} from '../i18n/i18n.js';
 
 // Keep variable fixture names, coordinates and angles out of DOM translation.
 const strings={
+ contactOnly:['Somente trecho afetado','Affected segment only','Solo el tramo afectado','Nur betroffener Abschnitt',
+  'Solo il tratto interessato','Segment concerné uniquement','Только затронутый участок','Yalnızca ilgili bölüm','Tylko wskazany odcinek','僅顯示受影響的路段'],
+ blocked:['Colisão · G-code bloqueado','Collision · G-code blocked','Colisión · G-code bloqueado',
+  'Kollision · G-Code gesperrt','Collisione · G-code bloccato','Collision · G-code bloqué',
+  'Столкновение · G-код заблокирован','Çarpışma · G kodu engellendi','Kolizja · G-code zablokowany','發生碰撞 · 已禁止輸出 G-code'],
+ inspect:['Inspeção · recalcule','Inspection · recalculate','Inspección · recalcule','Prüfung · neu berechnen',
+  'Ispezione · ricalcola','Inspection · recalculer','Проверка · пересчитайте','İnceleme · yeniden hesaplayın','Kontrola · przelicz ponownie','檢視碰撞 · 請重新計算'],
  transparent:['Porta-ferramentas translúcido','Translucent holder','Portaherramientas translúcido','Transparenter Halter','Portautensile traslucido','Porte-outil translucide','Полупрозрачный держатель',"Yarı saydam takım tutucu","Półprzezroczysta oprawka",'半透明刀把'],
  normal:['Sem alerta no trecho','No alert on this move','Sin alertas en el tramo','Keine Warnung im Abschnitt','Nessun avviso nel tratto','Aucune alerte sur ce trajet','На участке нет предупреждений',"Bu harekette uyarı yok","Brak alertu na odcinku",'此段無警告'],
  near:['Proximidade','Close approach','Proximidad','Annäherung','Vicinanza','Proximité','Сближение',"Yakın geçiş","Zbliżenie",'距離過近'],
@@ -64,4 +72,82 @@ export function updateSimulationAlert(sim,doc){
  if(panel.title!==t('scope'))panel.title=t('scope');
  set('sim-alert-scope',t('scope'));
  if(safety.paused)set('sim-play','▶ '+t('resume'));
+}
+
+export function collisionLabel(drawing,language=getLanguage()){
+ const index=INTERFACE_LANGUAGES.indexOf(language);
+ const t=k=>Object.hasOwn(strings,k)?strings[k][index]??strings[k][1]:k;
+ const h=drawing?.hits?.[0];
+ if(!h)return t('blocked')+' · '+t('inspect');
+ const part=h.fixtureName??(t(h.part)+(h.jaw?' '+h.jaw:''));
+ const where=Number.isFinite(h.angle)?' · '+h.angle+'°':'';
+ const limit=h.conservative||h.arcEnvelope||h.safetyMargin>0?' · '+t('margin'):'';
+ return t('blocked')+' · '+t(h.component)+' × '+part+where+limit+(drawing.contactOnly?' · '+t('contactOnly'):'');
+}
+
+// A drawing is scoped to its draft or saved operation. Only the boolean
+// survives a file round trip. Restored paths must be recomputed by CAM.
+export function createCollisionInspector(doc){
+ const banner=doc.getElementById('sim-contact');
+ let draft=null;
+ function begin(drawing){
+  draft=drawing??null;
+  if(draft)doc.getElementById('showpath').checked=true;
+ }
+ function valid(row){
+  return !row.result&&row.collisionBlocked&&!row.needsAreaReview&&(!row.staleReason||row.staleReason==='blocked-collision');
+ }
+ function active(rows,editingId,dirty,angle){
+  if(draft)return [draft];
+  return rows.flatMap(row=>{
+   if(!valid(row)||(editingId==null?row.selected===false:row.id!==editingId||dirty))return [];
+   const drawing=row.staleReason==='blocked-collision'?row.inspection:null;
+   if(drawing&&drawing.angle!=null&&drawing.angle!==angle)return [];
+   return [drawing??{state:'blocked-collision'}];
+  });
+ }
+ function show(items){
+  if(!banner)return;
+  if(items.length){
+   banner.hidden=false;
+   banner.dataset.level='collision';
+   banner.dataset.inspection='1';
+   const message=collisionLabel(items[0]);
+   if(banner.textContent!==message)banner.textContent=message;
+  }else if(banner.dataset.inspection){
+   delete banner.dataset.inspection;
+   banner.hidden=true;
+  }
+ }
+ return {
+  valid,begin,get draft(){return draft;},
+  mark(node,entry){
+   node.setAttribute('data-i18n-skip','');
+   node.style.color='#ff827b';
+   node.textContent=collisionLabel(entry.staleReason==='blocked-collision'?entry.inspection:null);
+   node.title=node.textContent;
+  },
+  verify(r,verify,segments){
+   try{verify();}
+   catch(error){
+    if(error.rotaryHit?.kind==='collision'){
+     error.inspection??=indexedInspection(error.rotaryHit,r,segments);
+    }
+    throw error;
+   }
+  },
+  reset(){draft=null;show([]);},
+  label:collisionLabel,
+  current(rows,id,dirty,angle,hidden){
+   const items=hidden?[]:active(rows,id,dirty,angle);
+   show(items);
+   return items;
+  },
+  paint(ctx,project,items){
+   for(const drawing of items)if(drawing.blocks)paintCollisionDrawing(ctx,project,drawing);
+  },
+  blocked(drawing=draft){
+   return drawing?{inspection:drawing,collisionBlocked:true,staleReason:'blocked-collision',result:null}:{};
+  }
+ };
 }

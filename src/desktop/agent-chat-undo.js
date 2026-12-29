@@ -8,7 +8,7 @@ const limit=8;
 function inputs(saved){
  const {document}=saved;
  return {
-  ...saved,roughing2dDraft:structuredClone(saved.roughing2dDraft),workspace:saved.workspace?.panel==='simulation'?null:saved.workspace,
+  ...saved,draftInspection:null,roughing2dDraft:structuredClone(saved.roughing2dDraft),workspace:saved.workspace?.panel==='simulation'?null:saved.workspace,
   entries:document.operations.map(op=>({...op,result:null})),
   plungeChoices:saved.plungeChoices?.copy(),result:null,sim:null,simTarget:0,simActive:false,
   simulationPanelOpen:false,simulationViewBefore:null,recalculationProgress:null,reachAnalysis:null,
@@ -146,7 +146,7 @@ export function createChatUndo(ports,{activeProjectTab,captureProjectTabState,re
     // Stop can race the native acknowledgement or the end of the prompt.
     if(!key||key.disposed||key.stopped)conflict();
     const job=ports.calculate(id,{
-     ...control,chat:true,publish:(impact,apply)=>control.publish(impact,wrap(apply))
+     ...control,...(context.external?{}:{chat:true}),publish:(impact,apply)=>control.publish(impact,wrap(apply))
     });
     key.cancel=control.cancel;
     const clear=()=>{

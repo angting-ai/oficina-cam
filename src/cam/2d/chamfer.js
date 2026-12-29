@@ -244,7 +244,7 @@ function selectionKey(p,edges,size,fixtures,parts){
 
 function checkFixtures(result,fixtures){
  const report=analyzeFixtureCollisions(result,fixtures,{segments:simulationMotionSegments(result)});
- try{assertFixtureClearance(report);}
+ try{assertFixtureClearance(report,()=>simulationMotionSegments(result));}
  catch(error){
   const {edges,passes}=result.chamfer;
   const hits=report.collisions.map(hit=>Number.isInteger(hit.pathIndex)&&edges[Math.floor(hit.pathIndex/(2*passes))]).filter(Boolean);

@@ -10,7 +10,7 @@ import {externalDependency} from './plugin-recipe.js';
 import {isProjectWorkOffset,setupWorkOffsets} from './project.js';
 
 const messages={
- TRAVEL_EXCEEDED:['O percurso excede o curso cadastrado da máquina.','The toolpath exceeds the configured machine travel.','La trayectoria supera el recorrido configurado de la máquina.','Die Werkzeugbahn überschreitet den eingestellten Verfahrweg der Maschine.','Il percorso supera la corsa configurata della macchina.','Le parcours dépasse la course configurée de la machine.','Траектория превышает заданный ход станка.','Takım yolu, tanımlanan tezgâh hareket sınırlarını aşıyor.'],
+ TRAVEL_EXCEEDED:['O percurso excede o curso cadastrado da máquina.','The toolpath exceeds the configured machine travel.','La trayectoria supera el recorrido configurado de la máquina.','Die Werkzeugbahn überschreitet den eingestellten Verfahrweg der Maschine.','Il percorso supera la corsa configurata della macchina.','Le parcours dépasse la course configurée de la machine.','Траектория превышает заданный ход станка.','Takım yolu, tanımlanan tezgâh hareket sınırlarını aşıyor.','Ścieżka przekracza ustawiony zakres ruchu maszyny.','刀具路徑超出設定的機台行程。'],
  incompatibleOffset:['O pós selecionado não aceita esta origem. Troque a origem ou o pós antes de exportar.',
  'This post does not support the work offset. Change the offset or post before exporting.',
  'Este posprocesador no admite este origen. Cambie el origen o el posprocesador antes de exportar.',
@@ -281,4 +281,17 @@ export function setupOutputJobs(book,live,ids,postProcessor,machine){
  }
  if(jobs.length!==selection.size)fail('sameMachine');
  return jobs;
+}
+
+// Resolve the exact setup before looking at a live editor or detached tab.
+export function resolveProjectSetup(tab,id,requestedSetup){
+ const book=tab.configurationBook,activeSetupId=book?.activeId??id,setupId=requestedSetup??activeSetupId;
+ const row=book?.items.find(item=>item.id===setupId);
+ if(book?.items.some(item=>item.externalOperation))
+  throw Object.assign(Error('Plugins · MCP 🔒'),{code:'NC_ACCESS_DENIED'});
+ if(book?!row:setupId!==id)throw Object.assign(Error('Unknown setup. Refresh the project.'),{code:'SETUP_NOT_FOUND'});
+ const pending=draft=>!!(draft?.editingDirty||draft?.pending||draft?.rotationPending);
+ const common={id,setupId,activeSetupId,assisted:!!book?.assisted,identity:book??tab,setups:book?.items,workOffset:row?.workOffset??'G54',
+  projectPending:book?.items.some(item=>pending(item.state?.draft))};
+ return {book,row,activeSetupId,setupId,common,pending};
 }

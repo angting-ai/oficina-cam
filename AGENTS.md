@@ -15,3 +15,10 @@
 - Não use `typeof nome!=='undefined'` para nomes declarados no mesmo módulo.
 - Em código novo, escreva uma instrução por linha, com até 140 caracteres, e comece o arquivo com `// @ts-check` sempre que possível.
 - Trabalhe em uma branch e abra um pull request. Integre somente com o CI aprovado.
+
+## Regressão de usinagem
+
+- Rode `npm run cam:quick -- ../base` em cada PR e `npm run cam:complete -- ../base` antes de integrar mudanças de cálculo.
+- Confira cada peça e operação, inclusive os defeitos conhecidos, em [Comparação CAM](benchmarks/cam-comparison.md).
+- Nunca altere referências ou limites só para passar. Uma perda deliberada exige PR prévio aprovado pelo mantenedor.
+  Violações de segurança não admitem exceção.

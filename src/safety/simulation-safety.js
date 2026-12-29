@@ -1,6 +1,5 @@
-import {componentGeometry,simulationFixtureProbe} from './fixtures.js';
+import {componentBounds,componentGeometry,simulationFixtureProbe} from './fixtures.js';
 import {simulationStockClearance} from './simulation-stock-clearance.js';
-import {simulationToolBounds} from '../simulation/simulation-tool-view.js';
 
 // This is a playback monitor. It never changes an operation, an NC move or the
 // independent export checks. Each sweep is tested BEFORE clearing its material.
@@ -16,7 +15,7 @@ export function monitorSimulation(sim,machine,fixtures=[],margin=1){
    // An absent machine holder must never be replaced by a stale tool preset.
    const mounted={...p,holderLength:machine.holderLength??null,holderDiameter:machine.holderDiameter??null};
    const geometry=componentGeometry(mounted);
-   entry={mounted,components:geometry.components,missing:[...geometry.missing,...missingHardware],bounds:simulationToolBounds(mounted)};
+   entry={mounted,components:geometry.components,missing:[...geometry.missing,...missingHardware],bounds:componentBounds(geometry.components)};
    tools.set(p,entry);
   }
   return entry;
@@ -47,6 +46,16 @@ export function monitorSimulation(sim,machine,fixtures=[],margin=1){
   // Hold a brief approach long enough to see it at accelerated playback.
   // The latch is visual only. Collision decisions always use current geometry.
   beginFrame(){this.recent=null;},
+  checkpoint(){
+   const contact=hit=>hit?.toolParameters?{...hit,toolParameters:true}:hit;
+   return {paused:this.paused,event:contact(this.event),recent:contact(this.recent),acknowledged:contact(acknowledged)};
+  },
+  restore(state){
+   // A resumed contact must match the live operation by identity.
+   const bind=hit=>hit?.toolParameters?{...hit,toolParameters:sim.currentParameters}:hit;
+   this.paused=state.paused;this.event=bind(state.event);this.recent=state.recent;
+   acknowledged=bind(state.acknowledged);
+  },
   clear(){this.event=null;acknowledged=null;},
   clearCylinder(p,m){
    const {a,b,kind}=m;

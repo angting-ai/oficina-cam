@@ -5,7 +5,7 @@ import {MCP_TOOLS,MCP_STRATEGIES,mcpOperationSchema,validateMCPInput} from '../.
 import {genericProfile,customRevision} from '../../../src/postprocessors/custom-profiles.js';
 import {normalize,parseSTL,rotateModel,generate} from '../../../src/cam/engine.js';
 import {parseProject,serializeProject} from '../../../src/projects/project.js';
-import {defaultLibraryTools} from '../../../src/tools/tool-library.js';
+import {defaultDrillingTools,defaultLibraryTools} from '../../../src/tools/tool-library.js';
 import {defaultPresetForTool,presetProposal} from '../../../src/tools/preset-library.js';
 import {defaultMachineProfile} from '../../../src/machines/machine-profile.js';
 import {createProgram,programGcode} from '../../../src/postprocessors/program.js';
@@ -60,6 +60,42 @@ function harness(){
  };
  const app=createMCPApplication(ports,{uuid:()=>`test-${++serial}`,now:()=>clock});
  return {app,states,state,current,calls,runs,tools,presets,machines,ports,target:()=>({projectId:active,expectedRevision:current().revision}),setBusy(value){busyReason=value;},pauseCreate(){createdPause=deferred();return createdPause;},advance(ms){clock+=ms;},call:(name,args={},context=writeContext)=>app.call(name,args,context)};
+}
+{
+ const h=harness(),client={...writeContext,owner:7,sessionExpiresAt:99999,signal:new AbortController().signal};
+ const query=(name,args={})=>h.call(name,args,client).then(success);
+ assert.equal((await query('get_capabilities')).liveWrite,true);
+ assert.equal((await query('get_capabilities',{contractVersion:2,scope:'prepare'})).permissions.liveWrite,false);
+ assert.ok((await query('get_libraries',{kind:'tools'})).tools.total);
+ assert.equal((await query('get_operation_schema',{operation:'parallel'})).operation,'parallel');
+ await query('create_project',{name:'Atlas'});
+ assert.equal(h.current().name,'Atlas');
+ error(await h.call('create_project',{name:'Denied'},readContext),'READ_ONLY');
+}
+{
+ const h=harness();
+ h.tools.push(...defaultDrillingTools());
+ const blank={width:80,height:50,thickness:10,pockets:[{x:40,y:25,width:40,height:22,depth:4,radius:4}],
+  holes:[10,70].flatMap(x=>[10,40].map(y=>({x,y,diameter:6})))};
+ const query=(name,args={})=>h.call(name,{...h.target(),...args}).then(success);
+ await query('receive_model',{format:'blank',name:'Atlas',blank});
+ const features=await query('list_machining_features');
+ assert.equal(features.openings.length,5);
+ assert.equal(features.openings.filter(x=>x.estimatedDiameter).length,4);
+ const settings={limitBottomRef:'custom',limitBottomOffset:-4,cavitySeeds:[{x:40,y:25}],step:1,depth:2,allowance:0};
+ await query('add_operation',{operation:'contours2d',toolId:'default-flat-4-15',parameters:{...settings,contourMultiLayer:true}});
+ await query('add_operation',{operation:'drill',toolId:'default-hss-drill-6-57',
+  parameters:{centers:blank.holes.map(({x,y})=>({x,y})),limitBottomRef:'custom',limitBottomOffset:-10,
+   drillCycle:'peck',drillPeck:4,feed:180,plunge:180,rpm:3800}});
+ const [rough,drill]=h.current().entries;
+ assert.equal(rough.parameters.areaCavities.length,1);
+ assert.equal(drill.parameters.drillHoles.length,4);
+ for(const e of [rough,drill]){
+  const result=generate(h.current().model,e.parameters);
+  assert.ok(result.paths.length);
+ }
+ await query('add_operation',{operation:'adaptive2d',toolId:'default-flat-4-15',parameters:{...settings,adaptiveLoad:1}});
+ assert.equal(h.current().entries.at(-1).parameters.operation,'adaptive2d');
 }
 function success(result){assert.notEqual(result.isError,true,JSON.stringify(result.structuredContent));return result.structuredContent;}
 function error(result,code){assert.equal(result.isError,true,JSON.stringify(result));assert.equal(result.structuredContent.error.code,code);return result.structuredContent.error;}
@@ -383,6 +419,11 @@ for(const context of [readContext,writeContext]){
  const h=harness();await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});
  for(const entry of h.current().entries)entry.result=generate(h.current().model,entry.parameters);
  success(await h.call('select_operations',{...h.target(),operationIds:[2]}));
+ const preflight=success(await h.call('check_machining',h.target(),readContext));
+ assert.equal(preflight.preflightPassed,true);
+ assert.equal(preflight.stockSimulationVerified,false);
+ assert.deepEqual(preflight.operations,[2]);
+ assert.equal('text' in preflight,false);
  const exported=prepareLocalProgram(h.state('p1'),{},h.ports.getLanguage?.()),gcode=exported.text;
  assert.deepEqual(exported.operationIds,[2]);assert.equal(exported.postProcessor,'Mach3');assert.equal(exported.postProcessorId,'mach3');assert.ok(exported.name.endsWith('.tap'));assert.equal(exported.softwareOnly,true);assert.match(gcode,/G64/);assert.match(gcode,/M30/);assert.match(gcode,/G1/);
  assert.equal(gcode,programGcode(createProgram([h.current().entries[1]])),'legacy default output remains identical to the manual Mach3 export');
@@ -493,3 +534,119 @@ for(const strategy of [{operation:'profile2d',profilePassMode:'vertical',tool:'f
  assert.equal(h.current().entries,before);
 }
 console.log('MCP application: catalog, permissions, revisions, validation, atomic edits, tool/preset defaults, setup, OFCAM-only UTF-8 artifacts, NC denial, local Mach3/GRBL/LinuxCNC parity with immutable inactive-project overrides and async jobs passed.');
+
+// The machine owns the holder. Tool reach decides whether its position is known.
+{
+ const h=harness();
+ Object.assign(h.current().machine,{holderDiameter:28,holderLength:35});
+ await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});
+ const tool=h.current().entries[0];
+ tool.result=generate(h.current().model,{...tool.parameters,holderDiameter:28,holderLength:35});
+ const result=success(await h.call('check_machining',h.target(),readContext));
+ assert.deepEqual(result.incomplete,[{operationId:1,missing:['shank']}]);
+ assert.equal(result.mounting[0].holderPositionKnown,true);
+ assert.equal(result.mounting[0].holderDiameter,28);
+ assert.equal(result.stockSimulationVerified,false);
+}
+{
+ const h=harness();
+ const fixture=(id,x,y)=>({id,name:id,type:'box',x,y,z:-2,width:5,depth:3,height:2,clearance:1});
+ const fixtures=[fixture('plate-1',-6,3),fixture('plate-2',18,3),fixture('jaw-1',4,-7),fixture('jaw-2',4,15)];
+ const original=structuredClone(h.state('p2'));
+ await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1}});
+ const live=h.current();
+ live.entries[0].result=generate(live.model,live.entries[0].parameters);
+ const request={...h.target(),frame:'model',fixtures,holderDiameter:28,holderLength:35};
+ const change=args=>h.call('update_workholding',args);
+ error(await h.call('update_workholding',request,readContext),'READ_ONLY');
+ error(await change({...request,expectedRevision:0}),'REVISION_CONFLICT');
+ error(await change({...request,frame:'G54'}),'INVALID_ARGUMENT');
+ const before=structuredClone(live);
+ for(const args of [
+  {holderLength:35},{holderLength:0,holderDiameter:28},{fixtures},{},
+  {frame:'model',fixtures:[fixtures[0],{...fixtures[1],width:0}]},
+  {frame:'model',fixtures:[{...fixtures[0],depth:undefined}]},
+  {frame:'model',fixtures:[fixtures[0],{...fixtures[1],id:fixtures[0].id}]},
+  {frame:'model',fixtures:[{...fixtures[0],type:'cylinder'}]},
+ ]){
+  assert.equal((await change({...h.target(),...args})).isError,true);
+  assert.deepEqual(live,before);
+ }
+ const after=success(await change(request));
+ assert.equal(after.fixtures.length,4);
+ assert.equal(after.machine.holderDiameter,28);
+ assert.equal(h.machines[0].holderDiameter,undefined);
+ assert.equal(live.entries[0].result,null);
+ assert.equal(live.entries[0].parameters.operation,'parallel');
+ assert.equal(after.operations[0].calculated,false);
+ error(await change({...h.target(),frame:'model',fixtures:[fixtures[0]]}),'FIXTURE_EXISTS');
+ const updated=success(await change({...h.target(),mode:'edit',frame:'model',fixtures:[{...fixtures[1],x:25}]}));
+ assert.equal(updated.fixtures.length,4);
+ assert.equal(updated.fixtures[1].x,25);
+ assert.deepEqual(h.state('p2'),original);
+ const noChange=h.target();
+ success(await change({...noChange,holderDiameter:28,holderLength:35}));
+ assert.deepEqual(h.target(),noChange);
+ const copy=success(await h.call('export_project',h.target(),readContext));
+ const reopened=parseProject(await readAll(h,copy.artifactId,32768));
+ assert.deepEqual(reopened.fixtures,live.fixtures);
+ assert.equal(reopened.machine.holderDiameter,28);
+ assert.equal(reopened.machine.holderLength,35);
+ assert.equal(reopened.operations[0].parameters.operation,'parallel');
+}
+{
+ const h=harness();
+ const save=(args={},context=writeContext)=>h.call('save_project_as',{...h.target(),...args},context);
+ let count=0;
+ h.ports.saveAs=async valid=>{
+  assert.equal(valid(),true);
+  count++;
+  return {ok:true,fileSaved:true,path:'private'};
+ };
+ error(await save({path:'drive'}),'INVALID_ARGUMENT');
+ error(await save({},readContext),'READ_ONLY');
+ error(await save({expectedRevision:99}),'REVISION_CONFLICT');
+ assert.equal(count,0);
+ const result=success(await save());
+ assert.deepEqual(result,{projectId:'p1',revision:0,saved:true});
+ assert.equal(count,1);
+ h.ports.saveAs=async()=>({ok:false,cancelled:true});
+ error(await save(),'SAVE_CANCELLED');
+ h.ports.saveAs=async()=>({ok:true,fileSaved:false,downloaded:true});
+ error(await save(),'SAVE_FAILED');
+ h.ports.saveAs=async valid=>{
+  h.current().revision++;
+  assert.equal(valid(),false);
+  return {ok:false};
+ };
+ error(await save(),'REVISION_CONFLICT');
+}
+
+{
+ const h=harness();
+ await add(h,'parallel',{parameters:{step:2,resolution:1,meshTolerance:.1,limitTopOffset:1,reach:40,shankDiameter:4}});
+ const holder={holderDiameter:28,holderLength:35};
+ const jaw={id:'jaw',name:'Jaw',x:35,y:4,z:-2,type:'box',width:4,depth:4,height:4,clearance:1};
+ const update=(mode,x)=>h.call('update_workholding',{...h.target(),...holder,frame:'model',mode,fixtures:[{...jaw,x}]});
+ success(await update('add',35));
+ const s=h.current();
+ const p={...s.entries[0].parameters,...holder};
+ const path=generate(s.model,p,undefined,{fixtures:s.fixtures});
+ s.entries[0].result=path;
+ let observed;
+ h.ports.acceptFixtureReview=value=>{observed=value;};
+ const clear=success(await h.call('check_machining',h.target(),readContext));
+ assert.equal(clear.fixtureStatus,'clear');
+ assert.equal(observed.fixtureFingerprint,JSON.stringify(s.fixtures));
+ assert.equal(observed.fixtureReport.status,'clear');
+ assert.ok(observed.fixtureReport.checkedSegments>0);
+ assert.deepEqual(clear.incomplete,[]);
+ assert.equal(clear.fixtures,1);
+ success(await update('edit',6));
+ assert.equal(s.entries[0].result,null);
+ s.entries[0].result=path;
+ error(await h.call('check_machining',h.target(),readContext),'STALE_FIXTURE_PATH');
+ // Force a matching stamp on the old path solely to exercise the independent collision replay.
+ s.entries[0].result={...path,fixtureFingerprint:JSON.stringify(s.fixtures)};
+ error(await h.call('check_machining',h.target(),readContext),'FIXTURE_COLLISION');
+}

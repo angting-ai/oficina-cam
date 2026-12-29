@@ -74,6 +74,14 @@ assert.equal(layers.p.silhouetteSide,undefined);
 const drill={...setup,operation:'drill',tool:'drill',drillAngle:118,drillCycle:'peck',drillPeck:4,drillRetract:2,
  drillHoles:[{kind:'manual',xy:[23,19]},{kind:'manual',xy:[68,19]}]};
 assert.equal(generate(model,drill).paths.length,6);
+const obstruction={id:'vise',name:'Vise',type:'box',x:68,y:19,z:0,width:4,depth:4,height:4,clearance:.2};
+assert.throws(()=>generate(model,drill,null,{fixtures:[obstruction]}),error=>{
+ const drawing=error.inspection;
+ assert.equal(drawing.hits[0].fixtureName,'Vise');
+ assert.equal(drawing.hits[0].component,'cutter');
+ assert.ok(drawing.blocks[0].includes(23)&&drawing.blocks[0].includes(68),'both parts visible');
+ return error.code==='FIXTURE_COLLISION';
+});
 assert.throws(()=>generate(model,{...drill,assemblyIds:['i1']}),/assembly\.wrongArea/);
 const all=generate(model,{...setup,operation:'parallel',tool:'ball',assemblyIds:['i1','i2','i3']});
 for(const row of all.paths)for(const [x,y] of row){

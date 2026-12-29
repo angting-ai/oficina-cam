@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {test} from 'node:test';
+import {I18N_TR} from '../../../src/i18n/i18n-tr.js';
 import {I18N_ZH_TW} from '../../../src/i18n/i18n-zh-tw.js';
 import {translateText,selectedOperationsLabel,INTERFACE_LANGUAGES} from '../../../src/i18n/i18n.js';
 
@@ -19,6 +20,7 @@ test('Traditional Chinese (Taiwan) covers the core and operation catalogs includ
  for(const key of phrases){
   const zh=I18N_ZH_TW[key];
   assert.ok(zh.trim(),key);
+  if(/[a-z]{4}/iu.test(I18N_TR[key]))assert.notEqual(zh,I18N_TR[key],key);
   assert.deepEqual(tokens(key),tokens(zh),key);
   assert.equal(zh.split('\n\n').length,key.split('\n\n').length,key);
   if(key===key.trim())assert.equal(translateText(key,'zh-TW'),zh,key);
@@ -45,4 +47,19 @@ test('Traditional Chinese browsers pick zh-TW; Simplified Chinese browsers do no
  for(const tag of ['zh','zh-CN','zh-Hans','zh-SG'])assert.equal(preferredLanguage(null,browser(tag)),'en',tag);
  assert.equal(preferredLanguage('zh-TW',browser('pt-BR')),'zh-TW');
  assert.equal(preferredLanguage(null,browser('zh-CN','zh-TW')),'zh-TW');
+});
+
+test('Traditional Chinese preserves safety warnings and explicit AI permissions in current builds',async()=>{
+ const {collisionLabel}=await import('../../../src/safety/simulation-alerts.js');
+ const {externalNCText}=await import('../../../src/cam/rotary/rotary-external-nc-view.js');
+ const {aiLabels}=await import('../../../src/desktop/ai-labels.js');
+ const lang='zh-TW';
+ const collision=collisionLabel({hits:[{component:'holder',fixtureName:'M8-1'}]},lang);
+ assert.match(collision,/已禁止輸出 G-code.*刀把.*M8-1/u);
+ assert.match(externalNCText(lang)('note'),/不包含碰撞或機台檢查/u);
+ assert.match(externalNCText(lang)('rapid'),/快速移動/u);
+ const ai=aiLabels(lang);
+ assert.match(ai.hint,/無需金鑰/u);
+ assert.match(ai.tools.update_workholding,/夾治具/u);
+ assert.match(ai.tools.save_project_as,/另存新檔/u);
 });

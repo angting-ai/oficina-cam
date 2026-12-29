@@ -12,15 +12,17 @@ pub(crate) enum Mode {
     Read,
     Ask,
     Edits,
+    Full,
 }
 
 // The classification is independent of all catalog annotations.
 pub(crate) fn changes(name: &str) -> Option<bool> {
     match name {
-        "get_status" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
+        "get_status" | "list_machining_features" | "check_machining" | "list_cad_bodies" | "list_projects" | "get_project" | "get_libraries" | "get_operation_schema" |
         "get_job" | "capture_view" | "get_capabilities" | "list_features" | "validate_plan" |
         "get_report" | "list_posts" => Some(false),
-        "create_project" | "activate_project" | "import_stl" | "update_setup" | "add_operation" |
+        "update_workholding" | "save_project_as" |
+        "create_project" | "link_cad_body" | "activate_project" | "import_stl" | "receive_model" | "update_setup" | "add_operation" |
         "update_operation" | "remove_operation" | "reorder_operations" | "select_operations" |
         "calculate_operations" | "cancel_job" | "set_view" | "show_simulation" | "close_simulation" |
         "begin_draft" | "import_model" | "set_resources" | "set_fixtures" | "analyze_geometry" |
@@ -31,10 +33,12 @@ pub(crate) fn changes(name: &str) -> Option<bool> {
 
 // Only synchronous project edits and the guarded calculation publication
 // have a checkpoint. Private drafts share two names with the live API.
-fn reversible(name: &str, arguments: &Value) -> bool {
+pub(super) fn reversible(name: &str, arguments: &Value) -> bool {
     arguments.get("contractVersion").is_none() && arguments.get("draftId").is_none()
-        && matches!(name, "import_stl" | "update_setup" | "add_operation" | "update_operation" |
-            "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations")
+        && arguments.get("replaceExisting") != Some(&Value::Bool(true))
+        && matches!(name, "create_project" | "set_view" | "show_simulation" | "close_simulation" |
+            "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
+            "reorder_operations" | "select_operations" | "calculate_operations")
 }
 
 pub(crate) enum Notice {
@@ -85,7 +89,7 @@ impl Gate {
         if !access.active || client.expires_at <= now() || changing && access.mode == Mode::Read {
             return None;
         }
-        if !changing || access.mode == Mode::Edits && reversible(name, arguments) {
+        if !changing || access.mode == Mode::Full || access.mode == Mode::Edits && reversible(name, arguments) {
             return Some((access.mode != Mode::Read, epoch));
         }
         // Reserve enough of the authenticated session for both phases before prompting.
@@ -140,7 +144,7 @@ impl Panel {
         let port = listener.local_addr().map_err(|_| "unavailable")?.port();
         let token = fresh_token().map_err(|_| "unavailable")?;
         let policy = Policy::Panel(Gate::new(id, notify));
-        let config = Configuration { enabled: true, port, allow_changes: false };
+        let config = Configuration { enabled: true, port, allow_changes: false, ..Default::default() };
         let core = Core::new(config, token, None, policy, next_id());
         let handle = listen(listener, port, core.clone(), dispatch).map_err(|_| "unavailable")?;
         Ok(Self { core, port, listener: Mutex::new(Some(handle)) })
@@ -150,7 +154,7 @@ impl Panel {
     pub(crate) fn direct(id: String, notify: Notify) -> Result<Self, &'static str> {
         let token = fresh_token().map_err(|_| "unavailable")?;
         let policy = Policy::Panel(Gate::new(id, notify));
-        let config = Configuration { enabled: true, port: 0, allow_changes: false };
+        let config = Configuration { enabled: true, port: 0, allow_changes: false, ..Default::default() };
         let core = Core::new(config, token, None, policy, next_id());
         core.running.store(true, Ordering::SeqCst);
         Ok(Self { core, port: 0, listener: Mutex::new(None) })
@@ -340,8 +344,9 @@ mod tests {
             }
             for args in [json!({}), json!({"contractVersion":2,"draftId":"d"})] {
                 let automatic = args.get("draftId").is_none() && matches!(name,
-                    "import_stl" | "update_setup" | "add_operation" | "update_operation" |
-                    "remove_operation" | "reorder_operations" | "select_operations" | "calculate_operations");
+                    "create_project" | "set_view" | "show_simulation" | "close_simulation" |
+                    "import_stl" | "receive_model" | "update_setup" | "add_operation" | "update_operation" |
+                    "reorder_operations" | "select_operations" | "calculate_operations");
                 let result = gate.authorize(name, &args, client(), Duration::from_millis(1));
                 assert_eq!(result.is_some(), automatic, "{name}");
                 assert_eq!(requests.try_recv().is_ok(), !automatic, "{name}");

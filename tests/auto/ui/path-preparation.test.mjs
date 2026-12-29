@@ -7,6 +7,8 @@ import {fixture} from '../../helpers/adaptive-2d-benchmark-fixtures.mjs';
 import {defaultToolForOperation} from '../../../src/tools/tool-library.js';
 import {threadToolDefaults} from '../../../src/tools/thread-mill.js';
 import {demo,generate} from '../../../src/cam/engine.js';
+import {acceptWorkerEstimate,operationTimeEstimate} from '../../../src/cam/time-estimate.js';
+import {defaultMachineProfile} from '../../../src/machines/machine-profile.js';
 import {simulationMotionSegments} from '../../../src/simulation/simulation.js';
 import {motionDisplayParts,toolpathDisplay} from '../../../src/ui/path-display.js';
 import {preparePathPreview,readPathPreview} from '../../../src/ui/path-preview.js';
@@ -166,6 +168,14 @@ test('a hidden or replaced view, changed revision, or newer generation invalidat
   controller.preparing(face);const [worker]=workers;
   state.view=changed&&{...state.view,...changed};
   worker.onmessage({data:{preview}});assert.ok(worker.stopped);assert.equal(state.redraws,0);assert.ok(!cache.has(face));
+  if(changed?.revision){
+   assert.equal(workers.length,2);
+   const retry=workers[1];
+   assert.equal(retry.request.preview.revision,changed.revision);
+   retry.onmessage({data:{preview:preparePathPreview(face,retry.request.preview)}});
+   assert.equal(state.redraws,1);
+   assert.deepEqual(cache.get(face).segments,expected.segments);
+  }else assert.equal(workers.length,1);
  }
  const {cache,workers,state,controller}=harness();
  controller.preparing(face);const saved=state.view;state.view=null;controller.sync();assert.ok(workers[0].stopped);
@@ -197,4 +207,26 @@ test('editor checks the active tab, setup, session, selection and view before pu
   Object.assign(c,before);
  }
  c.document.hidden=true;assert.equal(c.pathPreviewView(),null);
+});
+
+test('a transferred sample is lazy and the independent tree estimate is bound to the machine and post',()=>{
+ const machine=defaultMachineProfile();
+ const data=run({...input,context:{...input.context,machine},estimatePost:'mach3',preview:ticket});
+ const {estimate,result,preview:packet}=data;
+ const display=readPathPreview(packet,ticket);
+ assert.equal(display.coordinates,packet.coordinates);
+ assert.equal(display.categories,packet.categories);
+ assert.equal(typeof Object.getOwnPropertyDescriptor(display,'segments').get,'function');
+ assert.deepEqual(display.segments,expected.segments);
+ const before=postReference(result);
+ assert.equal(acceptWorkerEstimate(result,machine,'grbl',estimate),false);
+ assert.equal(acceptWorkerEstimate(result,{...machine,rapidFeed:machine.rapidFeed+1},'mach3',estimate),false);
+ for(const invalid of [{safe:null},{duration:-1},{end:[NaN,1,2]},{timingModel:'other'}]){
+  assert.equal(acceptWorkerEstimate(result,machine,'mach3',{...estimate,...invalid}),false);
+ }
+ assert.equal(acceptWorkerEstimate(result,machine,'mach3',estimate),true);
+ const local=operationTimeEstimate(structuredClone(result),undefined,machine,'mach3');
+ assert.deepEqual(operationTimeEstimate(result,undefined,machine,'mach3'),local);
+ assert.equal(postReference(result),before);
+ assert.equal(run({...input,preview:ticket,context:{machine},estimatePost:'custom-a'}).estimate,undefined);
 });

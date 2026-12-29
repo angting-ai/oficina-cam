@@ -50,11 +50,20 @@ export function createPathPreparation({view,cache,createWorker,redraw}){
  function accept(ticket,target,preview){
   if(!pending||pending.ticket!==ticket)return;
   const job=pending;clear();
-  if(!current(job,target))return;
+  if(!current(job,target)){
+   // A rename changes the revision but may not trigger another draw.
+   const active=view();
+   if(job.worker&&active?.target===target&&active.owner===ticket.owner&&!preparing(target))redraw();
+   return;
+  }
   const display=readPathPreview(preview,ticket);
-  if(display)cache.set(target,{...display,source:job.worker?'demand':'calculation'});
+  if(display){
+   display.source=job.worker?'demand':'calculation';
+   cache.set(target,display);
+  }
   else failed.add(target);
   if(job.worker)redraw();
+  return !!display;
  }
  function preparing(target){
   sync();

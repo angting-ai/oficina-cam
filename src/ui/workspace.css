@@ -611,3 +611,7 @@ body[data-tapping=true] :is(#allowance-field,#surface-hint,#mesh-tolerance-field
 #cuts-mount p{white-space:pre-line;color:#d8e8f4}
 #cuts-mount label{display:flex;align-items:flex-start;gap:8px;padding:8px;background:#182533;border-radius:5px}
 #cuts-confirm{flex:none;accent-color:#88cef8}
+
+.draft-fields .operation-coolant{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.draft-fields .operation-coolant select{flex:1;min-width:0;padding:3px 6px;height:28px}
+.operation-coolant:has(select option:checked:disabled){color:var(--warning,#ffc96f)}
