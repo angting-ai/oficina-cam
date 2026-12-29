@@ -244,3 +244,22 @@ test('a saved block result cannot authorize a geometry origin in local, preview 
  await assert.rejects(stageLocalOutput(()=>geo),/zero/);
  await assert.doesNotReject(stageLocalOutput(()=>other));
 });
+
+test('an inspection drawing cannot be staged by a tool batch, a plugin/AI request or another setup',async()=>{
+ const safe=row(1);
+ const blocked={...row(2,2),parameters:row(2,2).result.p,result:null,collisionBlocked:true,
+  inspection:{state:'blocked-collision',hits:[{fixtureId:'vise'}],blocks:[new Float32Array(6)]}};
+ const s=project([safe,blocked]);
+ s.options.separateTools=true;
+ for(const request of [{preview:true},{},{operationIds:[2]},{mode:'assisted'}]){
+  await assert.rejects(stageLocalOutput(()=>s,request),e=>!e.outputReport?.items&&e.code==='PATHS_REQUIRED');
+ }
+ assert.throws(()=>prepareLocalProgram(s,{operationIds:[2]}),{code:'PATHS_REQUIRED'});
+ const a=project([blocked]);
+ const items=[{id:'A',name:'First',state:a,session:{entries:a.entries}},{id:'B',name:'Second',workOffset:'G57'}];
+ const live=()=>({document:s,entries:s.entries}),book={activeId:'B',items};
+ s.entries=[safe];
+ s.options.separateTools=false;
+ Object.assign(s,{setupId:'B',identity:book,book,setups:items,workOffset:'G57',live});
+ await assert.rejects(stageLocalOutput(()=>s,{setupIds:['A','B']}),e=>e.code==='stockRecalculate'&&!e.outputReport?.items);
+});

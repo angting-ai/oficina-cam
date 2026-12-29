@@ -171,7 +171,12 @@ test('a fixture only on the second copy blocks the job, with the first preview s
  const jobs=assemblyChamferJobs(model,settings,job);
  assert.equal(preview(model,jobs[0]).error,undefined);
  assert.equal(preview(model,jobs[1]).error.code,'FIXTURE_COLLISION');
- assert.throws(()=>generate(model,settings,undefined,job),e=>e.code==='FIXTURE_COLLISION');
+ assert.throws(()=>generate(model,settings,undefined,job),e=>{
+  assert.equal(e.inspection.contactOnly,true);
+  assert.deepEqual(e.inspection.blocks,[],'never present a partial multi-part job as complete');
+  assert.equal(e.inspection.hits[0].fixtureId,clamp.id);
+  return e.code==='FIXTURE_COLLISION';
+ });
  const clear=generate(model,settings,undefined,{...job,fixtures:[{...clamp,y:35}]});
  assert.match(gcode(clear),/G1\b/);
 });

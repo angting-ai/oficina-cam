@@ -1,3 +1,4 @@
+import {collisionDrawing} from './collision-inspection.js';
 import {hasSpecialDrillProfile} from '../tools/drill-profile.js';
 // Fixture geometry is independent of the machinable STL and is stored in the
 // model/setup frame: x/y are the centre, z is the bottom, rotation is about +Z.
@@ -275,9 +276,15 @@ export function analyzeFixtureCollisions(result,input,options={}){
  return report;
 }
 
-export function assertFixtureClearance(report){
+export function assertFixtureClearance(report,finalMotion){
  if(!report||!['clear','collision','incomplete'].includes(report.status)||!Array.isArray(report.collisions))throw Error('Verificação de fixadores ausente ou inválida.');
- if(report.collisions.length){const hit=report.collisions[0],component={cutter:'fresa',bearing:'rolamento',neck:'pescoço',body:'corpo da fresa',shank:'haste',holder:'porta-ferramenta'}[hit.component]??'ferramenta',error=Error('Fixador “'+hit.fixtureName+'”: interferência com '+component+' ou com a folga de segurança. Revise a posição do fixador e o percurso.');error.code='FIXTURE_COLLISION';error.fixtureReport=report;throw error;}
+ if(report.collisions.length){const hit=report.collisions[0],component={cutter:'fresa',bearing:'rolamento',neck:'pescoço',body:'corpo da fresa',shank:'haste',holder:'porta-ferramenta'}[hit.component]??'ferramenta',error=Error('Fixador “'+hit.fixtureName+'”: interferência com '+component+' ou com a folga de segurança. Revise a posição do fixador e o percurso.');error.code='FIXTURE_COLLISION';error.fixtureReport=report;
+  if(finalMotion){
+   try{error.inspection=collisionDrawing(report.collisions,finalMotion());}
+   catch{/* Do not replace a failed motion check with a partial drawing. */}
+  }
+  throw error;
+ }
  return report;
 }
 

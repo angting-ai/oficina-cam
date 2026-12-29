@@ -1597,7 +1597,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
   progress?.({message:'Conferindo cortes, entradas, arcos e ligações finais contra os fixadores…'});
   const envelope=tapClearanceEnvelope(result);
   result.fixtureReport=analyzeFixtureCollisions(envelope,fixtures,{segments:simulationMotionSegments(envelope)});
-  assertFixtureClearance(result.fixtureReport);
+  assertFixtureClearance(result.fixtureReport,()=>simulationMotionSegments(envelope));
   if(result.p.adaptive2dFinish&&!result.fixtureReport.complete)throw Error('Informe o alcance, a haste e o porta-ferramenta para verificar o acabamento junto aos fixadores.');
   const contourHelix=profile&&result.pathArcs?.some(row=>row?.[0]?.kind==='helix');
   if(millingHoles||contourHelix||isVerticalProfile(p)&&result.pathArcs.some(arcs=>arcs.length)){
@@ -1606,7 +1606,7 @@ export function generate(model,p,progress,jobContext={},surfaceSort){
    // more closely than the native arc, even within machining tolerance.
    const linear=millingHoles||contourHelix?{...result,motionPost:'linear'}:{...result,pathArcs:undefined};
    const report=analyzeFixtureCollisions(linear,fixtures,{segments:simulationMotionSegments(linear)});
-   assertFixtureClearance(report);
+   assertFixtureClearance(report,()=>simulationMotionSegments(linear));
    result.fixtureReport.linearCheckedSegments=report.checkedSegments;
   }
  }

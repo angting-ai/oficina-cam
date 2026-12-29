@@ -1,3 +1,4 @@
+import {createCollisionInspector} from './simulation-alerts.js';
 import {validateFixtures,fixtureMesh,assertFixtureClearance} from './fixtures.js';
 import {initFixtureUI} from './fixtures-ui.js';
 import {drawFixtureOverlays,pickFixture,pointOnFixturePlane} from './fixtures-view.js';
@@ -34,8 +35,15 @@ export function createFixtureManager({getStock,getOrigin,getTarget,getTargetIden
  const fit=()=>{framing=fixtures.flatMap(f=>fixtureMesh(f).flatMap(t=>[t.slice(0,3),t.slice(3,6),t.slice(6,9)]));};
  const badge=document.createElement('button');badge.id='fixture-viewport-status';badge.className='fixture-viewport-status';badge.type='button';badge.hidden=true;badge.dataset.i18nSkip='';badge.onclick=()=>onOpen?.();
  const busy=()=>!!checking||!!isBusy?.();
- function syncBadge(){badge.hidden=!fixtures.length;badge.dataset.state=checking?'checking':report?.status??'unchecked';badge.textContent=text(checking?'checking':report?.status??'unchecked');}
- function invalidate(){revision++;if(checking){const pending=checking;checking=null;pending.worker.terminate();pending.reject(Error(text('changed')));}report=null;reportIdentity=null;ui?.setReport(null);syncBadge();}
+ let inspectionReport=null;
+ function syncBadge(){
+  const state=checking?'checking':inspectionReport?.status??report?.status??'unchecked';
+  badge.hidden=!fixtures.length;
+  badge.dataset.state=state;
+  badge.textContent=text(state);
+ }
+ const inspection=createCollisionInspector(document);
+ function invalidate(){inspectionReport=null;inspection.reset();revision++;if(checking){const pending=checking;checking=null;pending.worker.terminate();pending.reject(Error(text('changed')));}report=null;reportIdentity=null;ui?.setReport(null);syncBadge();}
  function publish(value,identity=getTargetIdentity?.()){report=value;reportIdentity=identity;ui.setReport(value);syncBadge();onDraw?.();}
  function update(next,{selectedId,reason}={}){if(busy())throw Error(text('changed'));fixtures=validateFixtures(next);if(['add','duplicate','remove'].includes(reason))fit();invalidate();if(selectedId!==undefined)ui.setSelected(selectedId,{notify:false});onChange?.();onDraw?.();}
  const ui=initFixtureUI({getFixtures:()=>fixtures,getStock,isBusy:busy,onChange:update,
@@ -82,14 +90,21 @@ export function createFixtureManager({getStock,getOrigin,getTarget,getTargetIden
   if(old.moved&&!cancel)onChange?.();ui.refresh({force:true});onDraw?.();return true;
  }
  const unsubscribe=subscribeLanguage(syncBadge);
- return {ui,badge,getFixtures:()=>structuredClone(fixtures),getFingerprint:()=>JSON.stringify(fixtures),
+ return {ui,badge,inspection,getFixtures:()=>structuredClone(fixtures),getFingerprint:()=>JSON.stringify(fixtures),
   restore(value=[]){const next=validateFixtures(value);invalidate();fixtures=next;fit();placing=null;gesture=null;ui.setPlacement(false,{notify:false});ui.setSelected(null,{notify:false});ui.refresh({force:true});syncBadge();},
   invalidate,check,isBusy:()=>!!checking,isResultCurrent:value=>fixtureResultMatches(value,fixtures),describeAvoidance:fixturePlanningWarning,assertExport:async target=>{if(!fixtureResultMatches(target,fixtures))throw Error(text('stale'));const next=await check(target);assertFixtureClearance(next);return next;},
   acceptResult(value){if(value?.fixtureFingerprint===JSON.stringify(fixtures)&&value.fixtureReport)publish(value.fixtureReport);},
   refresh(){if(report&&reportIdentity!==getTargetIdentity?.()){report=null;reportIdentity=null;ui.setReport(null);}ui.refresh();syncBadge();},
   setActive(value){const changed=active!==!!value;active=!!value;if(!active){if(gesture)pointerUp(0,0,gesture.id,{cancel:true});placing=null;ui.setPlacement(false,{notify:false});}if(changed)onDraw?.();},
   fit,framingPoints:()=>framing,
-  draw(ctx,projection){project=projection;drawFixtureOverlays(ctx,fixtures,projection,{selectedId:ui.getSelected(),report,editable:active});},
+  draw(ctx,projection,drawings){
+   project=projection;
+   const collisions=drawings?.flatMap(d=>d.hits?.filter(h=>h.fixtureId)??[]);
+   const changed=!!collisions?.length!==!!inspectionReport;
+   inspectionReport=collisions?.length?{status:'collision',collisions}:null;
+   if(changed)syncBadge();
+   drawFixtureOverlays(ctx,fixtures,projection,{selectedId:ui.getSelected(),report:inspectionReport??report,editable:active});
+  },
   pointerDown,pointerMove,pointerUp,cancelPlacement(){placing=null;ui.setPlacement(false,{notify:false});},
   destroy(){invalidate();unsubscribe();ui.destroy();badge.remove();}
  };

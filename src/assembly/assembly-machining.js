@@ -388,7 +388,16 @@ function profiles(stock,settings,parts,all,progress,jobContext,generate,geometry
   fail('wrongArea');
  const children=jobs.map(({part,p,model,job})=>{
   if(manual)p.profileTabPoints=settings.profileTabPoints.filter(point=>inside(part,point,.002));
-  const child=generate(model,p,progress,job);
+  let child;
+  try{child=generate(model,p,progress,job);}
+  catch(error){
+   // A child profile is not a complete multi-part route.
+   if(jobs.length>1&&error.inspection){
+    error.inspection.blocks=[];
+    error.inspection.contactOnly=true;
+   }
+   throw error;
+  }
   verifyOtherParts(child,all.filter(item=>item!==part),stock.size,geometry);
   return child;
  });
@@ -421,7 +430,7 @@ function profiles(stock,settings,parts,all,progress,jobContext,generate,geometry
   stats.limitations=[...new Set(children.flatMap(r=>r.fixtureAvoidance.limitations))];
   result.fixtureAvoidance=stats;
   result.fixtureReport=analyzeFixtureCollisions(result,jobContext.fixtures,{segments:simulationMotionSegments(result)});
-  assertFixtureClearance(result.fixtureReport);
+  assertFixtureClearance(result.fixtureReport,()=>simulationMotionSegments(result));
  }
  return result;
 }

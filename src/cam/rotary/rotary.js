@@ -228,7 +228,12 @@ export function mountRotary(kit,host){
   catch(error){
    const machine=host.state().machine;
    if(r.rotaryExclusion||!error.rotaryHit||machine.rotaryA?.autoAvoid!==true)throw error;
-   const change=kit.planRotaryExclusion(r,error.rotaryHit,session?.config,machine,kit,host.engine,lang(),checkResult);
+   let change;
+   try{change=kit.planRotaryExclusion(r,error.rotaryHit,session?.config,machine,kit,host.engine,lang(),checkResult);}
+   catch(failure){
+    if(failure.code==='NO_ROTARY_EXCLUSION'&&error.inspection)failure.inspection=error.inspection;
+    throw failure;
+   }
    if(!change)throw error;
    if(change.retry){restart(change.retry);return false;}
    verify(change.result);data.result=change.result;
