@@ -106,6 +106,26 @@ const copy={
  }
 };
 
+const ncReader={
+ "pt": "Em Simular → Visualizar NC rotativo, abra um arquivo local. Confira o cilindro em mm, a fresa T e a montagem A/X ou B/Y. Escolha o zero axial no centro ou na extremidade negativa ou positiva e Z0 no eixo ou na superfície. A prévia parte da primeira posição absoluta completa em G0, fora do material. Arraste para girar, use a roda para aproximar e a barra para percorrer o programa.",
+ "en": "Use Simulate → Preview rotary NC to open a local file. Check cylinder dimensions in mm, cutter T and A/X or B/Y mounting. Set axial zero at the center, negative end or positive end and Z0 at the axis or surface. Preview starts at the first complete absolute G0 position outside the stock. Drag to rotate, scroll to zoom and scrub with the slider.",
+ "es": "En Simular → Ver NC rotativo abra un archivo local. Revise el cilindro en mm, la herramienta T y el montaje A/X o B/Y. Elija el cero axial central o en el extremo negativo o positivo y Z0 en el eje o la superficie. La vista parte de la primera posición G0 absoluta completa fuera del material. Arrastre para girar, use la rueda para acercar y la barra para avanzar.",
+ "de": "Unter Simulieren → Rotations-NC ansehen eine lokale Datei öffnen. Zylindermaße in mm, Werkzeug T und Aufspannung A/X oder B/Y prüfen. Axialen Nullpunkt in der Mitte oder am negativen oder positiven Ende und Z0 auf Achse oder Oberfläche wählen. Start an der ersten vollständigen absoluten G0-Position außerhalb des Rohlings. Ziehen dreht, das Mausrad zoomt und der Regler spult.",
+ "it": "In Simula → Anteprima NC rotativo apri un file locale. Controlla cilindro in mm, fresa T e montaggio A/X o B/Y. Scegli lo zero assiale al centro o all’estremità negativa o positiva e Z0 sull’asse o sulla superficie. Si parte dalla prima posizione assoluta completa G0 fuori dal grezzo. Trascina per ruotare, usa la rotella per lo zoom e il cursore per avanzare.",
+ "fr": "Dans Simuler → Aperçu CN rotatif, ouvrez un fichier local. Vérifiez les dimensions en mm, la fraise T et le montage A/X ou B/Y. Placez le zéro axial au centre ou à une extrémité et Z0 sur l’axe ou la surface. Départ à la première position G0 absolue complète hors du brut. Glissez pour pivoter, utilisez la molette pour zoomer et le curseur pour avancer.",
+ "tr": "Simülasyon → Döner NC önizlemesi ile yerel dosyayı açın. Silindirin mm ölçülerini, T takımını ve A/X veya B/Y montajını kontrol edin. Eksen sıfırını merkezde veya eksi ya da artı uçta, Z0 konumunu eksende veya yüzeyde seçin. Önizleme stok dışındaki ilk tam mutlak G0 konumundan başlar. Döndürmek için sürükleyin, fare tekeriyle yakınlaştırın, kaydırıcıyla ilerleyin.",
+ "pl": "W menu symulacji wybierz Podgląd obrotowego NC i otwórz plik lokalny. Sprawdź wymiary walca w mm, frez T i montaż A/X lub B/Y. Ustaw zero w środku albo na ujemnym lub dodatnim końcu oraz Z0 na osi lub powierzchni. Początek to pierwsza pełna pozycja bezwzględna G0 poza materiałem. Przeciągaj, aby obracać, użyj kółka do powiększania i suwaka do przewijania."
+};
+const ncLimits={
+ "pt": "Um único topo reto, esférico ou V de profundidade constante. Eixo transversal em zero. Sem arcos, macros ou trocas durante o corte. A barra indica distância. Remoção aproximada por grade, sem validar colisões ou tempo de máquina. O arquivo é somente leitura e não vira uma operação.",
+ "en": "One flat, ball or constant-depth V cutter. Transverse axis at zero. No arcs, macros or mid-job tool changes. Progress follows distance. Removal is sampled on a grid without collision or machine-time verification. The file stays read-only and creates no operation.",
+ "es": "Una sola fresa plana, esférica o en V a profundidad constante. Eje transversal a cero. Sin arcos, macros ni cambios durante el trabajo. Avance por distancia. Eliminación aproximada en cuadrícula, sin validar colisiones ni tiempo de máquina. Solo lectura, sin crear operaciones.",
+ "de": "Ein Schaft-, Kugel- oder V-Fräser (V nur bei konstanter Tiefe). Querachse auf null. Keine Bögen, Makros oder Werkzeugwechsel im Lauf. Fortschritt nach Strecke, angenäherter Rasterabtrag ohne Kollisions- oder Zeitprüfung. Nur Lesen, kein Arbeitsgang.",
+ "it": "Una fresa piana, sferica o a V a profondità costante. Asse trasversale a zero. Niente archi, macro o cambi durante il lavoro. Progresso per distanza, asportazione stimata su griglia senza verifica delle collisioni o dei tempi macchina. Sola lettura, nessuna operazione creata.",
+ "fr": "Une fraise plate, boule ou en V à profondeur constante. Axe transversal à zéro. Sans arcs, macros ni changement en cours de travail. Progression par distance et enlèvement estimé sur grille, sans vérification des collisions ni du temps machine. Lecture seule, sans créer d’opération.",
+ "tr": "Tek düz, küresel veya sabit derinlikte V freze. Enine eksen sıfırda. Yaylar, makrolar ve iş sırasında takım değişimi desteklenmez. İlerleme mesafeye göre, talaş kaldırma yaklaşık olup çarpışma ve süre doğrulanmaz. Dosya salt okunur, işlem oluşturulmaz.",
+ "pl": "Jeden frez płaski, kulisty lub V na stałej głębokości. Oś poprzeczna na zerze. Bez łuków, makr i zmian narzędzia podczas pracy. Postęp według drogi, usuwanie przybliżone na siatce bez weryfikacji kolizji i czasu. Tylko odczyt, bez tworzenia operacji."
+};
 export function rotaryMounting(lang){
  const guide=copy[lang];
  return `<h2 id="quatro-orientacao">${guide.title}</h2>
@@ -120,6 +140,9 @@ export function rotaryMounting(lang){
 <p>${guide.output}</p>
 <p>${guide.posts}</p>
 <p>${guide.custom}</p>
+<h3 id="external-nc">NC · A/X · B/Y</h3>
+<p>${ncReader[lang]}</p>
+<p>G20/G21 · G90/G91 · G93/G94 · G54 · G0/G1. ${ncLimits[lang]}</p>
 <p class="note">${guide.example}</p>`;
 }
 
