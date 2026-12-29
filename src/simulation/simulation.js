@@ -520,9 +520,13 @@ export function removeSweep(stock,a,b,p){
  const region=stock.region;
  if(region&&(Math.max(a[0],b[0])+boundsRadius<x0||Math.min(a[0],b[0])-boundsRadius>region.x1||
   Math.max(a[1],b[1])+boundsRadius<y0||Math.min(a[1],b[1])-boundsRadius>region.y1))return;
- if(!dovetail&&!slot&&!special&&!profile.threadMill&&!stock.formVoids?.size&&simulationSweep(stock,a,b,p,profile,boundsRadius))return;
  const i0=Math.max(0,Math.ceil((Math.min(a[0],b[0])-boundsRadius-x0)/dx-.5)),i1=Math.min(nx-1,Math.floor((Math.max(a[0],b[0])+boundsRadius-x0)/dx-.5));
  const j0=Math.max(0,Math.ceil((Math.min(a[1],b[1])-boundsRadius-y0)/dy-.5)),j1=Math.min(ny-1,Math.floor((Math.max(a[1],b[1])+boundsRadius-y0)/dy-.5));
+ const before=stock.revision;
+ if(!dovetail&&!slot&&!special&&!profile.threadMill&&!stock.formVoids?.size&&simulationSweep(stock,a,b,p,profile,boundsRadius)){
+  if(stock.revision!==before)stock.markSweep?.(i0,i1,j0,j1);
+  return;
+ }
  let changed=false;
  const thread=profile.threadMill?threadSweep(stock,a,b,p,profile,ux,uy,length2):null;
  const useProfile=special||p.tool==='tapered-ball'||p.tool==='drill'||p.tool==='vbit';
@@ -559,17 +563,54 @@ export function removeSweep(stock,a,b,p){
   if(next<heights[index])changed=true;
   stock.removed+=(heights[index]-next)*dx*dy;heights[index]=next;
  }
- if(changed)stock.revision=(stock.revision??0)+1;
+ if(changed){
+  stock.revision=(stock.revision??0)+1;
+  stock.markSweep?.(i0,i1,j0,j1);
+ }
 }
 export class Simulation {
  constructor(result,options={}){this.result=result;this.timingProfile=options.machine?validateMachineProfile(options.machine):3000;this.options={...options,...(options.machine?{machine:this.timingProfile}:{})};this.plan=simulationPlanSummary(result,this.timingProfile);this.stock=createStock(result,this.options);this.reset();}
- reset(){this.safety?.reset();this.stock.heights.set(this.stock.initialHeights);this.stock.formVoids?.clear();this.stock.removed=0;this.stock.revision=(this.stock.revision??0)+1;this.stock.voidChanges?.fill(this.stock.revision);this.time=0;this.index=0;this.position=this.plan.start.slice();this.kind='ready';this.pathIndex=0;this.operationIndex=0;this.cursor=simulationMotionSegments(this.result,this.timingProfile);this.segment=null;this.lastSegment=null;}
+ reset(){this.background?.cancel();this.rebuild=null;this.safety?.reset();this.stock.heights.set(this.stock.initialHeights);this.stock.formVoids?.clear();this.stock.removed=0;this.stock.revision=(this.stock.revision??0)+1;this.stock.voidChanges?.fill(this.stock.revision);this.time=0;this.index=0;this.position=this.plan.start.slice();this.kind='ready';this.pathIndex=0;this.operationIndex=0;this.cursor=simulationMotionSegments(this.result,this.timingProfile);this.segment=null;this.lastSegment=null;}
  get currentSegment(){if(!this.segment&&this.index<this.plan.segmentCount)this.segment=this.cursor.next().value;return this.segment??this.lastSegment;}
  get currentParameters(){return this.result.operations?.[this.operationIndex].result.p??this.result.p;}
+ frameState(){
+  const {time,position,index,kind,pathIndex,operationIndex,currentSegment}=this;
+  const {removed,revision}=this.stock;
+  return {time,position,index,kind,pathIndex,operationIndex,currentSegment,removed,revision,
+   monitor:this.safety.checkpoint()};
+ }
+ restoreFrame(state){
+  const {time,position,index,kind,pathIndex,operationIndex,currentSegment,removed,revision,monitor}=state;
+  Object.assign(this.stock,{revision,removed});
+  Object.assign(this,{time,position,index,kind,pathIndex,operationIndex});
+  this.segment=index<this.plan.segmentCount?currentSegment:null;
+  this.lastSegment=currentSegment;this.cursor=null;this.rebuild=null;
+  this.safety.restore(monitor);
+ }
+ // Rebuild the generator at the acknowledged segment without milling twice.
+ // Bound this work on the UI thread. A worker can do it in one turn.
+ restoreCursor(maxSegments=Infinity,budgetMs=Infinity,started=performance.now()){
+  const state=this.rebuild??={cursor:simulationMotionSegments(this.result,this.timingProfile),index:0};
+  let count=0;
+  while(state.index<this.index){
+   state.last=state.cursor.next().value;
+   state.index++;
+   if(++count>=maxSegments||performance.now()-started>=budgetMs)return false;
+  }
+  this.cursor=state.cursor;
+  this.lastSegment=state.last;
+  this.segment=null;
+  this.rebuild=null;
+  return true;
+ }
  advance(target,maxSegments=300,budgetMs=12){
  target=Math.max(0,Math.min(this.plan.duration,target));if(target<this.time-1e-8)this.reset();
   if(this.safety?.paused)return Math.abs(target-this.time)<1e-7;
  const started=performance.now();let count=0;
+ if(!this.cursor){
+  if(this.time>=target-1e-9)return true;
+  if(!this.restoreCursor(maxSegments,budgetMs,started))return false;
+ }
  while(this.time<target-1e-9&&this.index<this.plan.segmentCount){
   const s=this.currentSegment;
   let end=Math.min(target,s.end);

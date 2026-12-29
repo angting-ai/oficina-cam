@@ -1,6 +1,6 @@
 import {stockMargins} from '../geometry/stock.js';
 import {drawingLength} from '../ui/unit-display.js';
-import {componentGeometry} from '../safety/fixtures.js';
+import {componentBounds,componentGeometry} from '../safety/fixtures.js';
 import {sweptTaperHeight} from './simulation.js';
 import {cutterProfile,isUndercutTool,isSpecialMill} from '../tools/cutter.js';
 
@@ -34,7 +34,7 @@ function toolShape(p){
   return {name:c.name,radius:c.radius,rings,flared};
  });
  if(components[0].lateral)parts.sort((a,b)=>a.rings[0].z-b.rings[0].z);
- const bounds={height:Math.max(...components.map(c=>c.high)),radius:Math.max(...components.map(c=>c.radius))};
+ const bounds=componentBounds(components);
  return lastShape={key:Object.fromEntries(shapeKeys.map(k=>[k,p[k]])),points,parts,bounds,incomplete:missing.length>0};
 }
 
