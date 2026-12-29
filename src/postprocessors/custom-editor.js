@@ -33,7 +33,7 @@ const sections={
  ],
  power:[
   ['power','spindle spinDelay @speed @spindleCW @spindleCCW @stop @dwell dwellUnit'],
-  ['coolantMode','coolantMode @flood @mist @coolantOff','coolantHint']
+  ['coolantMode','coolantMode @flood @mist @air @coolantOff','coolantHint']
  ],
  coordinates:[
   ['coordinates','positioning @origin @setupChange'],
@@ -248,8 +248,9 @@ export function openCustomEditor({language='en',onChange=()=>{},profile}={}){
    if(key==='toolNames')input.placeholder='1=END_MILL_4\n2=BALL_4';
    if(template)input.onfocus=()=>{selectedTemplate=input;eventChoice.value=key;if(showVars)renderVariables();};
    if(['description','toolNames','rapid','linear','cw','ccw','ramp'].includes(key))box.className='pe-wide';
-   input.value=template?draft.templates[key]:draft[key];box.append(el('span',null,label(key)),input);
+   input.value=template?draft.templates[key]??'':draft[key];box.append(el('span',null,label(key)),input);
   }
+  if(draft.cps&&key==='air')box.hidden=true;
   if(draft.cps?.dialect&&['helical','continuous','exact','indexed','simultaneous','toolMode','dwellUnit'].includes(key)){
    input.disabled=true;box.title=cpsText('locked');
   }
@@ -273,7 +274,7 @@ export function openCustomEditor({language='en',onChange=()=>{},profile}={}){
     if(options[key]||checked)for(const other of content.querySelectorAll('[data-field]')){
      if(other===input)continue;
      const id=other.dataset.field.slice(1);
-     if(other.dataset.field.startsWith('@'))other.value=draft.templates[id];
+     if(other.dataset.field.startsWith('@'))other.value=draft.templates[id]??'';
      if(other.type==='checkbox'&&!workOffsets.includes(id))other.checked=draft[id];
     }
    }

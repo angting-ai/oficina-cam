@@ -41,6 +41,16 @@ export async function importImageRelief(buffer,previous,doc=document,context={})
    ${newRelief?reliefEditorPanel:''}
    <footer class="image-import-footer"><p id="relief-size" role="status"></p><div class="library-actions"><button type="button" id="relief-cancel">Cancelar</button><button value="import" id="relief-accept">Criar relevo</button></div></footer></form>`;
   const el=id=>dialog.querySelector('#'+id),num=id=>el(id).valueAsNumber;
+  // The photo editor bypasses the operation footer. Keep its choice local
+  // to the dialog until acceptance without touching a pending CAM draft.
+  const coolant=doc.getElementById?.('operation-coolant')?.closest?.('label')?.cloneNode(true);
+  if(coolant){
+   const select=coolant.querySelector('select');
+   select.id='photo-coolant';
+   select.value=context.coolant??'';
+   coolant.querySelector('span').removeAttribute('id');
+   el('photo-tool').closest('label').after(coolant);
+  }
   const sourceWidth=bitmap.width,sourceHeight=bitmap.height,saved=context.edit?.photo;
   const initialCrop=saved?.crop??previous?.crop??{x:0,y:0,w:sourceWidth,h:sourceHeight};
   for(const key of ['x','y','w','h'])el('crop-'+key).value=initialCrop[key];
@@ -166,7 +176,7 @@ export async function importImageRelief(buffer,previous,doc=document,context={})
    return {...pending,vectorEditor:validateVectorEditor({...pending.vectorEditor,original},pending.drawing)};
   }
   if(pending.mode==='editor')return {...pending,material:editor.material};
-  if(mode==='photo')return {...pending,material:photo.material,photo:{...pending.photo,name:context.name,original:saved?.original??photoEncode(new Uint8Array(buffer))}};
+  if(mode==='photo')return {...pending,coolant:el('photo-coolant')?.value||undefined,material:photo.material,photo:{...pending.photo,name:context.name,original:saved?.original??photoEncode(new Uint8Array(buffer))}};
   return {...pending,model:reliefMesh(raster,cropValue().h/cropValue().w,pending.settings)};
  }finally{editor?.close();unsubscribeToolLabels?.();photo?.close();vector?.close();bitmap.close();dialog.remove();}
 }

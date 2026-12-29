@@ -61,7 +61,7 @@ import {isLateralForm,isSpecialMill,isMillCompatible,isSlotTool,isUndercutTool,c
 import {buildArea,restrictArea} from './2d/area.js';
 import {ncTranslator} from '../postprocessors/nc-language.js';
 import {ncHeaderMessages} from './nc-header-messages.js';
-import {getPostProcessor,postOutputLine,postProcessLines,ncMotionComment,ncHeaderLines,checkPostOptions,coolantLines,assertNcUnits,ncOutputFormat} from '../postprocessors/post-processors.js';
+import {getPostProcessor,postOutputLine,postProcessLines,ncMotionComment,ncHeaderLines,checkPostOptions,resolveOperationCoolant,coolantLines,assertNcUnits,ncOutputFormat} from '../postprocessors/post-processors.js';
 import {validateFixtures,analyzeFixtureCollisions,assertFixtureClearance} from '../safety/fixtures.js';
 import {createFixtureObstacles} from '../safety/fixture-obstacles.js';
 import {applyFixtureAvoidance} from '../safety/fixture-paths.js';
@@ -1003,7 +1003,7 @@ export function* gcodeLines(result,options={}){
  const post=getPostProcessor(options.postProcessor);
  checkPostOptions(post,options);
  if(post.custom){
-  const entry={result,toolNumber:options.toolNumber??result.p.toolNumber,name:options.operationName??result.p.operation};
+  const entry={result,coolant:options.operationCoolant,toolNumber:options.toolNumber??result.p.toolNumber,name:options.operationName??result.p.operation};
   yield* customProgramLines([{program:{operations:[entry]},workOffset:options.workOffset??'G54'}],post.profile,{...options,single:true});
   return;
  }
@@ -1011,9 +1011,10 @@ export function* gcodeLines(result,options={}){
   yield* positionedNativeLines(inner=>gcodeLines(result,inner),result,post,options,result.origin??resolveOrigin(result.modelSize,result.p));
   return;
  }
+ const coolant=resolveOperationCoolant(post,{coolant:options.operationCoolant},options);
  const emit=()=>{
   const lines=postOperationLines(result,options);
-  if(post.id!=='estlcam')return coolantLines(lines,options.coolant);
+  if(post.id!=='estlcam')return coolantLines(lines,coolant);
   const origin=result.origin??resolveOrigin(result.modelSize,result.p);
   return estlcamEquipment(lines,options,Number(ncOutputFormat(options).z(result.p.safe-origin.position[2])));
  };

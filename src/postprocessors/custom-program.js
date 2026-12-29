@@ -7,7 +7,7 @@ import {resolveOrigin,generate,demo} from '../cam/engine.js';
 import {cpsRetractProfile,runCpsLocal,runCpsSandbox} from './cps-profile.js';
 import {verifyCpsOutput} from './cps-verify.js';
 import {cpsPositioning} from './cps-positioning.js';
-import {checkCpsCoolant,assertNcUnits} from './post-processors.js';
+import {resolveOperationCoolant,checkCpsCoolant,assertNcUnits} from './post-processors.js';
 import {isLateralForm} from '../tools/cutter.js';
 
 function problem(text){throw Error('OFPOST · '+text);}
@@ -94,6 +94,7 @@ function renderer(p){
  return {block,comment};
 }
 function entriesFor(jobs,p,options){
+ if(p.cps)checkCpsCoolant(p,options.coolant);
  if(!Array.isArray(jobs)||!jobs.length)problem('empty program');
  const aliases=customToolAliases(p),keys=new Map(),names=new Map(),all=[];
  for(const [index,job] of jobs.entries()){
@@ -123,7 +124,8 @@ function entriesFor(jobs,p,options){
    if(p.toolBy==='name'&&p.toolMode!=='single'&&!toolName)problem('T'+n+' · {toolName}');
    const safeZ=r.customRotary?.safeZ??Number((q.safe-(r.origin??resolveOrigin(r.modelSize,q)).position[2]).toFixed(3));
    if(!Number.isFinite(safeZ))problem('safeZ');
-   all.push({result:r,setupChange:!!index&&!i,inProgram:!options.single,values:{
+   const coolant=resolveOperationCoolant({profile:p},e,options);
+   all.push({result:r,coolant,setupChange:!!index&&!i,inProgram:!options.single,values:{
     programNumber:p.programNumber,programName:p.programName,operationName:identifier(e.name??q.operation),tool:n,toolName,
     diameter:q.diameter,rpm:q.rpm,lengthOffset:p.lengthOffset||n,cuttingEdge:p.cuttingEdge,safeZ,workOffset
    }});
@@ -141,7 +143,7 @@ function* emit(entries,p){
  yield* block('fileStart',start);yield* block('programStart',start);
  yield* block('stop',start);
  let prior;
- for(const {result:r,values:v,setupChange,inProgram} of entries){
+ for(const {result:r,coolant,values:v,setupChange,inProgram} of entries){
   const changed=v.tool!==prior?.tool;
   if(setupChange)yield* block('setupChange',v);
   if(r.customRotary?.warning)yield* comment(r.customRotary.warning);
@@ -161,7 +163,7 @@ function* emit(entries,p){
   }
   function* stop(){
    if(!running)return;
-   if(p.coolantMode!=='off')yield* block('coolantOff',v);
+   if(coolant!=='off')yield* block('coolantOff',v);
    yield* block('stop',v);running=false;
   }
   yield* control(r.p.pathControl==='exact');
@@ -183,7 +185,7 @@ function* emit(entries,p){
    if(!running&&!['rapid','retract'].includes(key)){
     yield* block('speed',v);yield* block(p.spindle==='cw'?'spindleCW':'spindleCCW',v);
     if(p.spinDelay>0)yield* block('dwell',{...v,dwell:p.spinDelay});
-    if(p.coolantMode!=='off')yield* block(p.coolantMode,v);
+    if(coolant!=='off')yield* block(coolant,v);
     yield* block('cutStart',v);running=true;
    }
    if((event.plane??'xy')!==plane){plane=event.plane??'xy';yield* block('plane'+plane.toUpperCase(),v);}
@@ -199,10 +201,10 @@ function* emit(entries,p){
 }
 // Build the authoritative motion stream once. The isolated engine gets only
 // a serialized copy, never the CAM results, project, or machine handles.
-function cpsTask(entries,p,coolant){
+function cpsTask(entries,p){
  if(!p.cps)problem('CPS');
  let count=0;
- const sections=entries.map(({result,values,setupChange,inProgram})=>{
+ const sections=entries.map(({result,coolant,values,setupChange,inProgram})=>{
   const q=result.p,events=[];
   if(p.cps.dialect&&(setupChange||result.customRotary))throw Error('CPS · XYZ single setup');
   if(result.dovetailTrace||result.formLateral||isLateralForm(q)||['dovetail','t-slot','keyhole'].includes(q.tool))
@@ -232,7 +234,7 @@ function cpsTask(entries,p,coolant){
 function prepareCpsJob(entries,p,options){
  // Only pass the requested state to the script. The native M-code wrapper
  // must never be applied to a CPS stream, even for a multi-operation job.
- const task=cpsTask(entries,p,checkCpsCoolant(p,options.coolant));
+ const task=cpsTask(entries,p);
  const context=cpsPositioning(entries,task.config.sections,p,options);
  if(context.returnAxes)task.config.returnAxes={...context.returnAxes};
  task.config.outputUnit=options.outputUnit??'mm';
@@ -279,9 +281,11 @@ export async function cpsJobLines(jobs,profile,options={}){
 }
 export async function cpsTargetLines(r,profile,options={}){
  if(r.rotaryNC&&r.rotaryNC.postProcessor!==profile.id)problem('mixed post revisions');
- const operations=r.rotaryNC?customRotaryEntries(r.rotaryNC,profile):r.operations??[
-  {result:r,toolNumber:options.toolNumber,name:options.operationName}
+ let operations=r.rotaryNC?customRotaryEntries(r.rotaryNC,profile):r.operations??[
+  {result:r,coolant:options.operationCoolant,toolNumber:options.toolNumber,name:options.operationName}
  ];
+ if((r.jointProgram||r.formProgram)&&options.operationCoolant!==undefined)
+  operations=operations.map(e=>({...e,coolant:options.operationCoolant}));
  return cpsJobLines([{program:{operations},workOffset:options.workOffset}],profile,{...options,single:!r.operations&&!r.rotaryNC});
 }
 export function* customProgramLines(jobs,profile,options={}){

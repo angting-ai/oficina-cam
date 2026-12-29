@@ -17,6 +17,23 @@ assert.deepEqual(opened.draft.parameters.profileTabPoints,[[5,0]]);
 assert.equal(opened.operations[1].parameters.profileTabs,false);
 assert.equal(opened.operations[1].parameters.profilePassMode,'single');
 assert.equal(opened.operations[0].parameters.silhouetteSide,undefined,'legacy projects retain their unspecified side for the strategy default');
+// A dry legacy selection inherits the post. An explicit override must
+// survive a round trip and be refused by clients that would drop it.
+assert.equal(Object.hasOwn(opened.operations[0],'coolant'),false);
+for(const coolant of ['off','flood','mist','air']){
+ const payload=serializeProject({...state,draft:{...state.draft,coolant:'mist'},
+  operations:[{...state.operations[0],coolant},state.operations[1]]});
+ const saved=parseProject(payload);
+ assert.equal(saved.draft.coolant,'mist');
+ assert.equal(saved.operations[0].coolant,coolant);
+ assert.equal(Object.hasOwn(saved.operations[1],'coolant'),false);
+ const data=JSON.parse(payload);
+ assert.equal(data.version,53);
+ data.version=data.coolantBaseVersion;
+ delete data.coolantBaseVersion;
+ assert.throws(()=>parseProject(JSON.stringify(data)));
+}
+assert.throws(()=>serializeProject({...state,draft:{...state.draft,coolant:'M8'}}));
 // Direction and helix eligibility survive round trips without changing old projects.
 for(const choice of ['auto','climb','conventional']){
  const p={...parameters,profileDirection:choice,profilePassMode:'continuous',profileRampStep:.5,profileRampFeed:720};

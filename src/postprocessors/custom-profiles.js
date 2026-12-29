@@ -60,7 +60,7 @@ function checkedUnits(value){
 }
 const rootVars=['programName','programNumber'],common=[...rootVars,'rpm','tool','toolName','diameter','lengthOffset','cuttingEdge','safeZ','workOffset','operationName'];
 const coords=['x','y','z'],moves=['rapid','linear','ramp','retract','cw','ccw','index'];
-export const templateVariables=Object.fromEntries(Object.keys(defaults).map(key=>{
+export const templateVariables=Object.fromEntries([...Object.keys(defaults),'air'].map(key=>{
  const extra=({index:['a','feed'],rapid:[...coords,'a'],linear:[...coords,'a','feed'],ramp:[...coords,'a','feed'],
   retract:['z'],cw:[...coords,'i','j','k','radius','feed'],ccw:[...coords,'i','j','k','radius','feed'],
   dwell:['dwell'],preselect:['nextTool','nextToolName']})[key]??[];
@@ -213,9 +213,19 @@ export function validateProfile(input){
   p.units=checkedUnits(input.units);
  }
  customToolAliases(p);
- shape(input.templates,Object.keys(defaults),'templates');
+ shape(input.templates,[...Object.keys(defaults),'air'],'templates');
  const t=p.templates={};
  for(const key of Object.keys(defaults))t[key]=validateBlock(key,input.templates[key],p);
+ // No default air mapping. Only an explicit, distinct auxiliary command
+ // may enable air. CPS and old declarative profiles remain byte-compatible.
+ if(input.templates.air!==undefined&&input.templates.air!==''){
+  if(input.cps)fail('air','CPS');
+  t.air=validateBlock('air',input.templates.air,p);
+  const other=Object.entries(t).filter(([key])=>key!=='air').map(([,value])=>value).join('\n');
+  const conflict=[...other.matchAll(/M\s*=?\s*\+?(\d+(?:\.\d+)?)/gi)].some(m=>Number(m[1])===Number(t.air.slice(1)));
+  if(!/^M[1-9]\d{1,2}$/.test(t.air)||conflict||/^M(?:17|19|29|30|48|49|60|98|99)$/.test(t.air))fail('air');
+  if(!t.coolantOff)fail('coolantOff','required');
+ }
  function need(key,...vars){
   if(!t[key])fail(key,'required');
   for(const v of vars)if(!t[key].includes('{'+v+'}'))fail(key,'missing {'+v+'}');

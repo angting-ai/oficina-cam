@@ -105,6 +105,40 @@ export function cpsSupportsCoolant(profile,mode){
  if(mode==='flood')return ['estlcam','grbl','mach3mill','uccnc'].includes(dialect);
  return mode==='mist'&&(dialect==='mach3mill'||dialect==='uccnc');
 }
+// The output dialog supplies a legacy default. An operation can explicitly
+// turn it off. Declarative posts own their commands; CPS owns its output.
+function declaredCoolant(templates,mode){
+ const start=templates[mode]?.trim(),stop=templates.coolantOff?.trim();
+ if(!start||!stop||start.toUpperCase()===stop.toUpperCase())return false;
+ // Keep older general-purpose templates readable. Only offer per-operation
+ // switching if neither channel contains a recognizable conflicting command.
+ const words=s=>[...s.matchAll(/M\s*=?\s*\+?(\d+(?:\.\d+)?)/gi)].map(m=>Number(m[1]));
+ const on=words(start),off=words(stop);
+ const forbidden=new Set([0,1,2,3,4,5,6,17,19,29,30,48,49,60,98,99]);
+ return !on.some(m=>forbidden.has(m)||m===9||off.includes(m))&&!off.some(m=>forbidden.has(m)||m===7||m===8);
+}
+export function operationCoolantModes(post){
+ const profile=post.profile;
+ const modes=['off'];
+ for(const mode of ['flood','mist','air']){
+  const supported=profile?.cps?cpsSupportsCoolant(profile,mode):
+   profile?declaredCoolant(profile.templates,mode):post.coolant&&mode!=='air';
+  if(supported)modes.push(mode);
+ }
+ return modes;
+}
+export function resolveOperationCoolant(post,entry,options={}){
+ const profile=post.profile;
+ const fallback=profile&&!profile.cps?profile.coolantMode:options.coolant;
+ const mode=entry.coolant===undefined?fallback??'off':entry.coolant;
+ if(profile&&!profile.cps&&entry.coolant===undefined)return profile.coolantMode;
+ if(operationCoolantModes(post).includes(mode))return mode;
+ const i=['pt','en','es','de','it','fr','ru','tr','pl'].indexOf(options.uiLanguage??options.language);
+ const label=['Refrigeração incompatível','Unsupported coolant','Refrigeración incompatible','Kühlung nicht unterstützt',
+  'Refrigerante non supportato','Arrosage non pris en charge','Неподдерживаемая СОЖ','Soğutma desteklenmiyor',
+  'Nieobsługiwane chłodzenie'][i<0?1:i];
+ throw Error([label,post.name??profile?.name,entry.name].filter(Boolean).join(' · '));
+}
 export function checkCpsCoolant(profile,mode){
  const coolant=mode??'off';
  if(!cpsSupportsCoolant(profile,coolant))throw Error('Refrigeração inválida para este pós-processador.');
@@ -126,14 +160,21 @@ export function checkPostOptions(post,options,xyzProgram=false,toolCheckOnly=fal
 // Wrap the final stream, including native motion, so no coolant is left
 // running at tool changes, setup pauses or a stopped rotary index.
 export function* coolantLines(lines,mode){
- if(!mode||mode==='off'){yield* lines;return;}
- const start=mode==='mist'?'M7':'M8';
- let on=false;
+ const modes=Array.isArray(mode)?mode:null;
+ if(!mode||mode==='off'||modes?.every(item=>item==='off')){yield* lines;return;}
+ let on=false,index=0;
  for(const line of lines){
   if(on&&line==='M5'){yield 'M9';on=false;}
   yield line;
-  if(/^S\d+ M[34]$/.test(line)){yield start;on=true;}
+  if(/^S\d+ M[34]$/.test(line)){
+   const requested=modes?modes[index++]:mode;
+   if(requested==='off')continue;
+   if(!['mist','flood'].includes(requested))throw Error('Coolant · M3/M4');
+   yield requested==='mist'?'M7':'M8';
+   on=true;
+  }
  }
+ if(on||modes&&index!==modes.length)throw Error('Coolant · M5');
 }
 export function linuxCncBlendTolerance(p){
  const tolerance=typeof p.meshTolerance==='number'&&Number.isFinite(p.meshTolerance)&&p.meshTolerance>0?Math.min(.01,p.meshTolerance):.01;
@@ -686,6 +727,7 @@ export function* postRotaryLines(emit,post,operations,engine,options={}){
  }
  if(!post.indexed)throw Error('Use a exportação indexada 3+1 para operações com eixo A.');
  checkPostOptions(post,options,post.rotaryTools===true);
+ const modes=operations.map(entry=>resolveOperationCoolant(post,entry,options));
  const manual=post.manualPause&&options.manualPause===true,managed=options.controllerTools===true;
  if(post.id==='mach4')engine.validateMach4Tools(operations);
  else if(post.id!=='mach3'||manual)engine.validateControllerProgram({operations},post,manual,managed);
@@ -693,8 +735,8 @@ export function* postRotaryLines(emit,post,operations,engine,options={}){
  const {language,outputUnit}=options,context={language,outputUnit,format,ncTranslator,ncOperationName,ncToolName,ddcsArcs:post.ddcsIndexed&&options.ddcsArcs===true};
  function blocks(){
   const source=manual?manualRotaryBlocks(emit(context),language):managed?managedRotaryBlocks(emit(context),operations,language,format):emit(context);
-  if(post.id==='masso')return coolantLines(massoRotaryBlocks(source,post,language,options.massoMotion,operations,format,frame),options.coolant);
-  return post.id==='mach3'?source:coolantLines(controllerBlocks(source,post,true,language,options.ddcsIndex,context.ddcsArcs,format,frame,managed),options.coolant);
+  if(post.id==='masso')return coolantLines(massoRotaryBlocks(source,post,language,options.massoMotion,operations,format,frame),modes);
+  return post.id==='mach3'?source:coolantLines(controllerBlocks(source,post,true,language,options.ddcsIndex,context.ddcsArcs,format,frame,managed),modes);
  }
  for(const line of blocks()){/* preflight */}
  yield* blocks();

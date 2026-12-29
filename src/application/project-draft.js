@@ -78,7 +78,7 @@ export function createProjectDraft({state,publish,uuid=()=>crypto.randomUUID()},
    if(prior&&!row.needsAreaReview&&JSON.stringify(prior.parameters)===JSON.stringify(row.parameters))
     return {...prior,name:row.name,toolNumber:row.toolNumber,selected:row.selected!==false};
    changed.push(id);
-   return {id,name:row.name,toolNumber:row.toolNumber,selected:row.selected!==false,
+   return {id,name:row.name,coolant:prior?.coolant,toolNumber:row.toolNumber,selected:row.selected!==false,
     parameters:structuredClone(row.parameters),result:null,needsAreaReview:!!row.needsAreaReview};
   });
   entries=invalidateMachiningDependencies(next,entries,changed);

@@ -89,6 +89,16 @@ const projectVectorPocketVersion=49;
 const projectOriginVersion=50;
 // Older readers would silently drop the operator's choice of milling direction.
 const projectContourVersion=52;
+// An older reader must not silently replace a stored choice with a global command.
+const projectCoolantVersion=53;
+function usesOperationCoolant(data){
+ return data.draft?.coolant!==undefined||Array.isArray(data.operations)&&data.operations.some(e=>e?.coolant!==undefined);
+}
+function projectCoolant(item){
+ if(item.coolant===undefined)return {};
+ if(!['off','mist','flood','air'].includes(item.coolant))throw Error('OF CAM · coolant');
+ return {coolant:item.coolant};
+}
 const usesContourDirection=doc=>projectInputs(doc.draft)?.profileDirection!==undefined||
  Array.isArray(doc.operations)&&doc.operations.some(item=>projectInputs(item)?.profileDirection!==undefined);
 // A reader unaware of the wall reserve would silently rough up to the wall.
@@ -890,13 +900,13 @@ function projectState(input,originalModel,layoutVersion=0,writing=false,encodeMe
    setup.originGeometry=reviewOrigin(setup,source,originalModel,model,assembly).originGeometry;
   }
  }
- const draftInput=projectObject(input.draft,'Operação atual'),draft={parameters:projectParameters(draftInput.parameters,triangleCount,budget,{draft:true}),name:projectText(draftInput.name??'','Nome da operação atual',80,true),toolNumber:projectNumber(draftInput.toolNumber,'Número da ferramenta atual',100000000,true),editingId:draftInput.editingId===null||draftInput.editingId===undefined?null:projectInteger(draftInput.editingId,'Identificador da edição',1,Number.MAX_SAFE_INTEGER),editingDirty:projectBool(draftInput.editingDirty??false,'Estado da edição'),pending:draftInput.pending===undefined?false:projectBool(draftInput.pending,'Operação atual pendente'),needsAreaReview:projectBool(draftInput.needsAreaReview??false,'Revisão da área atual')};
+ const draftInput=projectObject(input.draft,'Operação atual'),draft={...projectCoolant(draftInput),parameters:projectParameters(draftInput.parameters,triangleCount,budget,{draft:true}),name:projectText(draftInput.name??'','Nome da operação atual',80,true),toolNumber:projectNumber(draftInput.toolNumber,'Número da ferramenta atual',100000000,true),editingId:draftInput.editingId===null||draftInput.editingId===undefined?null:projectInteger(draftInput.editingId,'Identificador da edição',1,Number.MAX_SAFE_INTEGER),editingDirty:projectBool(draftInput.editingDirty??false,'Estado da edição'),pending:draftInput.pending===undefined?false:projectBool(draftInput.pending,'Operação atual pendente'),needsAreaReview:projectBool(draftInput.needsAreaReview??false,'Revisão da área atual')};
  if(draftInput.rotationInputs!==undefined)draft.rotationInputs=projectVector(draftInput.rotationInputs,3,'Ângulos pendentes',360000,true);
  if(draftInput.rotationPending!==undefined)draft.rotationPending=projectBool(draftInput.rotationPending,'Orientação pendente');
  if(!Array.isArray(input.operations)||input.operations.length>projectMaxOperations)throw Error('O projeto deve conter até 20 operações.');
  // Older projects processed every operation. Preserve that default only when
  // selection is absent; malformed explicit values must not enable machining.
- const ids=new Set(),operations=input.operations.map(item=>{projectObject(item,'Operação cadastrada');const id=projectInteger(item.id,'Identificador de operação',1,Number.MAX_SAFE_INTEGER);if(ids.has(id))throw Error('Identificador de operação repetido.');ids.add(id);return {id,name:projectText(item.name,'Nome da operação',80),toolNumber:projectInteger(item.toolNumber,'Número da ferramenta',1,999),parameters:projectParameters(item.parameters??item.result?.p,triangleCount,budget),needsAreaReview:projectBool(item.needsAreaReview??false,'Revisão da área'),selected:item.selected===undefined?true:projectBool(item.selected,'Seleção da operação')};});
+ const ids=new Set(),operations=input.operations.map(item=>{projectObject(item,'Operação cadastrada');const id=projectInteger(item.id,'Identificador de operação',1,Number.MAX_SAFE_INTEGER);if(ids.has(id))throw Error('Identificador de operação repetido.');ids.add(id);return {id,...projectCoolant(item),name:projectText(item.name,'Nome da operação',80),toolNumber:projectInteger(item.toolNumber,'Número da ferramenta',1,999),parameters:projectParameters(item.parameters??item.result?.p,triangleCount,budget),needsAreaReview:projectBool(item.needsAreaReview??false,'Revisão da área'),selected:item.selected===undefined?true:projectBool(item.selected,'Seleção da operação')};});
  if(draft.editingId!==null&&!ids.has(draft.editingId))throw Error('A operação em edição não existe no projeto.');
  for(const {parameters:p,toolNumber} of operations){
   if(wantsFormRough(p)&&p.formFinishNumber!==toolNumber)throw formSequenceError();
@@ -1109,6 +1119,11 @@ function projectCheckMachining(entries){
  return used;
 }
 function projectConfigurationVersionValid(state){
+ if(state.version===projectCoolantVersion){
+  const base=state.coolantBaseVersion;
+  if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectCoolantVersion)return false;
+  state={...state,version:base};
+ }
  if(state.version===projectContourVersion){
   const base=state.contourBaseVersion;
   if(!Number.isInteger(base)||base<PROJECT_VERSION||base>=projectContourVersion)return false;
@@ -1513,6 +1528,10 @@ function projectFileData(input,encodeMesh=projectEncodeModel){
   protection.contourBaseVersion=protection.version??fileVersion.version;
   protection.version=projectContourVersion;
  }
+ if(usesOperationCoolant(state)){
+  protection.coolantBaseVersion=protection.version??fileVersion.version;
+  protection.version=projectCoolantVersion;
+ }
  return {format:PROJECT_FORMAT,...fileVersion,...protection,...metadata,model:encoded,...(drawing?{drawing}:{})};
 }
 // Legacy readers must reject assisted files instead of silently opening
@@ -1561,6 +1580,14 @@ export function parseProject(raw,{lazyConfigurations=false,externalTransfer=fals
  return {...projectReadData(data),...units};
 }
 function projectReadData(data,drawingModel){
+ const coolant=data.version===projectCoolantVersion;
+ if(coolant!==usesOperationCoolant(data)||coolant!==Object.hasOwn(data,'coolantBaseVersion')||
+    coolant&&(!Number.isInteger(data.coolantBaseVersion)||data.coolantBaseVersion<PROJECT_VERSION||data.coolantBaseVersion>=projectCoolantVersion))
+  throw Error('Formato ou versão de projeto não reconhecido.');
+ if(coolant){
+  data.version=data.coolantBaseVersion;
+  delete data.coolantBaseVersion;
+ }
  const contour=data.version===projectContourVersion;
  if(contour!==usesContourDirection(data)||contour!==Object.hasOwn(data,'contourBaseVersion')||
     contour&&(!Number.isInteger(data.contourBaseVersion)||data.contourBaseVersion<PROJECT_VERSION||data.contourBaseVersion>=projectContourVersion))
