@@ -12,7 +12,7 @@ async function runScene({input,n}){
  $('showpath').checked=true;
  for(const key of ['marginX','marginY','top','bottomMargin','diameter'])$(key).value=String(p[key]);
  const time=()=>performance.timeOrigin+performance.now();
- const sample={transfer:[],receivedToDraw:[],delivery:[],rotation:[],zoom:[],playback:[]};
+ const sample={maxGap:[],packing:[],upload:[],paintJS:[],accept:[],form:[],paint:[],workerPrep:[],transfer:[],receivedToDraw:[],delivery:[],rotation:[],zoom:[],playback:[]};
  const sync=()=>ctx.getImageData(640,360,1,1);
  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
  const size=()=>{
@@ -32,16 +32,42 @@ async function runScene({input,n}){
      if(data.error)reject(Error(data.error));
      else if(data.result)resolve({data,received:time()});
     };
-    calc.postMessage({model:mesh,p,context,workerGeneration:i+2,preview});
+    calc.postMessage({model:mesh,p,context:{...context,machine:selectedMachine},workerGeneration:i+2,preview,
+     estimatePost:selectedPostProcessor});
    });
    const {data,received}=reply;
    result=data.result;
-   if(preview)asyncPaths.accept(preview,result,data.preview);
-   prepareSimulation();
-   draw();sync();
+   const estimate=preview&&asyncPaths.accept(preview,result,data.preview)&&data.estimate;
+   prepareSimulation(result,null,estimate);
+   if(preview&&(!estimate||sim))throw Error('Expected deferred stock and worker estimate');
+   const accepted=time();
+   renderProgram();
+   const rendered=time();
+   draw();
+   const drawn=time();
+   let last=received,gap=0;
+   while(canvas.dataset.pathRenderer==='pending'){
+    await frame();
+    const now=time();
+    gap=Math.max(gap,now-last);
+    if(now-received>2500)throw Error('GPU timeout');
+    last=now;
+   }
+   sync();
    const end=time();
    if(i>=0){
-    sample.transfer.push(received-data.timing.finished);
+    sample.maxGap.push(Math.max(gap,end-last));
+    const stats=pathRenderer?.getStats();
+    sample.packing.push(stats?.packMs??0);
+    sample.upload.push(stats?.uploadMs??0);
+    sample.paintJS.push(drawn-rendered);
+    if(preview&&pathDisplayCache.get(result)?.source!=='calculation')throw Error('lost sample');
+    sample.accept.push(accepted-received);
+    sample.form.push(rendered-accepted);
+    sample.paint.push(end-rendered);
+    const sent=data.timing.sent??data.timing.finished;
+    sample.workerPrep.push(sent-data.timing.finished);
+    sample.transfer.push(received-sent);
     sample.receivedToDraw.push(end-received);
     sample.delivery.push(end-data.timing.finished);
    }
@@ -73,8 +99,20 @@ async function runScene({input,n}){
   yaw=-.6;pitch=.65;roll=0;zoom=1;panX=panY=0;
   const playback=kind==='playback';
   if(playback){
-   simActive=true;simulationPanelOpen=true;
-   $('sim-view').value='stock';$('sim-show-paths').checked=true;
+   const opened=time();
+   $('sim-view').value='stock';
+   setSimulationPanelOpen(true);
+   if(!sim)throw Error('Simulation did not open');
+   sync();
+   sample.openToStock=[time()-opened];
+   $('sim-show-paths').checked=true;
+   draw();
+   const resuming=time();
+   while(canvas.dataset.pathRenderer==='pending'){
+    if(time()-resuming>2500)throw Error('Playback upload timeout');
+    await frame();
+   }
+   sample.resumeOverlay=[time()-resuming];
    for(let step=0;step<1000&&!sim.stock.removed&&sim.time<sim.plan.duration;step++){
     await advance(Math.min(sim.plan.duration,sim.time+.25));
     if(sim.safety.paused)throw Error('Collision before material removal');
@@ -114,7 +152,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CAM_BROWSER});
  for(const id of ['face','3d']){
   const input=await referenceCase(id);
-  for(const query of process.argv.length>3?process.argv.slice(3):['?stockWorker=0','']){
+  for(const query of process.argv.length>3?process.argv.slice(3):['?asyncPaths=0','']){
    const page=await browser.newPage({viewport:{width:1600,height:960},deviceScaleFactor:1});
    try{
     await page.route('**/app.js',route=>route.fulfill({contentType:'text/javascript',

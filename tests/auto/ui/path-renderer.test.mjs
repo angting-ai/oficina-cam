@@ -150,3 +150,54 @@ test('one ineligible layer cannot evict other visible results',()=>{
  }
  assert.equal(renderer.getStats().builds,1);
 });
+
+test('transferred XYZ fragments use the same vertices without materializing Canvas objects',()=>{
+ const a=fixture(),b=fixture();
+ const display={
+  get segments(){throw Error('Eager conversion');},
+  coordinates:Float64Array.from(sample.segments.flatMap(s=>[...s.a,...s.b])),
+  categories:Uint8Array.of(2,1,0,1)
+ };
+ assert.equal(a.paint(display),'webgl');
+ assert.equal(b.paint(),'webgl');
+ assert.deepEqual(a.get('bufferData')[0][1],b.get('bufferData')[0][1]);
+ assert.deepEqual(a.get('drawArraysInstanced'),b.get('drawArraysInstanced'));
+});
+
+test('large worker uploads never draw before validation, drop stale fences, and recover on Canvas',t=>{
+ const frames=new Map();
+ let serial=0;
+ globalThis.requestAnimationFrame=fn=>{frames.set(++serial,fn);return serial;};
+ globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ t.after(()=>{delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;});
+ for(const outcome of ['ready','error','disposed','lost']){
+  const {paint,renderer,gl,events,get,errors}=fixture();
+  const display={coordinates:new Float64Array(6*4096),categories:new Uint8Array(4096),segments:sample.segments};
+  gl.fenceSync=()=>({});
+  const distorted=([x,y,z])=>[x*2,y,z];
+  for(let k=0;k<2;k++)assert.equal(paint(display,distorted),'canvas2d');
+  assert.equal(get('bufferData').length,0);
+  gl.clientWaitSync=()=>gl.TIMEOUT_EXPIRED;
+  assert.equal(paint(display),'pending');
+  assert.equal(get('drawImage').length,0);
+  frames.get(serial)();
+  const late=frames.get(serial);
+  if(outcome==='disposed'||outcome==='lost'){
+   if(outcome==='disposed')renderer.dispose();
+   else events.get('webglcontextlost')({preventDefault(){}});
+   const n=get('refresh').length;
+   late();
+   assert.equal(get('refresh').length,n);
+   assert.equal(renderer.getStats().gpuBytes,0);
+   continue;
+  }
+  if(outcome==='error')errors.push(1);
+  gl.clientWaitSync=()=>gl.CONDITION_SATISFIED;
+  late();
+  assert.equal(get('refresh').length,1);
+  assert.equal(get('deleteSync').length,1);
+  assert.equal(paint(display),outcome==='ready'?'webgl':'canvas2d');
+  assert.equal(paint(display),outcome==='ready'?'webgl':'canvas2d');
+  assert.equal(get('bufferData').length,1);
+ }
+});

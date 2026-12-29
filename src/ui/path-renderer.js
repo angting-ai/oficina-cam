@@ -8,7 +8,9 @@ const passes=[
 ];
 
 export function paintPathSegments(ctx,display,project,W,H,renderer,geometry){
- if(renderer?.draw(ctx,display,project,W,H,geometry)){
+ const backend=renderer?.draw(ctx,display,project,W,H,geometry);
+ if(backend==='pending')return backend;
+ if(backend){
   ctx.strokeStyle=PATH_COLORS.entry;ctx.lineWidth=1.25;ctx.globalAlpha=1;
   return 'webgl';
  }
@@ -94,15 +96,28 @@ function createProgramInfo(gl){
 }
 
 function pack(display){
- const {segments}=display;
- if(!Array.isArray(segments)||!segments.length||segments.length>40000)throw Error('sample-size');
- const vertices=new Float32Array(8+6*segments.length);
+ const {coordinates,categories}=display;
+ const segments=coordinates?null:display.segments;
+ const n=coordinates?categories.length:segments?.length;
+ if(!n||n>40000||(!coordinates&&!Array.isArray(segments)))throw Error('sample-size');
+ const vertices=new Float32Array(8+6*n);
  vertices.set([0,-1,0,1,1,-1,1,1]);
  let offset=8,maxCoordinate=0;
  const ranges=[];
  for(const {kind} of passes){
   const start=offset;
-  for(const segment of segments){
+  if(coordinates){
+   const category=passes.findIndex(pass=>pass.kind===kind);
+   for(let i=0;i<n;i++){
+    if(categories[i]!==category)continue;
+    for(let j=i*6;j<i*6+6;j++){
+     const value=coordinates[j];
+     if(!Number.isFinite(Math.fround(value)))throw Error('coordinate');
+     vertices[offset++]=value;
+     maxCoordinate=Math.max(maxCoordinate,Math.abs(value));
+    }
+   }
+  }else for(const segment of segments){
    if(segment.kind!==kind)continue;
    for(const point of [segment.a,segment.b]){
     if(point?.length!==3)throw Error('point');
@@ -162,11 +177,17 @@ function packCylinder(sim,budget){
 export function createPathRenderer({canvas,onChange}={}){
  let gl=null,info=null,lost=false,disposed=false,unavailable=false,frame=null;
  const buffers=new Map();
+ let rejected=new WeakSet();
  const stats={builds:0,draws:0,gpuBytes:0,packMs:0,uploadMs:0,reason:null};
  function release(key){
   const record=buffers.get(key);
   if(!record)return;
-  if(!lost){gl.deleteVertexArray(record.vao);gl.deleteBuffer(record.buffer);}
+  if(record.wait)cancelAnimationFrame(record.wait);
+  if(!lost){
+   if(record.fence)gl.deleteSync(record.fence);
+   gl.deleteVertexArray(record.vao);
+   gl.deleteBuffer(record.buffer);
+  }
   stats.gpuBytes-=record.bytes;buffers.delete(key);
  }
  function beginFrame(){frame=new Set();}
@@ -185,6 +206,7 @@ export function createPathRenderer({canvas,onChange}={}){
   event.preventDefault();lost=true;info=null;clear();stats.reason='context-lost';onChange?.();
  }
  function restore(){
+  rejected=new WeakSet();
   lost=false;unavailable=false;stats.reason=null;onChange?.();
  }
  function initialize(){
@@ -199,16 +221,43 @@ export function createPathRenderer({canvas,onChange}={}){
   if(gl.isContextLost()||!gl.getParameter(gl.STENCIL_BITS)||gl.getParameter(gl.SAMPLES)<2)throw Error('msaa-stencil');
   info=createProgramInfo(gl);
  }
- function synchronize(display,geometry,sim){
+ // Checking a large allocation synchronously can stall the renderer for
+ // hundreds of milliseconds. Wait for that upload without blocking input.
+ function deferCheck(display,cache){
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(!fence)return false;
+  const started=performance.now();
+  cache.fence=fence;
+  gl.flush();
+  function poll(){
+   if(lost||disposed||buffers.get(display)!==cache)return;
+   try{
+    const status=gl.clientWaitSync(fence,0,0);
+    if(status===gl.TIMEOUT_EXPIRED&&performance.now()-started<1500){
+     cache.wait=requestAnimationFrame(poll);
+     return;
+    }
+    cache.failed=!(status===gl.ALREADY_SIGNALED||status===gl.CONDITION_SATISFIED)||gl.getError()!==gl.NO_ERROR;
+    gl.deleteSync(fence);
+   }catch{cache.failed=true;}
+   cache.wait=null;
+   cache.fence=null;
+   onChange();
+  }
+  cache.wait=requestAnimationFrame(poll);
+  return true;
+ }
+ function synchronize(display,geometry,sim,project,ratio){
   if(frame)frame.add(display);
   else for(const key of buffers.keys())if(key!==display)release(key);
   const existing=buffers.get(display);
   if(existing&&existing.geometry===geometry)return existing;
   release(display);
   const budget=32*1024*1024-stats.gpuBytes;
-  if(!sim&&32+24*display.segments?.length>budget)throw Error('cache-budget');
+  if(!sim&&32+24*(display.categories?.length??display.segments?.length)>budget)throw Error('cache-budget');
   const start=performance.now(),{vertices,ranges,maxCoordinate}=sim?packCylinder(sim,budget):pack(display);
   const packed=performance.now();
+  if(display.categories?.length>=4096)projectionRows(project,maxCoordinate,ratio);
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();
   const cache={geometry,vao,buffer,ranges,maxCoordinate,verified:false,bytes:vertices.byteLength};
   buffers.set(display,cache);stats.gpuBytes+=cache.bytes;
@@ -217,7 +266,9 @@ export function createPathRenderer({canvas,onChange}={}){
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
   for(const i of [1,2]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1);}
-  if(gl.getError()!==gl.NO_ERROR)throw Error('upload');
+  const deferred=display.categories?.length>=4096&&onChange&&typeof requestAnimationFrame==='function'&&
+   typeof gl.fenceSync==='function'&&deferCheck(display,cache);
+  if(!deferred&&gl.getError()!==gl.NO_ERROR)throw Error('upload');
   stats.packMs=packed-start;stats.uploadMs=performance.now()-packed;
   stats.builds++;
   return cache;
@@ -231,15 +282,17 @@ export function createPathRenderer({canvas,onChange}={}){
   return used;
  }
  function draw(ctx,display,project,W,H,geometry,sim=null){
-  if(disposed||lost||unavailable)return false;
+  if(disposed||lost||unavailable||rejected.has(display))return false;
   try{
    const {a:ratio,b,c,d,e,f}=ctx.getTransform(),{width,height}=ctx.canvas;
    if(!(ctx.globalAlpha===1&&ctx.lineCap==='butt'&&ctx.globalCompositeOperation==='source-over'&&
      ratio>0&&d===ratio&&b===0&&c===0&&e===0&&f===0&&width>0&&height>0&&width*height<=6000000&&
      Math.round(W*ratio)===width&&Math.round(H*ratio)===height))throw Error('viewport');
    initialize();
-   const cache=synchronize(display,geometry,sim);
+   const cache=synchronize(display,geometry,sim,project,ratio);
+   if(cache.failed)throw Error('upload');
    const [x,y]=projectionRows(project,cache.maxCoordinate,ratio);
+   if(cache.fence)return 'pending';
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;cache.verified=false;}
    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('size');
    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clearStencil(0);
@@ -273,6 +326,7 @@ export function createPathRenderer({canvas,onChange}={}){
    ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
    stats.reason=null;stats.draws++;return true;
   }catch(error){
+   if(buffers.get(display)?.failed)rejected.add(display);
    if(frame&&!gl?.isContextLost())release(display);else clear();
    stats.reason=error.message;unavailable=!info&&stats.reason!=='viewport';return false;
   }

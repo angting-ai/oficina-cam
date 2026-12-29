@@ -1,5 +1,6 @@
 import {createSurfaceOrderCache} from '../cam/3d/parallel-kernel.js';
 import {playbackService} from '../simulation/stock-frames.js';
+import {machineProfileKey} from '../machines/machine-profile.js';
 import {preparePathPreview} from '../ui/path-preview.js';
 import {measureCamKernel} from '../cam/cam-kernel.js';
 import {analyzeToolReach} from '../safety/tool-reach-analysis.js';
@@ -7,11 +8,19 @@ import {generate} from '../cam/engine.js';
 import {simulationTimingSummary} from '../simulation/simulation.js';
 import {detectCavity} from '../cam/3d/cavity.js';
 import {validateFixtures} from '../safety/fixtures.js';
+function estimateForTree(result,machine,post){
+ if(!machine||!post||post.startsWith('custom-')||result.operations)return;
+ try{
+  const {duration,start,end,timingModel}=simulationTimingSummary({...result,motionPost:post},machine);
+  return {duration,start,end,timingModel,post,safe:result.p.safe,profile:machineProfileKey(machine)};
+ }catch{return;}
+}
 function sendWithPreview(result,ticket,reply){
  let preview;
  try{preview=preparePathPreview(result,ticket);}catch{/* Fall back to the normal display. */}
  if(!preview){self.postMessage(reply);return;}
  const {coordinates,categories,motions}=preview;
+ if(reply.timing)reply.timing.sent=performance.timeOrigin+performance.now();
  try{self.postMessage({...reply,preview},[coordinates.buffer,categories.buffer,motions.buffer]);}
  catch{self.postMessage(reply);}
 }
@@ -89,6 +98,9 @@ self.onmessage=({data})=>{
    }
   }
   self.postMessage({plan,duration,short,shallow});
- }else if(data.preview&&!data.task&&!kernel&&!retry)sendWithPreview(result,data.preview,{result,...stamp});
+ }else if(data.preview&&!data.task&&!kernel&&!retry){
+  const estimate=estimateForTree(result,data.context?.machine,data.estimatePost);
+  sendWithPreview(result,data.preview,{result,...stamp,...(estimate?{estimate}:{})});
+ }
  else self.postMessage(kernel?{result,kernel,...stamp}:{result,...stamp});
 }}catch(e){surfaceOrders?.clear();self.postMessage({error:data.rotaryRetry?.failure??e.message,...updates?.finish()});}finally{if(data.measureKernel)measureCamKernel(false);}};
