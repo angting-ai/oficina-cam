@@ -112,20 +112,20 @@ function toggle(context,id,selected){const input=checkbox(context,id);assert.ok(
 }
 
 // Exercise the real viewport gate. Changing selection, hiding paths and
-// entering playback must release the optional layer without affecting NC.
+// entering playback must reuse or release the path layer without affecting NC.
 {
  const {context:view,draw}=harness(functions);
  let uploads=0,cleared=0;
  Object.assign(view,{canvas:{dataset:{}},assembly:null,rotary:null,
   pathRenderer:{draw(){uploads++;return true;},clear(){cleared++;}}});
- draw();assert.equal(view.canvas.dataset.pathRenderer,'canvas2d');assert.equal(uploads,0);
+ draw();assert.equal(view.canvas.dataset.pathRenderer,'webgl');assert.equal(uploads,2);
  view.entries[1].selected=false;
  const before=[...programGcodeLines(view.exportTarget())].join('\n');
- draw();assert.equal(view.canvas.dataset.pathRenderer,'webgl');assert.equal(uploads,1);
+ draw();assert.equal(view.canvas.dataset.pathRenderer,'webgl');assert.equal(uploads,3);
  const previous=cleared;view.$('showpath').checked=false;
  draw();assert.equal(view.canvas.dataset.pathRenderer,undefined);assert.ok(cleared>previous);
  view.setSimulationPanelOpen(true);view.$('sim-show-paths').checked=true;
- draw();assert.equal(view.canvas.dataset.pathRenderer,'canvas2d');assert.equal(uploads,1);
+ draw();assert.equal(view.canvas.dataset.pathRenderer,'webgl');assert.equal(uploads,4);
  view.setSimulationPanelOpen(false);
  assert.equal([...programGcodeLines(view.exportTarget())].join('\n'),before);
 }
