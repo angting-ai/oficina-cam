@@ -45,13 +45,21 @@ export async function comparePathLayers(){
   paintPathSegments(reference,sample,project,width,height);
   compare('XYZ',paintPathSegments(gpu,sample,project,width,height,renderer));
   for(const reverse of [false,true])for(const finish of [false,true]){
-   const moves=[[-186,0,186,0],[-165,-110,165,145],[-166,180,166,180],[-182,40,182,40]]
+   const moves=[[-186,0,186,0],[-165,-110,165,145],[-180,150,180,150],[-182,40,182,40]]
     .map(([x,a,u,b])=>({kind:'cut',operationIndex:0,a:[x,0,80,a],b:[u,0,80,b]}));
    const sim={angle:0,rotaryFinish:finish,config:{width:160,reverse},source:{rotaryNC:{moves}},
     frame:(_,view,render,host)=>host.paths(null,project)};
    cylindricalFrame(sim,null,{showPaths:true,ctx:reference});
    const used=renderer.cylinder(gpu,sim,project,width,height);
    if(!used)cylindricalFrame(sim,null,{showPaths:true,ctx:gpu});
+   // A sub-pixel finish line can split its opacity across two rows.
+   // At x=30 the curved line has not started and the rear cut is isolated.
+   for(const ctx of [reference,gpu]){
+    const hasInk=y=>ctx.getImageData(30*scale,Math.round(y*scale)-2,1,5).data
+     .some((v,index)=>index%4===3&&v>20);
+    if(!hasInk(120))throw Error('Missing thin front pass');
+    if(hasInk(120+(reverse?-40:40)))throw Error('Visible rear pass');
+   }
    compare('cylinder-'+(finish?'finish':'trace')+'-'+reverse,used?'webgl':'canvas2d');
   }
   const gl=layer.getContext('webgl2'),loss=gl?.getExtension('WEBGL_lose_context');

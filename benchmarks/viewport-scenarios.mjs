@@ -75,6 +75,7 @@ async function runScene({input,n}){
     if(sim.safety.paused)throw Error('Collision stop');
    }
    draw();sync();
+   if((canvas.dataset.pathRenderer??'canvas2d')!==backend)throw Error('Unexpected renderer change in '+kind);
    if(i>=0)sample[kind].push(time()-start);
   }
  }
