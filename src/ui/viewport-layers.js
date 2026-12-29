@@ -109,7 +109,7 @@ export function paintViewportPaths(results,view){
  const {ctx,project,renderer,cache,model,width,height,preparation,hidden,highlight,showMissed,simulation,capture}=view;
  const {dataset}=view.canvas??ctx.canvas;
  if(!view.group&&!capture){
-  if(results.length)renderer?.beginFrame?.();
+  if(results.length)renderer?.beginFrame?.(view.moving&&results.length===1&&!simulation);
   else renderer?.clear();
  }
  try{

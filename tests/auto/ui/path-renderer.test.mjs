@@ -10,7 +10,7 @@ const sample={count:50000,simplified:true,segments:[
  {kind:'cut',a:[9,9,9],b:[10,10,10]}
 ]};
 const original=structuredClone(sample);
-function fixture(retain=false){
+function fixture(retain=false,motionScale=1){
  const calls=[],events=new Map(),errors=[];
  const gl=new Proxy({
   SAMPLES:1,STENCIL_BITS:2,NO_ERROR:0,
@@ -28,7 +28,7 @@ function fixture(retain=false){
   getTransform:()=>({a:2,b:0,c:0,d:2,e:0,f:0}),drawImage:(...args)=>calls.push(['drawImage',...args]),
   beginPath(){},stroke(){calls.push(['stroke',this.strokeStyle,this.lineWidth,this.globalAlpha]);},
   moveTo:(...args)=>calls.push(['move',...args]),lineTo:(...args)=>calls.push(['line',...args])};
- const renderer=createPathRenderer({canvas,retain,onChange:()=>calls.push(['refresh'])});
+ const renderer=createPathRenderer({canvas,retain,motionScale,onChange:()=>calls.push(['refresh'])});
  const paint=(display=sample,project=orthographic,geometry=null)=>paintPathSegments(ctx,display,project,400,200,renderer,geometry);
  const get=key=>calls.filter(row=>row[0]===key).map(row=>row.slice(1));
  return {gl,ctx,canvas,errors,events,renderer,paint,get};
@@ -216,4 +216,33 @@ test('only an identical XYZ projection with a retained backing store reuses its 
  events.get('webglcontextrestored')();
  paint();
  assert.equal(get('drawArraysInstanced').length,12);
+});
+
+test('camera motion lowers pixel fill, retains every segment and schedules exactly one full redraw',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const {get,canvas,renderer,paint}=fixture(true,.75);
+ const dense={segments:Array(16000).fill(sample.segments[0])};
+ function frame(moving,display=dense){
+  renderer.beginFrame(moving);
+  assert.equal(paint(display),'webgl');
+  renderer.endFrame();
+ }
+ frame(true,sample);
+ assert.equal(canvas.width,800);
+ frame(true);
+ assert.equal(canvas.width,600);
+ assert.equal(get('drawArraysInstanced').at(-1)[3],16000);
+ t.mock.timers.tick(40);
+ frame(true);
+ t.mock.timers.tick(40);
+ assert.equal(get('refresh').length,0);
+ t.mock.timers.tick(24);
+ assert.equal(get('refresh').length,1);
+ frame(false);
+ assert.equal(canvas.width,800);
+ assert.equal(canvas.height,400);
+ frame(true);
+ renderer.clear();
+ t.mock.timers.tick(500);
+ assert.equal(get('refresh').length,1);
 });

@@ -285,7 +285,7 @@ function initSpaceMouseControls(){
  const license=$('spacemouse-sdk-license');if(license)$('spacemouse-license').href=URL.createObjectURL(new Blob([license.textContent],{type:'text/plain;charset=utf-8'}));
  let auto=null;
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Vista 3D da peça: girar com o botão esquerdo, deslocar com o direito ou usar SpaceMouse');
- spaceMouseCamera=createSpaceMouseCamera({getFrame:()=>cameraFrame,getView:()=>({yaw,pitch,roll,zoom,panX,panY}),setView:v=>{({yaw,pitch,roll,zoom,panX,panY}={yaw,pitch,roll,zoom,panX,panY,...v});},getModelExtents:()=>{const [w,d,z]=model.size;return [0,0,-z,w,d,0];},redraw:()=>draw({frameOnly:true}),onChange:()=>{draw();markCameraChanged();}});
+ spaceMouseCamera=createSpaceMouseCamera({getFrame:()=>cameraFrame,getView:()=>({yaw,pitch,roll,zoom,panX,panY}),setView:v=>{({yaw,pitch,roll,zoom,panX,panY}={yaw,pitch,roll,zoom,panX,panY,...v});},getModelExtents:()=>{const [w,d,z]=model.size;return [0,0,-z,w,d,0];},redraw:()=>draw({frameOnly:true}),onChange:()=>{draw({cameraOnly:true});markCameraChanged();}});
  spaceMouse=initSpaceMouse({Driver:_3Dconnexion,viewport:canvas,navigation:spaceMouseCamera,canNavigate:()=>!document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')&&!startupUI?.isOpen()&&!projectIOBusy&&!pickingArea&&!pickingProfileTabs&&!pickingZero&&!document.querySelector('dialog[open]'),onStatus:s=>{$('spacemouse-status').textContent=s.message;$('spacemouse-status').dataset.state=s.state;$('spacemouse-connect').disabled=s.connected||s.connecting;$('spacemouse-disconnect').disabled=!s.connected&&!s.connecting;auto?.statusChanged(s);}});
  auto=initSpaceMouseAutoConnect({controller:spaceMouse,storage:appStorage(),desktop:!!getDesktop(),isReady:()=>!!cameraFrame,onPreference:enabled=>{$('spacemouse-auto').checked=enabled;$('spacemouse-auto-status').textContent='';},onManualRequired:()=>{$('spacemouse-auto-status').textContent='Use Conectar para autorizar o serviço local neste navegador.';}});
  $('spacemouse-auto').onchange=e=>auto.setEnabled(e.target.checked);
@@ -2527,7 +2527,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof leadUI!=='un
 
 const canvas=$('view'),ctx=canvas.getContext('2d'),stockRenderer=createStockRenderer(),modelRenderer=createModelRenderer({onRestore:()=>draw()});let W=0,H=0;
 const pathRenderer=new URLSearchParams(location.search).get('webglPaths')!=='0'
- ?createPathRenderer({onChange:()=>draw(),retain:new URLSearchParams(location.search).get('viewportLayers')!=='0'}):null;
+ ?createPathRenderer({onChange:()=>draw(),diagnostics:new URLSearchParams(location.search)}):null;
 const asyncPaths=new URLSearchParams(location.search).get('asyncPaths')!=='0'
  ?createPathPreparation({cache:pathDisplayCache,view:pathPreviewView,redraw:draw,createWorker:()=>new Worker('./worker.js',{type:'module'})}):null;
 let editorSuspended=document.hidden,editorClosed=false;
@@ -2766,7 +2766,7 @@ const visiblePaths=pickingZero?[]:visibleToolpathResults();
 paintPaths(visiblePaths,project);
 function paintPaths(results,project,group=false){
  paintViewportPaths(results,{ctx,project,group,canvas,renderer:pathRenderer,cache:pathDisplayCache,model,width:W,height:H,
- preparation,hidden:document.hidden,capture,simulation:simActive,highlight:r=>rotaryUI.highlight(ctx,project,r),
+ preparation,hidden:document.hidden,capture,moving:cameraOnly&&!pickingArea&&!pickingZero,simulation:simActive,highlight:r=>rotaryUI.highlight(ctx,project,r),
  showMissed:()=>{$('scallop-legend').hidden=false;}});
 }
 if(reachDisplay)$('boundary-legend').hidden=true;

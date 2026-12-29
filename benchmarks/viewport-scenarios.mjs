@@ -131,6 +131,8 @@ async function runScene({input,n}){
    }
    if(!playback)markCameraChanged();
    draw({cameraOnly:!playback});sync();
+   const moving=!playback&&sampled.segments.length>=16000&&new URLSearchParams(location.search).get('motionDetail')!=='0';
+   if(backend==='webgl'&&pathRenderer.getStats().reduced!==moving)throw Error('Unexpected temporary detail in '+kind);
    if((canvas.dataset.pathRenderer??'canvas2d')!==backend)throw Error('Unexpected renderer change in '+kind);
    if(i>=0)sample[kind].push(time()-start);
   }
@@ -153,7 +155,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CAM_BROWSER});
  for(const id of ['face','3d']){
   const input=await referenceCase(id);
-  for(const query of process.argv.length>3?process.argv.slice(3):['?viewportLayers=0','']){
+  for(const query of process.argv.length>3?process.argv.slice(3):['?motionDetail=0','']){
    const page=await browser.newPage({viewport:{width:1600,height:960},deviceScaleFactor:1});
    try{
     await page.route('**/app.js',route=>route.fulfill({contentType:'text/javascript',

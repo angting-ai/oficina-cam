@@ -174,7 +174,8 @@ function packCylinder(sim,budget){
  return {vertices,maxCoordinate,ranges:[{offset:32,count}]};
 }
 
-export function createPathRenderer({canvas,onChange,retain=false}={}){
+export function createPathRenderer({canvas,onChange,diagnostics,retain=!!diagnostics&&diagnostics.get('viewportLayers')!=='0',
+ motionScale=diagnostics&&diagnostics.get('motionDetail')!=='0' ? .75 : 1}={}){
  let gl=null,info=null,lost=false,disposed=false,unavailable=false,frame=null;
  const buffers=new Map();
  let painted=null;
@@ -192,14 +193,26 @@ export function createPathRenderer({canvas,onChange,retain=false}={}){
   }
   stats.gpuBytes-=record.bytes;buffers.delete(key);
  }
- function beginFrame(){frame=new Set();}
+ let moving=false,restoreTimer=null;
+ function cancelRestore(){
+  if(restoreTimer!==null)clearTimeout(restoreTimer);
+  restoreTimer=null;
+ }
+ function beginFrame(camera=false){
+  moving=camera;
+  if(!moving)cancelRestore();
+  frame=new Set();
+ }
  function endFrame(){
   if(!frame)return;
   for(const key of buffers.keys())if(!frame.has(key))release(key);
+  moving=false;
   frame=null;
   if(!buffers.size)clear();
  }
  function clear(){
+  moving=false;
+  cancelRestore();
   for(const key of buffers.keys())release(key);
   frame=null;
   if(gl&&!lost&&(canvas.width!==1||canvas.height!==1))canvas.width=canvas.height=1;
@@ -286,7 +299,8 @@ export function createPathRenderer({canvas,onChange,retain=false}={}){
  function draw(ctx,display,project,W,H,geometry,sim=null){
   if(disposed||lost||unavailable||rejected.has(display))return false;
   try{
-   const {a:ratio,b,c,d,e,f}=ctx.getTransform(),{width,height}=ctx.canvas;
+   const {a:ratio,b,c,d,e,f}=ctx.getTransform();
+   let {width,height}=ctx.canvas;
    if(!(ctx.globalAlpha===1&&ctx.lineCap==='butt'&&ctx.globalCompositeOperation==='source-over'&&
      ratio>0&&d===ratio&&b===0&&c===0&&e===0&&f===0&&width>0&&height>0&&width*height<=6000000&&
      Math.round(W*ratio)===width&&Math.round(H*ratio)===height))throw Error('viewport');
@@ -295,13 +309,27 @@ export function createPathRenderer({canvas,onChange,retain=false}={}){
    if(cache.failed)throw Error('upload');
    const [x,y]=projectionRows(project,cache.maxCoordinate,ratio);
    if(cache.fence)return 'pending';
+   const outputWidth=width/ratio,outputHeight=height/ratio;
+   // Reduce pixel fill only. Leave every path fragment, projection and
+   // color intact, including tiny entries and disconnected rapid moves.
+   const reduced=moving&&onChange&&motionScale>0&&motionScale<1&&cache.bytes>=32+24*16000;
+   if(reduced){
+    width=Math.max(1,Math.round(width*motionScale));
+    height=Math.max(1,Math.round(height*motionScale));
+    cancelRestore();
+    restoreTimer=setTimeout(()=>{
+     restoreTimer=null;
+     if(!lost&&!disposed&&buffers.get(display)===cache)onChange();
+    },64);
+   }
+   stats.reduced=!!reduced;
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;cache.verified=false;}
    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('size');
    // A stationary XYZ projection can be composited over a new stock frame.
    // Its source buffer, exact transform, backing size and DPR must all match.
-   const key=retain&&!sim?[...x,...y,width,height,ratio]:null;
+   const key=retain&&!sim?[...x,...y,width,height,ratio,outputWidth,outputHeight]:null;
    if(key&&painted?.cache===cache&&key.every((v,i)=>v===painted.key[i])&&!gl.isContextLost()){
-    ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
+    ctx.drawImage(canvas,0,0,outputWidth,outputHeight);
     stats.reused=(stats.reused??0)+1;
     return true;
    }
@@ -315,7 +343,7 @@ export function createPathRenderer({canvas,onChange,retain=false}={}){
     if(!Number.isFinite(dy+dz))throw Error('horizon');
     gl.uniform2f(info.horizon,dy,dz);
    }
-   gl.uniform4f(info.rowX,...x);gl.uniform4f(info.rowY,...y);gl.uniform2f(info.clipScale,2*ratio/width,-2*ratio/height);
+   gl.uniform4f(info.rowX,...x);gl.uniform4f(info.rowY,...y);gl.uniform2f(info.clipScale,2/outputWidth,-2/outputHeight);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
    // Canvas strokes each color once. Mark covered samples so overlaps of
    // the same kind cannot repeatedly darken the same pixel.
@@ -335,7 +363,7 @@ export function createPathRenderer({canvas,onChange,retain=false}={}){
    if(gl.isContextLost()||(!cache.verified&&gl.getError()!==gl.NO_ERROR))throw Error('draw');
    cache.verified=true;
    if(key)painted={cache,key};
-   ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
+   ctx.drawImage(canvas,0,0,outputWidth,outputHeight);
    stats.reason=null;stats.draws++;return true;
   }catch(error){
    if(buffers.get(display)?.failed)rejected.add(display);

@@ -86,6 +86,38 @@ export async function comparePathLayers(){
    }
   }
   renderer.dispose();
+  let notify;
+  const redraw=new Promise(resolve=>{notify=resolve;});
+  const active=createPathRenderer({onChange:notify,retain:true,motionScale:.75});
+  const outside={kind:'cut',a:[-255,0,0],b:[-250,0,0]};
+  const dense={segments:[...sample.segments,...Array(16000).fill(outside)]};
+  function render(motion){
+   gpu.clearRect(0,0,width,height);
+   active.beginFrame(motion);
+   const backend=paintPathSegments(gpu,dense,project,width,height,active);
+   active.endFrame();
+   if(backend!=='webgl'||active.getStats().reduced!==motion)throw Error('Motion detail');
+   return gpu.getImageData(0,0,gpu.canvas.width,gpu.canvas.height).data;
+  }
+  const original=render(false);
+  const moving=render(true);
+  function includesPixel(x,y,channel){
+   const cx=Math.round((x+200)*scale),cy=Math.round((y+120)*scale);
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    const index=4*((cy+dy)*gpu.canvas.width+cx+dx);
+    if(moving[index+3]<18)continue;
+    if(channel==null)return true;
+    const [r,g,b]=moving.subarray(index,index+3);
+    if(channel==='travel'?r>b+50&&g>b+50:channel==='entry'?r>g+80:g>r+60)return true;
+   }
+   return false;
+  }
+  if(!includesPixel(-115,10,'cut')||!includesPixel(110,10,'cut')||includesPixel(0,10,null)||
+     !includesPixel(-111.4,-53.6,'entry')||!includesPixel(93,-47.75,'travel'))throw Error('Moving colors or gaps at '+scale);
+  await Promise.race([redraw,new Promise((_,reject)=>setTimeout(()=>reject(Error('No final redraw')),3000))]);
+  const full=render(false);
+  if(!original.some(x=>x)||full.some((x,i)=>x!==original[i]))throw Error('Full detail differs after motion');
+  active.dispose();
  }
  return rows;
 }
