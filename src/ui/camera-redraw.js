@@ -1,7 +1,7 @@
 // Apply every camera delta immediately. Paint the first event synchronously
 // and collapse any further events before the next frame into its latest view.
 // A simulation tick, resize or project change can paint that view first.
-export function createCameraRedraw(draw,frames=globalThis){
+export function createCameraRedraw(draw,frames=globalThis,layers=null){
  let pending=null,dirty=false;
  function flush(){
   if(!dirty)return;
@@ -19,8 +19,9 @@ export function createCameraRedraw(draw,frames=globalThis){
  function cancel(){
   if(pending)frames.cancelAnimationFrame(pending.id);
   pending=null;dirty=false;
+  layers?.clear();
  }
- return {request,flush,cancel,presented(){dirty=false;}};
+ return {request,flush,cancel,layers,presented(){dirty=false;}};
 }
 
 // One visual consumer for the editor's worker slot. Retain the newest

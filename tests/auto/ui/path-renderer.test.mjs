@@ -10,7 +10,7 @@ const sample={count:50000,simplified:true,segments:[
  {kind:'cut',a:[9,9,9],b:[10,10,10]}
 ]};
 const original=structuredClone(sample);
-function fixture(){
+function fixture(retain=false){
  const calls=[],events=new Map(),errors=[];
  const gl=new Proxy({
   SAMPLES:1,STENCIL_BITS:2,NO_ERROR:0,
@@ -28,7 +28,7 @@ function fixture(){
   getTransform:()=>({a:2,b:0,c:0,d:2,e:0,f:0}),drawImage:(...args)=>calls.push(['drawImage',...args]),
   beginPath(){},stroke(){calls.push(['stroke',this.strokeStyle,this.lineWidth,this.globalAlpha]);},
   moveTo:(...args)=>calls.push(['move',...args]),lineTo:(...args)=>calls.push(['line',...args])};
- const renderer=createPathRenderer({canvas,onChange:()=>calls.push(['refresh'])});
+ const renderer=createPathRenderer({canvas,retain,onChange:()=>calls.push(['refresh'])});
  const paint=(display=sample,project=orthographic,geometry=null)=>paintPathSegments(ctx,display,project,400,200,renderer,geometry);
  const get=key=>calls.filter(row=>row[0]===key).map(row=>row.slice(1));
  return {gl,ctx,canvas,errors,events,renderer,paint,get};
@@ -200,4 +200,20 @@ test('large worker uploads never draw before validation, drop stale fences, and 
   assert.equal(paint(display),outcome==='ready'?'webgl':'canvas2d');
   assert.equal(get('bufferData').length,1);
  }
+});
+
+test('only an identical XYZ projection with a retained backing store reuses its pixels',()=>{
+ const {get,paint,renderer,events}=fixture(true);
+ paint();paint();
+ assert.equal(get('drawArraysInstanced').length,3);
+ assert.equal(get('drawImage').length,2);
+ assert.equal(renderer.getStats().reused,1);
+ paint(sample,([x,y,z])=>[x+1,y,z]);
+ paint(sample,orthographic,{});
+ assert.equal(get('drawArraysInstanced').length,9);
+ events.get('webglcontextlost')({preventDefault(){}});
+ assert.equal(paint(),'canvas2d');
+ events.get('webglcontextrestored')();
+ paint();
+ assert.equal(get('drawArraysInstanced').length,12);
 });

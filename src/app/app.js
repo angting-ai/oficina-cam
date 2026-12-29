@@ -1,6 +1,7 @@
 import {originHits,reviewOrigin,assertOriginReady,assertOriginOutput,originReviewMessage} from '../geometry/origin-geometry.js';
 import {applyStockOrigin,startOriginPicker,pointAtOrigin,paintOriginGeometry,paintStockHandles,showOriginReview} from '../ui/origin-picker.js';
 import {originHoles} from '../geometry/origin-holes.js';
+import {createViewportLayers,readViewportInputs,syncViewportLegend,viewportBounds,paintViewportPaths} from '../ui/viewport-layers.js';
 import {createCameraRedraw,createProgressRedraw} from '../ui/camera-redraw.js';
 import {calculationNotice,createCalculationJobs} from '../application/calculation-jobs.js';
 import {createProjectDraft} from '../application/project-draft.js';
@@ -120,9 +121,9 @@ import {assemblySimulationRegion,syncAssemblySimulation} from '../assembly/assem
 import {createFixtureManager} from '../safety/fixture-manager.js';
 import {validateFixtures,createFixtureCollisionQuery} from '../safety/fixtures.js';
 import {acceptWorkerEstimate,operationTimeEstimate,machiningTimeSummary,formatMachiningHours,renderMachiningEstimate} from '../cam/time-estimate.js';
-import {createPathRenderer,paintPathSegments} from '../ui/path-renderer.js';
+import {createPathRenderer} from '../ui/path-renderer.js';
 import {createPathPreparation} from '../ui/path-preparation.js';
-import {motionDisplayParts,toolpathDisplay} from '../ui/path-display.js';
+import {motionDisplayParts} from '../ui/path-display.js';
 import {createStockRenderer,stockMaterialShade,drawUndercutCanvas} from '../simulation/stock-renderer.js';
 import {initSimulationTimeline} from '../simulation/simulation-timeline.js';
 import {createAssembly,addAssemblyModel,replaceAssemblySource,duplicateInstance,validateAssembly} from '../assembly/assembly.js';
@@ -178,7 +179,8 @@ const calculationJobs=createCalculationJobs({
    revision:projectRevision,modelRevision:version,originalModel,source:projectSource,rotation:appliedRotation,units:unitUI.snapshot()};
  }:null
 });
-const cameraRedraw=createCameraRedraw(()=>draw());
+const cameraRedraw=createCameraRedraw(()=>draw({cameraOnly:true}),globalThis,
+ createViewportLayers(document,new URLSearchParams(location.search).get('viewportLayers')!=='0'));
 let projectSource=null,linkedSTLHandle=null,projectDirty=false,projectRestoring=false,projectIOBusy=false,projectIOVersion=0,recalculationRun=null;
 let projectFileHandle=null,projectAutosaveEnabled=false,projectRevision=0,projectSessionVersion=0,projectAutosave=null,projectRecovery=null,projectSaveMessage='Salve o projeto para ativar a proteção automática.';
 // Exclude only camera events within the current document generation.
@@ -2525,7 +2527,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof leadUI!=='un
 
 const canvas=$('view'),ctx=canvas.getContext('2d'),stockRenderer=createStockRenderer(),modelRenderer=createModelRenderer({onRestore:()=>draw()});let W=0,H=0;
 const pathRenderer=new URLSearchParams(location.search).get('webglPaths')!=='0'
- ?createPathRenderer({onChange:()=>draw()}):null;
+ ?createPathRenderer({onChange:()=>draw(),retain:new URLSearchParams(location.search).get('viewportLayers')!=='0'}):null;
 const asyncPaths=new URLSearchParams(location.search).get('asyncPaths')!=='0'
  ?createPathPreparation({cache:pathDisplayCache,view:pathPreviewView,redraw:draw,createWorker:()=>new Worker('./worker.js',{type:'module'})}):null;
 let editorSuspended=document.hidden,editorClosed=false;
@@ -2646,11 +2648,11 @@ function setSimulationPanelOpen(open){
  else{clearSimulation();$('showpath').checked=true;$('sim-show-paths').checked=false;if(simulationViewBefore){({yaw,pitch,roll,zoom,panX,panY}=simulationViewBefore);$('showlimits').checked=simulationViewBefore.showLimits;simulationViewBefore=null;}}
  updateSimulationUI();draw();
 }
-function draw({frameOnly=false,capture=false}={}){
+function draw({frameOnly=false,capture=false,cameraOnly=false}={}){
  if(typeof editorSuspended!=='undefined'&&editorSuspended)return;
  if(!frameOnly)profileArrows=[];
  if(!frameOnly&&typeof cameraRedraw!=='undefined')cameraRedraw.presented();
- const preparation=!capture&&typeof asyncPaths!=='undefined'&&asyncPaths;
+ const preparation=!capture&&asyncPaths||null;
  if(preparation&&!frameOnly){
   delete canvas.dataset.pathPreparation;
   preparation.sync();
@@ -2659,32 +2661,40 @@ function draw({frameOnly=false,capture=false}={}){
   delete canvas.dataset.pathRenderer;
   if(!model||!W||pickingZero)pathRenderer.clear();
  }
- $('scallop-legend').hidden=true;
+ const {read,reused}=cameraRedraw.layers.begin(cameraOnly&&!frameOnly&&!capture&&!assembly&&!rotary&&!pickingZero,
+  [model,result,operation,simActive,simulationPanelOpen,sim,sim?.operationIndex,pickingZero,version,editingId,
+   draftPending,selectedOperationId,camWorkspace?.getViewState?.().panel,projectSessionVersion,candidateContentRevision()]);
+ if(!reused)$('scallop-legend').hidden=true;
  if(typeof assembly!=='undefined'&&assembly&&assemblyUI){
   orientationCube?.update(yaw+workAxisAngle(),pitch,roll);
   if(!frameOnly)updateAssemblyView();
   if(arrangingAssembly()){if(!frameOnly)pathRenderer?.clear();return;}
  }
- toolReachUI?.sync(false);$('showpath').closest('label').hidden=simActive||simulationPanelOpen;const reachDisplay=toolReachUI?.getDisplayModel({simulation:simActive||simulationPanelOpen}),reachLegend=reachDisplay?toolReachUI?.getMapLegend?.():null;$('reach-map-legend').hidden=!reachDisplay;$('reach-map-legend').closest('.legend').classList.toggle('reach-map-active',!!reachDisplay);$('reach-map-tool').textContent=reachLegend?.toolLabel??'';$('reach-map-coverage').textContent=reachLegend?.coverageLabel??'';orientationCube?.update(yaw+workAxisAngle(),pitch,roll);if(!model||!W)return;if(!frameOnly)ctx.clearRect(0,0,W,H);const [w,d,z]=model.size,blockBottom=-z-Math.max(0,Number($('bottomMargin').value)||0);
+ const reachDisplay=read('reach',()=>syncViewportLegend($,toolReachUI,simActive||simulationPanelOpen));
+ if(!assembly)orientationCube?.update(yaw+read('angle',workAxisAngle),pitch,roll);
+ if(!model||!W)return;
+ if(!frameOnly)ctx.clearRect(0,0,W,H);
+ const {mx,my,top,bottom,overrun,showLimits,areaMode}=read('form',()=>readViewportInputs($,operation));
+ const [w,d,z]=model.size,blockBottom=-z-bottom;
 let projected=typeof cylTrace!=='undefined'&&!simActive&&!simulationPanelOpen&&cylTrace?.preview();
 if((!projected||projected.regional)&&!simActive&&!simulationPanelOpen&&typeof cylTrace!=='undefined'&&cylTrace&&
    document.body.classList.contains('has-cylinder-trace')&&camWorkspace?.getViewState?.().tab==='heights'){
  try{projected=cylTrace.heightPreview(readParameters());}catch{/* Incomplete draft: retain the source view. */}
 }
 if(simActive&&sim?.indexed||projected){
- if(!frameOnly)pathRenderer?.beginFrame?.();
+ if(!frameOnly&&!capture)pathRenderer?.beginFrame?.();
  const playback=projected||sim;
  cameraFrame=(playback.cylindrical?cylTrace:rotaryUI).frame(playback,{ctx,W,H,frameOnly,yaw,pitch,roll,panX,panY,zoom,projectViewDirection,
   stock:$('sim-view').value==='stock',showTool:$('sim-show-tool').checked,drawTool,
   limits:$('showlimits').checked?drawLimits:null,visual:{...stockAppearance(),preview:!!projected||simPlaying||Math.abs(simTarget-sim.time)>1e-7},
   cylinderPaths:(group,project)=>pathRenderer?.cylinder(ctx,group,project,W,H),
-  paths:(group,project)=>{if($('sim-show-paths').checked)paintPaths(group,project,pathRenderer);},
+  paths:(group,project)=>{if($('sim-show-paths').checked)paintPaths([group],project,true);},
   drawModel:(mesh,project,selectedFaces)=>{
    const areaMode=selectedFaces?'faces':'stock';
    if(!modelRenderer.draw(ctx,mesh,project,W,H,{areaMode,selectedFaces}))paintFallback(mesh,project,areaMode,selectedFaces);
   }
  });
- if(!frameOnly)pathRenderer?.endFrame?.();
+ if(!frameOnly&&!capture)pathRenderer?.endFrame?.();
  return;
 }
 const region=simActive&&sim?.stock?.region;
@@ -2701,35 +2711,35 @@ const raw=([x,y,v])=>{
  return projectViewDirection(mountedY?rotaryUI.viewPoint(point,selectedMachine):point,yaw,pitch,roll);
 };
 const assemblyBounds=simActive&&sim&&$('sim-show-tool').checked?sim.safety?.bounds:null;
-const overrun=operation==='profile2d'?(Number($('diameter').value)||0)+(Number($('profileWidth').value)||0):operation==='face'?(Number($('diameter').value)||0)/2+(Number($('faceExtension').value)||0)+.01:0;
-const extent=Math.max(Number($('marginX').value)||0,Number($('marginY').value)||0)+(simActive&&sim&&!assemblyBounds?0:Math.max(overrun,assemblyBounds?.radius??0));
-const heightView=$('showlimits').checked&&!pickingZero&&!radial?limitView():null;
+const extent=Math.max(mx,my)+(simActive&&sim&&!assemblyBounds?0:Math.max(overrun,assemblyBounds?.radius??0));
+const heightView=showLimits&&!pickingZero&&!radial?read('heights',limitView):null;
 const safeTop=Number.isFinite(heightView?.safeZ)?heightView.safeZ+heightView.origin.position[2]:-Infinity;
-const upper=Math.max(assemblyBounds?.top??0,Number($('top').value)||0,safeTop),bounds=[];
-if(region){
- for(const x of [region.x0,region.x1])for(const y of [region.y0,region.y1])for(const zz of [blockBottom,upper])bounds.push(raw([x,y,zz]));
-}else{
-if(cylinder)for(const dx of [-1,1])for(const dy of [-1,1])for(const dz of [-1,1])bounds.push(raw([w/2+dx*cylinder.length/2,d/2+dy*cylinder.diameter/2,(-z+dz*cylinder.diameter)/2]));
-const framingLimits=radial?null:heightView?.limits??currentLimits();if(framingLimits)for(const x of [-extent,w+extent])for(const y of [-extent,d+extent])for(const v of [framingLimits.bottom,framingLimits.top])bounds.push(raw([x,y,v]));
-const zeroBounds=heightView?.origin??currentOrigin();if(zeroBounds){bounds.push(raw(zeroBounds.position));for(const axis of workAxes(zeroBounds))bounds.push(raw(zeroBounds.position.map((v,i)=>v+axis[i]*Math.max(w,d)*.16)));}
-if(typeof leadUI!=='undefined'&&leadUI&&!simActive&&!simulationPanelOpen)for(const q of leadUI.framingPoints(result))bounds.push(raw(q));
-for(const point of fixtureManager?.framingPoints()??[])bounds.push(raw(point));
-if(hardware)for(const point of hardware.bounds)bounds.push(raw(machinePoint(point)));
-for(const x of [-extent,w+extent])for(const y of [-extent,d+extent])for(const zz of [blockBottom,upper])bounds.push(raw([x,y,zz]));
-}
+const bounds=read('bounds',()=>viewportBounds({size:model.size,extent,bottom:blockBottom,region,cylinder,
+ upper:Math.max(assemblyBounds?.top??0,top,safeTop),limits:radial?null:heightView?.limits??read('limits',currentLimits),
+ zero:heightView?.origin??read('zero',currentOrigin),axes:workAxes,hardware:hardware?.bounds.map(machinePoint),
+ leads:!simActive&&!simulationPanelOpen?leadUI?.framingPoints(result):null,fixtures:fixtureManager?.framingPoints()
+})).map(raw);
 const minX=Math.min(...bounds.map(v=>v[0])),maxX=Math.max(...bounds.map(v=>v[0])),minY=Math.min(...bounds.map(v=>v[1])),maxY=Math.max(...bounds.map(v=>v[1])),scale=Math.min((W-80)/(maxX-minX||1),(H-(pickingZero?125:65))/(maxY-minY||1))*zoom;
 cameraFrame={width:W,height:H,center:[w/2,d/2,0],midX:(minX+maxX)/2,midY:(minY+maxY)/2,scale};
 if(frameOnly)return;
 const project=point=>{const [a,b,c]=raw(point);return [W/2+panX+(a-(minX+maxX)/2)*scale,H/2+panY-(pickingZero?10:0)+(b-(minY+maxY)/2)*scale,c];};
 faceProjection=project;
 const line=(a,b,color,width=1)=>{let p=project(a),q=project(b);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
-let span=Math.max(w,d)*1.8;for(let k=-10;k<=10;k++){let t=k*span/20;line([w/2+t,d/2-span/2,-z],[w/2+t,d/2+span/2,-z],'#34454a55');line([w/2-span/2,d/2+t,-z],[w/2+span/2,d/2+t,-z],'#34454a55');}
-const displayArea=simActive&&sim?sim.currentParameters:null,displayMode=displayArea?.areaMode??$('areaMode').value,displayCADIds=displayArea?displayArea.cadFaces:cadSelectedIds;
-let displayFaces=displayMode==='faces'&&displayCADIds?.length?new Set(cadFaceSelection(model,displayCADIds).indices):displayArea?new Set(displayArea.areaFaces??[]):selectedFaces;
+const {grid,box,edges}=cameraRedraw.layers.guides(model.size,mx,my,top,blockBottom,region);
+for(const [a,b] of grid)line(a,b,'#34454a55');
+const displayArea=simActive&&sim?sim.currentParameters:null,displayMode=displayArea?.areaMode??areaMode,displayCADIds=displayArea?displayArea.cadFaces:cadSelectedIds;
+let displayFaces=read('faces',()=>displayMode==='faces'&&displayCADIds?.length?
+ new Set(cadFaceSelection(model,displayCADIds).indices):displayArea?new Set(displayArea.areaFaces??[]):selectedFaces);
 let zPreview=false,zDisplay;
 if(!reachDisplay&&!simActive&&['zContour','scallop'].includes(operation)){
  zPreview=true;displayFaces=new Set();
- try{const limits=currentLimits();if(limits){zDisplay=zContourHighlightView(model,readParameters(),limits);displayFaces=zDisplay.indices;}}catch{}
+ try{
+  const limits=read('limits',currentLimits);
+  if(limits){
+   zDisplay=read('highlight',()=>zContourHighlightView(model,readParameters(),limits));
+   displayFaces=zDisplay.indices;
+  }
+ }catch{}
 }
 const displayModel=reachDisplay??zDisplay?.model??model;
 const targetPanel=model.assemblyParts&&!reachDisplay&&!simActive&&!simulationPanelOpen&&operation!=='face'&&camWorkspace?.getViewState();
@@ -2747,29 +2757,18 @@ function paintFallback(displayModel,project,displayMode,displayFaces,reachDispla
 }
 if(targetView?.selected.size)for(const [a,b] of assemblyOutline(targetView))line([a[0],a[1],0],[b[0],b[1],0],'#ff96f1',2);
 if(simActive&&sim&&$('sim-view').value==='stock')drawStock(project);fixtureManager?.draw(ctx,project);if(!zPreview&&!['faces','cavity'].includes(displayMode))$('boundary-legend').hidden=true;
-const mx=Number($('marginX').value)||0,my=Number($('marginY').value)||0,top=Number($('top').value)||0;ctx.setLineDash([4,5]);let box=region?[[region.x0,region.y0],[region.x1,region.y0],[region.x1,region.y1],[region.x0,region.y1]]:[[-mx,-my],[w+mx,-my],[w+mx,d+my],[-mx,d+my]];if(typeof rotary!=='undefined'&&rotary){if(!simActive)rotaryUI.draw(line);}else if(cylinder)rotaryUI.draw(line,cylinder);else if(!radial)for(let i=0;i<4;i++){let a=box[i],b=box[(i+1)%4];line([...a,top],[...b,top],'#a3b8ac65');line([...a,blockBottom],[...b,blockBottom],'#a3b8ac65');line([...a,blockBottom],[...a,top],'#a3b8ac45');}ctx.setLineDash([]);
+ctx.setLineDash([4,5]);
+if(typeof rotary!=='undefined'&&rotary){if(!simActive)rotaryUI.draw(line);}
+else if(cylinder)rotaryUI.draw(line,cylinder);
+else if(!radial)for(const edge of edges)line(...edge);
+ctx.setLineDash([]);
 const visiblePaths=pickingZero?[]:visibleToolpathResults();
-if(visiblePaths.length)pathRenderer?.beginFrame?.();else pathRenderer?.clear();
-for(const visibleResult of visiblePaths)paintPaths(visibleResult,project,capture?null:pathRenderer);
-pathRenderer?.endFrame?.();
-function paintPaths(visibleResult,project,renderer){
- if(!simActive&&visibleResult.rotaryExclusion)rotaryUI.highlight(ctx,project,visibleResult);
- if(visibleResult.p?.cylinderTrace||visibleResult.p?.rotaryFinish)return; // The unfolded view shows drawing geometry only.
- if(!simActive&&visibleResult.scallop?.missed?.length){
-  ctx.fillStyle='#f5a661';
-  for(const point of visibleResult.scallop.missed){const [x,y]=project(point);ctx.fillRect(x-1,y-1,2,2);}
-  $('scallop-legend').hidden=false;
- }
- let display=pathDisplayCache.get(visibleResult);
- if(preparation&&document.hidden)return;
- if(!display&&preparation&&preparation.preparing(visibleResult)){
-  canvas.dataset.pathPreparation='pending';return;
- }
- if(!display){display=toolpathDisplay(visibleResult);pathDisplayCache.set(visibleResult,display);}
- if(preparation)canvas.dataset.pathPreparation=display.source??'fallback';
- const backend=paintPathSegments(ctx,display,project,W,H,renderer,model);
- if(pathRenderer)canvas.dataset.pathRenderer=[undefined,backend].includes(canvas.dataset.pathRenderer)?backend:'mixed';
- if(display.simplified){ctx.fillStyle='#b4c6c1';ctx.font='11px sans-serif';ctx.fillText('Vista simplificada · simulação e exportação completas',14,H-50);}}
+paintPaths(visiblePaths,project);
+function paintPaths(results,project,group=false){
+ paintViewportPaths(results,{ctx,project,group,canvas,renderer:pathRenderer,cache:pathDisplayCache,model,width:W,height:H,
+ preparation,hidden:document.hidden,capture,simulation:simActive,highlight:r=>rotaryUI.highlight(ctx,project,r),
+ showMissed:()=>{$('scallop-legend').hidden=false;}});
+}
 if(reachDisplay)$('boundary-legend').hidden=true;
 if(!reachDisplay&&['faces','cavity'].includes(displayMode)&&!pickingZero&&(!zPreview||displayMode==='cavity')){const outline=displayArea?simulationFaceOutline(displayArea):draftFaceOutline();for(const [a,b] of outline?.edges??[])line(a,b,'#ffb6f2',2.5);$('boundary-legend').hidden=!outline?.edges.length;}
 if(zPreview&&zRegion&&!pickingZero){
@@ -2794,7 +2793,7 @@ if(typeof vectorHighlight!=='undefined'&&vectorHighlight&&vectorHighlight.drawin
 if(typeof leadUI!=='undefined'&&leadUI&&!simActive&&!simulationPanelOpen&&!pickingZero)leadUI.paint(ctx,project,result,Number($('top').value)||0);
 if(pickingZero)paintZeroRims(project,scale);
 updateZeroHandles(project,box,top,blockBottom);
-let zero=radial?null:currentOrigin(true);
+let zero=radial?null:rotary?read('machineZero',()=>currentOrigin(true)):read('zero',currentOrigin);
 if(zeroPick?.preview&&!radial){
  try{
   zero=zeroHoleOrigin(zeroPick.preview);

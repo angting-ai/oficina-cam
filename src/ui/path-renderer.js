@@ -174,14 +174,16 @@ function packCylinder(sim,budget){
  return {vertices,maxCoordinate,ranges:[{offset:32,count}]};
 }
 
-export function createPathRenderer({canvas,onChange}={}){
+export function createPathRenderer({canvas,onChange,retain=false}={}){
  let gl=null,info=null,lost=false,disposed=false,unavailable=false,frame=null;
  const buffers=new Map();
+ let painted=null;
  let rejected=new WeakSet();
  const stats={builds:0,draws:0,gpuBytes:0,packMs:0,uploadMs:0,reason:null};
  function release(key){
   const record=buffers.get(key);
   if(!record)return;
+  if(record===painted?.cache)painted=null;
   if(record.wait)cancelAnimationFrame(record.wait);
   if(!lost){
    if(record.fence)gl.deleteSync(record.fence);
@@ -213,7 +215,7 @@ export function createPathRenderer({canvas,onChange}={}){
   if(info)return;
   if(!gl){
    canvas??=document.createElement('canvas');
-   gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,depth:false,stencil:true});
+   gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,depth:false,stencil:true,preserveDrawingBuffer:retain});
    if(!gl)throw Error('webgl2');
    canvas.addEventListener('webglcontextlost',lose);
    canvas.addEventListener('webglcontextrestored',restore);
@@ -295,6 +297,15 @@ export function createPathRenderer({canvas,onChange}={}){
    if(cache.fence)return 'pending';
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;cache.verified=false;}
    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('size');
+   // A stationary XYZ projection can be composited over a new stock frame.
+   // Its source buffer, exact transform, backing size and DPR must all match.
+   const key=retain&&!sim?[...x,...y,width,height,ratio]:null;
+   if(key&&painted?.cache===cache&&key.every((v,i)=>v===painted.key[i])&&!gl.isContextLost()){
+    ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
+    stats.reused=(stats.reused??0)+1;
+    return true;
+   }
+   painted=null;
    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clearStencil(0);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
    gl.useProgram(info.program);gl.bindVertexArray(cache.vao);gl.bindBuffer(gl.ARRAY_BUFFER,cache.buffer);
@@ -323,6 +334,7 @@ export function createPathRenderer({canvas,onChange}={}){
    // the same draw calls without a synchronous driver query per frame.
    if(gl.isContextLost()||(!cache.verified&&gl.getError()!==gl.NO_ERROR))throw Error('draw');
    cache.verified=true;
+   if(key)painted={cache,key};
    ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
    stats.reason=null;stats.draws++;return true;
   }catch(error){
