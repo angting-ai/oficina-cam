@@ -22,7 +22,7 @@ export const postProcessorNotes=Object.freeze({
 export function renderOperationCoolant(document,post,language){
  const select=document.getElementById('operation-coolant');
  if(!select?.options||!post)return;
- const t=customEditorText(language??document.documentElement?.lang?.split('-')[0]);
+ const t=customEditorText(language??document.documentElement?.lang);
  const modes=operationCoolantModes(post);
  const icons={off:'○',flood:'≋',mist:'⁙',air:'➜'};
  const global=document.getElementById('post-coolant');
@@ -45,7 +45,7 @@ export function renderPostLanguageUI(document,language){
  const selector=document.getElementById('post-processor');
  if(selector?.value)renderOperationCoolant(document,getPostProcessor(selector.value),language);
  const toggle=document.getElementById('post-english');
- const fallback=language==='ru'||language==='tr'||language==='pl';
+ const fallback=language==='ru'||language==='tr'||language==='pl'||language==='zh-TW';
  document.getElementById('post-english-field').hidden=language==='en';
  toggle.checked=fallback;
  toggle.disabled=fallback;

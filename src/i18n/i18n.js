@@ -51,6 +51,11 @@ export function translateText(value,target=getLanguage()){
    return selected[1]+(({one:' operacja wybrana',few:' operacje wybrane'})[form]??' operacji wybranych')+translateText(value.slice(selected[0].length),target);
   }
  }
+ if(target==='zh-TW'){
+  if(value==='Base')return '底座';
+  const counter=/^(\d+)(?:(?: de |\/)(\d+))? opera(?:ção|ções) (selecionad|processad)as?(?= · |$)/u.exec(value);
+  if(counter)return (counter[3]==='selecionad'?'已選取':'已處理')+(counter[2]?'作業 '+counter[1]+'/'+counter[2]:' '+counter[1]+' 個作業')+translateText(value.slice(counter[0].length),target);
+ }
  if(target==='ru'){
   const counter=/^(\d+)(?: de |\/)(\d+) opera(?:ção|ções) (selecionad|processad)as?(?= · |$)/u.exec(value);
   if(counter)return (counter[3]==='selecionad'?'Выбрано операций':'Обработано операций')+' · '+counter[1]+' из '+counter[2]+translateText(value.slice(counter[0].length),target);
@@ -60,7 +65,7 @@ export function translateText(value,target=getLanguage()){
    return selected[1]+({one:' операция выбрана',few:' операции выбраны',many:' операций выбрано'})[form]+translateText(value.slice(selected[0].length),target);
   }
  }
- const source=value.replace(/^(\s*\d+) de (\d+)(?= opera(?:ção|ções) (?:processad|selecionad)as?\b)/u,(_,n,total)=>n+' '+({en:'of',de:'von',it:'di',fr:'sur',es:'de',ru:'из',tr:'/',pl:'z'})[target]+' '+total);
+ const source=value.replace(/^(\s*\d+) de (\d+)(?= opera(?:ção|ções) (?:processad|selecionad)as?\b)/u,(_,n,total)=>n+' '+({en:'of',de:'von',it:'di',fr:'sur',es:'de',ru:'из',tr:'/',pl:'z','zh-TW':'/'})[target]+' '+total);
  // A translated prefix may precede the import or update diagnostic.
  const stl=/Este STL contém ([\d.]+) triângulos\. O limite é ([\d.]+)\. Exporte com tolerância maior ou use STEP\.$/u.exec(source)
   ??/O STL excede (\d+) MiB\. Exporte em STL binário ou use STEP\.$/u.exec(source);

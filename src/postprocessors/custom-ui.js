@@ -12,9 +12,9 @@ const notices=[
  'Post sperimentale. Verifica comandi, origini, correttori e cambi utensile prima della lavorazione.',
  'Post expérimental. Vérifiez les commandes, origines, correcteurs et changements d’outil avant usinage.',
  'Экспериментальный постпроцессор. Проверьте команды, смещения, корректоры и смену инструмента до обработки.',
- 'Deneysel post işlemci. İşlemeden önce komutları, iş parçası sıfırlarını, takım ofsetlerini ve değişimlerini tezgâhta kontrol edin.','Postprocesor eksperymentalny. Przed obróbką sprawdź na maszynie polecenia, bazy, korekcje narzędzi i wymiany.'
+ 'Deneysel post işlemci. İşlemeden önce komutları, iş parçası sıfırlarını, takım ofsetlerini ve değişimlerini tezgâhta kontrol edin.','Postprocesor eksperymentalny. Przed obróbką sprawdź na maszynie polecenia, bazy, korekcje narzędzi i wymiany.','實驗性後處理器。切削前請在機台上驗證指令、工件座標系、刀具補正與換刀。'
 ];
-export function refreshCustomPosts(doc,post,language=doc.documentElement?.lang?.slice(0,2)??'en'){
+export function refreshCustomPosts(doc,post,language=doc.documentElement?.lang??'en'){
  const selector=doc.getElementById('post-processor'),button=doc.getElementById('custom-post-library');
  if(!selector?.querySelectorAll||!button)return;
  const t=customEditorText(language);
@@ -34,7 +34,7 @@ export function refreshCustomPosts(doc,post,language=doc.documentElement?.lang?.
  const note=doc.getElementById('custom-post-notice');
  if(note){
   note.hidden=!post.custom;
-  note.textContent=cpsMachineNotice(post.profile,language,doc.getElementById('output-unit')?.value==='project'?doc.getElementById('project-unit')?.value:doc.getElementById('output-unit')?.value)||notices[['pt','en','es','de','it','fr','ru','tr','pl'].indexOf(language)]||notices[1];
+  note.textContent=cpsMachineNotice(post.profile,language,doc.getElementById('output-unit')?.value==='project'?doc.getElementById('project-unit')?.value:doc.getElementById('output-unit')?.value)||notices[['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(language)]||notices[1];
  }
 }
 export function bindCustomPosts(doc,current,language,subscribe,report){

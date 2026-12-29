@@ -4,6 +4,7 @@ import {translateText} from '../../../src/i18n/i18n.js';
 import {I18N_EXTRA} from '../../../src/i18n/i18n-extra.js';
 import {I18N_EUROPE} from '../../../src/i18n/i18n-europe.js';
 import {I18N_TR} from '../../../src/i18n/i18n-tr.js';
+import {I18N_ZH_TW} from '../../../src/i18n/i18n-zh-tw.js';
 import {I18N_RU} from '../../../src/i18n/i18n-ru.js';
 const targets=['en','es','de','it','fr','ru','tr'];
 import {applyFixtureAvoidance} from '../../../src/safety/fixture-paths.js';
@@ -24,7 +25,7 @@ for(const file of ['fixtures.js','fixture-obstacles.js','fixture-paths.js']){
  for(const match of source.matchAll(/(?:Error\(|throw Error\()'([^']+)'/g)){
   const phrase=match[1].trim();if(phrase==='Fixador “')continue;
   assert(I18N_EXTRA[phrase],file+': missing authored translation for '+phrase);
-  for(const language of targets)assert.equal(translateText('Não foi possível calcular: '+phrase,language),translateText('Não foi possível calcular:',language)+' '+(I18N_EXTRA[phrase][language]??I18N_EUROPE[phrase][language]??(language==='tr'?I18N_TR[phrase]:I18N_RU[phrase])));
+  for(const language of targets)assert.equal(translateText('Não foi possível calcular: '+phrase,language),translateText('Não foi possível calcular:',language)+' '+(I18N_EXTRA[phrase][language]??I18N_EUROPE[phrase][language]??(language==='tr'?I18N_TR[phrase]:language==='zh-TW'?I18N_ZH_TW[phrase]:I18N_RU[phrase])));
   audited++;
  }
 }

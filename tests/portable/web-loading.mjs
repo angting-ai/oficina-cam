@@ -68,7 +68,7 @@ assert.deepEqual([...webNames].filter(name => !portableNames.has(name)), []);
 assert.deepEqual([...portableNames].filter(name => !webNames.has(name)).filter(name => !/^I18N_|^i18nHelp|^postHelp/.test(name)), [], 'Only the translation tables leave the web page');
 // Three languages travel with the page, and each other one in its own file.
 const files = JSON.parse(web.match(/oficinaLanguages=\{files:(\{[^}]*\}),/)[1]);
-assert.deepEqual(Object.keys(files), ['de', 'it', 'fr', 'ru', 'tr', 'pl']);
+assert.deepEqual(Object.keys(files), ['de', 'it', 'fr', 'ru', 'tr', 'pl', 'zh-TW']);
 assert.ok(!portable.includes('id="language-loader"'));
 for (const [language, url] of Object.entries(files)) {
  const source = read(site, url.split('?')[0]), context = {oficinaLanguages:{rows:{}}};

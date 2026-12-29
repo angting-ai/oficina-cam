@@ -30,9 +30,12 @@ test('the early screen chooses the same language as the application',()=>{
  const source=fs.readFileSync(new URL('../../../src/app/boot.js',import.meta.url),'utf8').replaceAll('\r\n','\n');
  const start=source.indexOf(' function preferred('),code=source.slice(start,source.indexOf('\n }\n',start)+3);
  const messages=Object.fromEntries(INTERFACE_LANGUAGES.map(language=>[language,[]]));
- for(const [saved,languages] of [['de',['pt-BR']],[null,['pt-BR']],[undefined,['ja-JP','it-IT']],['xx',['ja-JP']],[null,[]]]){
+ for(const [saved,languages] of [['de',['pt-BR']],[null,['pt-BR']],[undefined,['ja-JP','it-IT']],[null,['zh-Hant-TW']],[null,['zh-Hans','de-DE']],['xx',['ja-JP']],[null,[]]]){
   const early=vm.runInNewContext(code+'\npreferred(saved)',{saved,messages,navigator:{languages,language:languages[0]}});
   assert.equal(early,preferredLanguage(saved,browser(...languages)),String(saved)+' '+languages);
+  const environment={saved,messages,navigator:{languages},__TAURI__:{core:{}}};
+  const desktop=vm.runInNewContext(code+'\npreferred(saved)',environment);
+  assert.equal(desktop,preferredLanguage(saved,environment));
  }
 });
 test('local data is protected once, only in a browser that supports it',async()=>{

@@ -11,7 +11,8 @@ const calculationNotices={
   'Parcours mis à jour. Vérifiez la simulation avant l’export.',
   'Траектории обновлены. Проверьте симуляцию перед экспортом.',
   'Takım yolları güncellendi. Dışa aktarmadan önce simülasyonu kontrol edin.',
-  'Ścieżki narzędzia zaktualizowane. Przed eksportem sprawdź symulację.'
+  'Ścieżki narzędzia zaktualizowane. Przed eksportem sprawdź symulację.',
+  '刀具路徑已更新。匯出前請先檢查加工模擬結果。'
  ],
  cancelled:[
   'Recálculo cancelado. Nenhum percurso foi alterado.',
@@ -22,7 +23,8 @@ const calculationNotices={
   'Recalcul annulé. Aucun parcours n’a été modifié.',
   'Пересчёт отменён. Все траектории остались без изменений.',
   'Yeniden hesaplama iptal edildi. Hiçbir takım yolu değiştirilmedi.',
-  'Anulowano ponowne obliczanie. Wszystkie ścieżki narzędzia pozostały bez zmian.'
+  'Anulowano ponowne obliczanie. Wszystkie ścieżki narzędzia pozostały bez zmian.',
+  '已取消重新計算。所有刀具路徑均保持原狀，未套用任何變更。'
  ],
  failed:[
   'Recálculo incompleto. Nenhum percurso foi alterado.',
@@ -33,7 +35,8 @@ const calculationNotices={
   'Le recalcul a échoué. Aucun parcours n’a été modifié.',
   'Не удалось пересчитать траектории. Все траектории остались без изменений.',
   'Yeniden hesaplama başarısız oldu. Hiçbir takım yolu değiştirilmedi.',
-  'Nie udało się ponownie obliczyć ścieżek narzędzia. Wszystkie ścieżki pozostały bez zmian.'
+  'Nie udało się ponownie obliczyć ścieżek narzędzia. Wszystkie ścieżki pozostały bez zmian.',
+  '重新計算失敗。所有刀具路徑均保持原狀，未套用任何變更。'
  ],
  REFRESH_OR_AUTOSAVE_FAILED:[
   'Percursos atualizados. Falha ao atualizar a tela ou o salvamento automático. Salve o projeto manualmente e confira a simulação.',
@@ -44,12 +47,13 @@ const calculationNotices={
   'Parcours mis à jour. L’actualisation de l’écran ou l’enregistrement automatique a échoué. Enregistrez le projet manuellement et vérifiez la simulation.',
   'Траектории обновлены. Не удалось обновить экран или автоматически сохранить проект. Сохраните проект вручную и проверьте симуляцию.',
   'Takım yolları güncellendi. Ekran yenilenemedi veya otomatik kaydetme başarısız oldu. Projeyi elle kaydedin ve simülasyonu kontrol edin.',
-  'Zaktualizowano ścieżki narzędzia. Nie udało się odświeżyć widoku lub automatycznie zapisać projektu. Zapisz projekt ręcznie i sprawdź symulację.'
+  'Zaktualizowano ścieżki narzędzia. Nie udało się odświeżyć widoku lub automatycznie zapisać projektu. Zapisz projekt ręcznie i sprawdź symulację.',
+  '刀具路徑已更新，但畫面重新整理或自動儲存失敗。請手動儲存專案並檢查模擬。'
  ]
 };
 export function calculationNotice(key,language){
  const row=calculationNotices[key];
- return row[['pt','en','es','de','it','fr','ru','tr','pl'].indexOf(language)]??row[1];
+ return row[['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(language)]??row[1];
 }
 
 const calculationErrors={

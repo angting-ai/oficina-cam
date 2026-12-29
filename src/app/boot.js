@@ -15,7 +15,7 @@
  const messages={
   de:['Arbeitsbereich wird geladen…','Das Öffnen dauert länger als üblich.','Oficina CAM konnte nicht gestartet werden.','Neu laden'],
   it:['Caricamento dell’area di lavoro…','L’apertura richiede più tempo del solito.','Impossibile avviare Oficina CAM.','Ricarica'],
-  tr:['Çalışma alanı yükleniyor…','Uygulamanın açılması normalden uzun sürüyor.','Oficina CAM başlatılamadı.','Yeniden yükle'],pl:['Wczytywanie obszaru roboczego…','Otwieranie trwa dłużej niż zwykle.','Nie udało się uruchomić Oficina CAM.','Wczytaj ponownie'],
+  tr:['Çalışma alanı yükleniyor…','Uygulamanın açılması normalden uzun sürüyor.','Oficina CAM başlatılamadı.','Yeniden yükle'],pl:['Wczytywanie obszaru roboczego…','Otwieranie trwa dłużej niż zwykle.','Nie udało się uruchomić Oficina CAM.','Wczytaj ponownie'],'zh-TW':['正在載入工作區…','開啟時間比平常久。','Oficina CAM 無法啟動。','重新載入'],
   ru:['Загрузка рабочей области…','Загрузка занимает больше времени, чем обычно.','Не удалось запустить Oficina CAM.','Перезагрузить'],
   fr:['Chargement de l’espace de travail…','L’ouverture prend plus de temps que d’habitude.','Impossible de démarrer Oficina CAM.','Recharger'],
   en:['Loading workspace…','Opening is taking longer than usual.','Oficina CAM could not start.','Reload'],
@@ -28,8 +28,9 @@
  let state=0;
  // Same order as browser-language.js: the saved choice, then the browser.
  function preferred(value){
+  if(globalThis.__TAURI__?.core&&!Object.hasOwn(messages,value))return 'en';
   const requested=navigator.languages?.length?navigator.languages:[navigator.language];
-  return [value,...requested.map(tag=>String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
+  return [value,...requested.map(tag=>/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(String(tag??'').toLowerCase())?'zh-TW':String(tag??'').toLowerCase().split('-')[0])].find(lang=>Object.hasOwn(messages,lang))??'en';
  }
  function language(value){
   const lang=preferred(value);

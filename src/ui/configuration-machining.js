@@ -64,6 +64,13 @@ const labels={
   title:'Eksport łączony',hint:'Wybierz co najmniej dwie konfiguracje. Wybrane operacje zostaną wyeksportowane w kolejności z drzewa.',
   warning:'Sprawdź bazy przedmiotu na maszynie. Przy każdym M0 sprawdź narzędzie, Z i wolną drogę. Jeśli nie możesz bezpiecznie zmienić położenia podczas postoju, wyeksportuj osobne pliki.',
   pending:'Oczekuje',empty:'Brak operacji',ready:'Gotowe',preview:'Podgląd łączony',export:'Eksportuj razem'
+ },'zh-TW':{
+  rest:'模擬會從這塊素材開始。若只要切除殘料，請在 3D 粗加工中勾選「使用先前作業的殘料」。',
+  offset:'工件座標系',stock:'起始素材',fresh:'新素材',unavailable:'來源無法使用',
+  stockHint:'請沿用同一塊素材，不要翻面或重新定位。請先計算來源加工設定的作業，並在此加工設定之前執行。',
+  title:'合併匯出',hint:'請至少選擇兩個加工設定。選取的作業會依樹狀清單中的順序匯出。',
+  warning:'請確認機台上的工件座標系。每次 M0 停止時，請檢查刀具、Z 位置與路徑是否淨空。若暫停期間無法安全地重新定位，請分別匯出成多個檔案。',
+  pending:'待處理',empty:'沒有作業',ready:'就緒',preview:'預覽合併結果',export:'一起匯出'
  },
  ru:{
   rest:'Моделирование начинается с этой заготовки. Чтобы снять только остаток, включите учёт предыдущих операций при черновой 3D-обработке.',

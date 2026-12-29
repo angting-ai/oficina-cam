@@ -90,6 +90,7 @@ test('Large local STL source metadata survives a save. Other formats keep their 
  }
 });
 const prefixes={
+ 'zh-TW':['無法匯入 STL：','無法更新 STL：'],
  pt:['Não foi possível importar o STL:','Não foi possível atualizar o STL:'],
  en:['Could not import the STL:','Could not update the STL:'],
  es:['No se pudo importar el STL:','No se pudo actualizar el STL:'],

@@ -1,9 +1,9 @@
 // This module is part of the optional rotary bundle. A machine registration
 // only describes hardware. Indexed machining is enabled in the stock setup.
 const words={
- orientation:['Orientação física','Physical orientation','Orientación física','Physische Ausrichtung','Orientamento fisico','Orientation physique','Ориентация оси','Fiziksel yönelim','Orientacja fizyczna'],
- alignment:['Paralelo a','Parallel to','Paralelo a','Parallel zu','Parallelo a','Parallèle à','Параллельно','Paralel','Równolegle do'],
- automatic:['Automático','Automatic','Automático','Automatisch','Automatico','Automatique','Автоматически','Otomatik','Automatycznie'],
+ orientation:['Orientação física','Physical orientation','Orientación física','Physische Ausrichtung','Orientamento fisico','Orientation physique','Ориентация оси','Fiziksel yönelim','Orientacja fizyczna','實體擺放方向'],
+ alignment:['Paralelo a','Parallel to','Paralelo a','Parallel zu','Parallelo a','Parallèle à','Параллельно','Paralel','Równolegle do','平行於'],
+ automatic:['Automático','Automatic','Automático','Automatisch','Automatico','Automatique','Автоматически','Otomatik','Automatycznie','自動'],
  addressHint:[
   'Montagem paralela a {long}. A letra altera apenas o G-code. Confira o sentido de giro na configuração da operação.',
   'Rotary axis parallel to {long}. The letter only changes the G-code. Check the rotation direction when setting up the operation.',
@@ -12,10 +12,10 @@ const words={
   'Asse rotativo parallelo a {long}. La lettera cambia solo il G-code. Controllare il senso di rotazione durante la configurazione dell’operazione.',
   'Axe rotatif parallèle à {long}. La lettre ne modifie que le G-code. Vérifiez le sens de rotation lors du réglage de l’opération.',
   'Ось вращения параллельна {long}. Буква меняет только G-код. При настройке операции проверьте направление вращения.',
-  'Döner eksen {long} eksenine paraleldir. Harf yalnızca G kodunu değiştirir. İşlemi ayarlarken dönüş yönünü kontrol edin.','Ustawienie równoległe do {long}. Litera zmienia tylko G-code. Sprawdź kierunek obrotu w konfiguracji operacji.'],
- ddcsLetter:['Letra no programa CNC','NC axis letter','Letra en el programa CNC','Achsbuchstabe im NC-Programm','Lettera asse nel programma CNC','Lettre de l’axe dans le programme CN','Буква оси в УП',"NC eksen harfi","Litera w programie CNC"],
- stopMs:['Espera após M5 antes do giro','Wait after M5 before turning','Espera tras M5 antes del giro','Wartezeit nach M5 vor der Drehung','Attesa dopo M5 prima della rotazione','Attente après M5 avant rotation','Пауза после M5 до поворота',"Döndürmeden önce M5 sonrası bekleme","Oczekiwanie po M5 przed obrotem"],
- settleMs:['Espera após o giro','Wait after indexing','Espera tras el giro','Wartezeit nach der Drehung','Attesa dopo la rotazione','Attente après rotation','Пауза после поворота',"İndeksleme sonrası bekleme","Oczekiwanie po obrocie"],
+  'Döner eksen {long} eksenine paraleldir. Harf yalnızca G kodunu değiştirir. İşlemi ayarlarken dönüş yönünü kontrol edin.','Ustawienie równoległe do {long}. Litera zmienia tylko G-code. Sprawdź kierunek obrotu w konfiguracji operacji.','旋轉軸平行於 {long}。軸代號只會改變 G-code。設定作業時，請檢查旋轉方向。'],
+ ddcsLetter:['Letra no programa CNC','NC axis letter','Letra en el programa CNC','Achsbuchstabe im NC-Programm','Lettera asse nel programma CNC','Lettre de l’axe dans le programme CN','Буква оси в УП',"NC eksen harfi","Litera w programie CNC",'NC 軸代號'],
+ stopMs:['Espera após M5 antes do giro','Wait after M5 before turning','Espera tras M5 antes del giro','Wartezeit nach M5 vor der Drehung','Attesa dopo M5 prima della rotazione','Attente après M5 avant rotation','Пауза после M5 до поворота',"Döndürmeden önce M5 sonrası bekleme","Oczekiwanie po M5 przed obrotem",'M5 後、旋轉前的等待時間'],
+ settleMs:['Espera após o giro','Wait after indexing','Espera tras el giro','Wartezeit nach der Drehung','Attesa dopo la rotazione','Attente après rotation','Пауза после поворота',"İndeksleme sonrası bekleme","Oczekiwanie po obrocie",'分度後的等待時間'],
  ddcsHint:[
   'Em Automático, esta letra vale só para o DDCS no eixo paralelo a {long}. As esperas não detectam a parada do spindle nem do eixo.',
   'In Automatic mode this letter applies only to DDCS on the axis parallel to {long}. Timed waits cannot detect whether the spindle or axis has stopped.',
@@ -24,11 +24,11 @@ const words={
   'In automatico questa lettera si applica solo a DDCS per l’asse parallelo a {long}. Le pause non rilevano l’arresto del mandrino o dell’asse.',
   'En mode automatique, cette lettre ne s’applique qu’au DDCS pour l’axe parallèle à {long}. Les temporisations ne détectent pas l’arrêt de la broche ni de l’axe.',
   'В автоматическом режиме эта буква применяется только для DDCS к оси, параллельной {long}. Паузы по таймеру не определяют остановку шпинделя или оси.',
-  'Otomatik modda bu harf yalnızca DDCS üzerinde {long} eksenine paralel döner eksen için geçerlidir. Zamanlı beklemeler iş milinin veya eksenin durduğunu algılamaz.','W trybie Automatycznie ta litera dotyczy tylko DDCS na osi równoległej do {long}. Oczekiwania nie wykrywają zatrzymania wrzeciona ani osi.'],
- demo:["Medidas de exemplo. A abertura das castanhas acompanha o bruto. Confira placa, castanhas, contraponto, porta-ferramenta e limites de {axis} na sua máquina.","Example dimensions. The jaws open to fit the stock. Check your chuck, jaws, tailstock, tool holder and {axis} travel.","Medidas de ejemplo. La apertura de las garras sigue el bruto. Comprueba plato, garras, contrapunto, portaherramientas y límites de {axis}.","Beispielmaße. Die Backenöffnung folgt dem Rohteil. Futter, Backen, Reitstock, Werkzeughalter und {axis}-Verfahrweg prüfen.","Misure di esempio. Le griffe si aprono in base al grezzo. Verifica mandrino, griffe, contropunta, portautensile e corsa {axis}.","Dimensions d’exemple. Les mors s’ouvrent selon le brut. Vérifiez le mandrin, les mors, la contre-pointe, le porte-outil et la course {axis}.","Пример размеров. Раскрытие кулачков зависит от заготовки. Проверьте патрон, кулачки, заднюю бабку, держатель и пределы {axis}.","Örnek ölçüler. Ayna ayaklarının açıklığı kütüğe göre ayarlanır. Aynayı, ayna ayaklarını, gezer puntayı, takım tutucuyu ve {axis} ekseni hareket sınırlarını kontrol edin.","Wymiary przykładowe. Rozwarcie szczęk dopasowuje się do półfabrykatu. Sprawdź uchwyt, szczęki, konik, oprawkę i limity {axis} w swojej maszynie."],
- measured:["Conferi as medidas reais e vou definir a abertura de aperto","I checked the actual dimensions and will set the jaw opening","He comprobado las medidas reales y definiré la apertura de las garras","Ich habe die Maße geprüft und lege die Backenöffnung fest","Ho verificato le misure reali e imposterò l’apertura delle griffe","J’ai vérifié les dimensions réelles et je vais régler l’ouverture des mors","Я проверил размеры и задам раскрытие кулачков","Gerçek ölçüleri kontrol ettim ve ayna ayaklarının açıklığını ayarlayacağım","Potwierdzam sprawdzenie rzeczywistych wymiarów i ustawię rozwarcie zacisku"],
- safetyMargin:['Margem de segurança','Safety margin','Margen de seguridad','Sicherheitsabstand','Margine di sicurezza','Marge de sécurité','Запас безопасности',"Emniyet payı","Margines bezpieczeństwa"],
- autoAvoid:['Limitar usinagem perto da fixação','Limit machining near workholding','Limitar el mecanizado cerca de la sujeción','Bearbeitung nahe den Spannmitteln begrenzen','Limita la lavorazione vicino allo staffaggio','Limiter l’usinage près du bridage','Ограничить обработку у креплений',"Bağlama elemanları yakınında işlemeyi sınırla","Ogranicz obróbkę w pobliżu mocowania"],
+  'Otomatik modda bu harf yalnızca DDCS üzerinde {long} eksenine paralel döner eksen için geçerlidir. Zamanlı beklemeler iş milinin veya eksenin durduğunu algılamaz.','W trybie Automatycznie ta litera dotyczy tylko DDCS na osi równoległej do {long}. Oczekiwania nie wykrywają zatrzymania wrzeciona ani osi.','在「自動」模式下，此軸代號只適用於 DDCS 上平行於 {long} 的軸。定時等待無法偵測主軸或軸是否已停止。'],
+ demo:["Medidas de exemplo. A abertura das castanhas acompanha o bruto. Confira placa, castanhas, contraponto, porta-ferramenta e limites de {axis} na sua máquina.","Example dimensions. The jaws open to fit the stock. Check your chuck, jaws, tailstock, tool holder and {axis} travel.","Medidas de ejemplo. La apertura de las garras sigue el bruto. Comprueba plato, garras, contrapunto, portaherramientas y límites de {axis}.","Beispielmaße. Die Backenöffnung folgt dem Rohteil. Futter, Backen, Reitstock, Werkzeughalter und {axis}-Verfahrweg prüfen.","Misure di esempio. Le griffe si aprono in base al grezzo. Verifica mandrino, griffe, contropunta, portautensile e corsa {axis}.","Dimensions d’exemple. Les mors s’ouvrent selon le brut. Vérifiez le mandrin, les mors, la contre-pointe, le porte-outil et la course {axis}.","Пример размеров. Раскрытие кулачков зависит от заготовки. Проверьте патрон, кулачки, заднюю бабку, держатель и пределы {axis}.","Örnek ölçüler. Ayna ayaklarının açıklığı kütüğe göre ayarlanır. Aynayı, ayna ayaklarını, gezer puntayı, takım tutucuyu ve {axis} ekseni hareket sınırlarını kontrol edin.","Wymiary przykładowe. Rozwarcie szczęk dopasowuje się do półfabrykatu. Sprawdź uchwyt, szczęki, konik, oprawkę i limity {axis} w swojej maszynie.","範例尺寸。夾爪會張開以配合素材。請檢查您的夾頭、夾爪、尾座、刀把與 {axis} 行程。"],
+ measured:["Conferi as medidas reais e vou definir a abertura de aperto","I checked the actual dimensions and will set the jaw opening","He comprobado las medidas reales y definiré la apertura de las garras","Ich habe die Maße geprüft und lege die Backenöffnung fest","Ho verificato le misure reali e imposterò l’apertura delle griffe","J’ai vérifié les dimensions réelles et je vais régler l’ouverture des mors","Я проверил размеры и задам раскрытие кулачков","Gerçek ölçüleri kontrol ettim ve ayna ayaklarının açıklığını ayarlayacağım","Potwierdzam sprawdzenie rzeczywistych wymiarów i ustawię rozwarcie zacisku","我已檢查實際尺寸，並會自行設定夾爪開口"],
+ safetyMargin:['Margem de segurança','Safety margin','Margen de seguridad','Sicherheitsabstand','Margine di sicurezza','Marge de sécurité','Запас безопасности',"Emniyet payı","Margines bezpieczeństwa",'安全距離'],
+ autoAvoid:['Limitar usinagem perto da fixação','Limit machining near workholding','Limitar el mecanizado cerca de la sujeción','Bearbeitung nahe den Spannmitteln begrenzen','Limita la lavorazione vicino allo staffaggio','Limiter l’usinage près du bridage','Ограничить обработку у креплений',"Bağlama elemanları yakınında işlemeyi sınırla","Ogranicz obróbkę w pobliżu mocowania",'限制夾治具附近的加工'],
  marginHint:[
   'Distância mínima entre a fixação cadastrada e a ferramenta, a haste ou o porta-ferramenta. No giro, prevalece a maior folga.',
   'Minimum gap between registered workholding and the cutter, shank or holder. Indexing uses the larger clearance.',
@@ -37,7 +37,7 @@ const words={
   'Distanza minima tra lo staffaggio registrato e tagliente, gambo o portautensile. In rotazione vale la distanza maggiore.',
   'Distance minimale entre le bridage enregistré et la fraise, la queue ou le porte-outil. La rotation utilise le plus grand dégagement.',
   'Минимальный зазор от заданных креплений до фрезы, хвостовика или патрона. При повороте действует больший зазор.',
- "Tanımlı bağlama elemanlarıyla kesici, sap veya tutucu arasındaki minimum boşluk. İndekslemede daha büyük emniyet mesafesi kullanılır.","Minimalna odległość między zapisanym mocowaniem a narzędziem, chwytem lub oprawką. Przy obrocie obowiązuje większy prześwit."],
+ "Tanımlı bağlama elemanlarıyla kesici, sap veya tutucu arasındaki minimum boşluk. İndekslemede daha büyük emniyet mesafesi kullanılır.","Minimalna odległość między zapisanym mocowaniem a narzędziem, chwytem lub oprawką. Przy obrocie obowiązuje większy prześwit.",'已建檔的夾治具與銑刀、柄部或刀把之間的最小間隙。分度時採用較大的間隙。'],
  avoidHint:[
   'Limita a área de corte perto dos dispositivos cadastrados. Pode sobrar material. Se desmarcada, mantém o percurso completo e bloqueia colisões.',
   'Restricts the cutting area near registered workholding and may leave stock. When off, keeps the full path and blocks collisions.',
@@ -46,29 +46,29 @@ const words={
   'Limita il taglio vicino allo staffaggio registrato e può lasciare materiale. Se disattivata, mantiene il percorso completo e blocca le collisioni.',
   'Limite la coupe près du bridage enregistré. De la matière peut subsister. Désactivée, cette option conserve le parcours entier et bloque les collisions.',
   'Ограничивает резание у заданных креплений. Может остаться материал. Если отключить, траектория сохраняется целиком, а столкновения блокируются.',
- "Tanımlı bağlama elemanlarının yakınında kesim alanını sınırlar. Malzeme kalabilir. Kapalıyken takım yolunun tamamını korur ve çarpışmaları engeller.","Ogranicza obszar skrawania w pobliżu zapisanych przyrządów. Może pozostać materiał. Gdy odznaczone, zachowuje pełną ścieżkę narzędzia i blokuje kolizje."],
- continuous:['{axis} contínuo · múltiplas voltas','Continuous {axis} · multiple turns','{axis} continuo · varias vueltas','{axis} endlos · mehrere Umdrehungen','{axis} continuo · più giri','{axis} continu · plusieurs tours',"Непрерывная ось {axis} · несколько оборотов","Sürekli {axis} · birden fazla tur","{axis} ciągła · wiele obrotów"],
- rotations:['Ative apenas se o eixo aceitar ângulos absolutos acumulados, sem batentes nem retorno automático. No acabamento rotativo, essa opção libera o giro além dos limites de indexação.','Only enable for unrestricted absolute angles, with no end stops or rollover. Rotary finishing can then exceed the indexing limits.','Solo para ángulos absolutos acumulados sin topes ni reinicio automático. El acabado rotativo podrá superar los límites de indexación.','Nur für unbegrenzte Absolutwinkel ohne Anschläge oder automatischen Rücklauf. Rotationsschlichten kann die Indexiergrenzen überschreiten.','Solo per angoli assoluti cumulativi senza finecorsa né ritorno automatico. La finitura rotativa potrà superare i limiti di indicizzazione.','Uniquement pour les angles absolus cumulés sans butée ni retour automatique. La finition rotative pourra dépasser les limites d’indexation.',"Включайте только для неограниченных абсолютных углов, без концевых упоров и сброса угла после оборота. Тогда при ротационной чистовой обработке можно выходить за пределы индексации.","Yalnızca mutlak açı değerleri sınırsızsa ve eksende mekanik son durdurucu veya açı sıfırlama yoksa etkinleştirin. Döner finiş bu durumda indeksleme sınırlarını aşabilir.","Włącz tylko wtedy, gdy oś przyjmuje skumulowane kąty bezwzględne, bez ograniczników i automatycznego powrotu. W obrotowej obróbce wykańczającej ta opcja pozwala na obrót poza limity indeksowania."],
- limits:['Limites de {axis}','{axis}-axis limits','Límites de {axis}','Grenzen der {axis}-Achse','Limiti di {axis}','Limites de {axis}',"Ограничения оси {axis}","{axis} ekseni sınırları","Limity {axis}"],
- maxFeed:['Avanço máx.','Max. feed','Avance máx.','Max. Vorschub','Avanzamento max.','Avance max.',"Макс. подача","Maks. ilerleme","Posuw maks."],
- acceleration:['Aceleração','Acceleration','Aceleración','Beschleunigung','Accelerazione','Accélération',"Ускорение","İvme","Przyspieszenie"],
- minAngle:['{axis} mínimo','{axis} minimum','{axis} mínimo','{axis} Minimum','{axis} minimo','{axis} minimum',"Минимум {axis}","Minimum {axis}","{axis} minimum"],
- maxAngle:['{axis} máximo','{axis} maximum','{axis} máximo','{axis} Maximum','{axis} massimo','{axis} maximum',"Максимум {axis}","Maksimum {axis}","{axis} maksimum"],
- zero:['O curso deve incluir {axis}0° e permitir algum movimento.','Travel must include {axis}0° and allow some motion.','El recorrido debe incluir {axis}0° y permitir movimiento.','Der Verfahrbereich muss {axis}0° einschließen und eine Bewegung erlauben.','La corsa deve includere {axis}0° e consentire il movimento.','La course doit inclure {axis}0° et permettre un mouvement.',"Диапазон хода должен включать {axis}0° и допускать перемещение.","Hareket aralığı {axis}0° konumunu içermeli ve hareket etmeye izin vermelidir.","Przejazd musi obejmować {axis}0° i pozwalać na ruch."],
- side:['Lado da placa','Chuck side','Lado del plato','Futterseite','Lato mandrino','Côté du mandrin',"Сторона патрона","Ayna tarafı","Strona uchwytu"],
- chuck:['Placa','Chuck','Plato','Spannfutter','Mandrino','Mandrin',"Зажимной патрон","Ayna","Uchwyt"],
- diameter:['Diâmetro','Diameter','Diámetro','Durchmesser','Diametro','Diamètre',"Диаметр","Çap","Średnica"],
- length:['Comprimento {long}','{long} length','Longitud {long}','Länge {long}','Lunghezza {long}','Longueur {long}',"Длина по {long}","{long} uzunluğu","Długość {long}"],
- jaws:['Castanhas','Jaws','Garras','Spannbacken','Griffe','Mors',"Кулачки","Ayna ayakları","Szczęki"],
- gripDiameter:['Ø de aperto','Grip Ø','Ø de sujeción','Spann-Ø','Ø di presa','Ø de serrage',"Ø зажима","Kavrama çapı Ø","Ø zacisku"],
- count:['Quantidade','Count','Cantidad','Anzahl','Numero','Nombre',"Количество","Adet","Liczba"],
- depth:['Avanço em {long}','Axial overlap','Solape axial','Axialer Überstand','Presa assiale','Prise axiale',"Длина зажима по оси","Eksenel kavrama boyu","Wsunięcie wzdłuż {long}"],
- width:['Largura tangencial','Tangential width','Ancho tangencial','Tangentialbreite','Larghezza tangenziale','Largeur tangentielle',"Ширина по касательной","Teğetsel genişlik","Szerokość styczna"],
- height:['Altura radial','Radial height','Altura radial','Radiale Höhe','Altezza radiale','Hauteur radiale',"Радиальная высота","Radyal yükseklik","Wysokość promieniowa"],
- phase:['1ª castanha','First jaw','Primera garra','Erste Backe','Prima griffa','Premier mors',"Первый кулачок","İlk ayna ayağı","1. szczęka"],
- tailstock:['Contraponto','Tailstock','Contrapunto','Reitstock','Contropunta','Contre-pointe',"Задняя бабка","Gezer punta","Konik"],
- tipDiameter:['Ø base do cone','Cone base Ø','Ø base del cono','Kegelbasis-Ø','Ø base del cono','Ø base du cône',"Ø основания конуса","Koni taban çapı Ø","Ø podstawy stożka"],
- tipLength:['Compr. do cone','Cone length','Longitud del cono','Kegellänge','Lunghezza cono','Longueur du cône',"Длина конуса","Koni uzunluğu","Dł. stożka"],
+ "Tanımlı bağlama elemanlarının yakınında kesim alanını sınırlar. Malzeme kalabilir. Kapalıyken takım yolunun tamamını korur ve çarpışmaları engeller.","Ogranicza obszar skrawania w pobliżu zapisanych przyrządów. Może pozostać materiał. Gdy odznaczone, zachowuje pełną ścieżkę narzędzia i blokuje kolizje.",'限制已建檔夾治具附近的切削區域，可能會留下殘料。關閉時，保留完整刀具路徑，但會擋下會碰撞的移動。'],
+ continuous:['{axis} contínuo · múltiplas voltas','Continuous {axis} · multiple turns','{axis} continuo · varias vueltas','{axis} endlos · mehrere Umdrehungen','{axis} continuo · più giri','{axis} continu · plusieurs tours',"Непрерывная ось {axis} · несколько оборотов","Sürekli {axis} · birden fazla tur","{axis} ciągła · wiele obrotów",'{axis} 連續旋轉 · 多圈'],
+ rotations:['Ative apenas se o eixo aceitar ângulos absolutos acumulados, sem batentes nem retorno automático. No acabamento rotativo, essa opção libera o giro além dos limites de indexação.','Only enable for unrestricted absolute angles, with no end stops or rollover. Rotary finishing can then exceed the indexing limits.','Solo para ángulos absolutos acumulados sin topes ni reinicio automático. El acabado rotativo podrá superar los límites de indexación.','Nur für unbegrenzte Absolutwinkel ohne Anschläge oder automatischen Rücklauf. Rotationsschlichten kann die Indexiergrenzen überschreiten.','Solo per angoli assoluti cumulativi senza finecorsa né ritorno automatico. La finitura rotativa potrà superare i limiti di indicizzazione.','Uniquement pour les angles absolus cumulés sans butée ni retour automatique. La finition rotative pourra dépasser les limites d’indexation.',"Включайте только для неограниченных абсолютных углов, без концевых упоров и сброса угла после оборота. Тогда при ротационной чистовой обработке можно выходить за пределы индексации.","Yalnızca mutlak açı değerleri sınırsızsa ve eksende mekanik son durdurucu veya açı sıfırlama yoksa etkinleştirin. Döner finiş bu durumda indeksleme sınırlarını aşabilir.","Włącz tylko wtedy, gdy oś przyjmuje skumulowane kąty bezwzględne, bez ograniczników i automatycznego powrotu. W obrotowej obróbce wykańczającej ta opcja pozwala na obrót poza limity indeksowania.",'僅在軸可接受不受限的絕對角度、沒有行程擋塊且角度不會自動歸零時才啟用。啟用後，旋轉精加工可超出分度限制。'],
+ limits:['Limites de {axis}','{axis}-axis limits','Límites de {axis}','Grenzen der {axis}-Achse','Limiti di {axis}','Limites de {axis}',"Ограничения оси {axis}","{axis} ekseni sınırları","Limity {axis}",'{axis} 軸限制'],
+ maxFeed:['Avanço máx.','Max. feed','Avance máx.','Max. Vorschub','Avanzamento max.','Avance max.',"Макс. подача","Maks. ilerleme","Posuw maks.",'最大進給'],
+ acceleration:['Aceleração','Acceleration','Aceleración','Beschleunigung','Accelerazione','Accélération',"Ускорение","İvme","Przyspieszenie",'加速度'],
+ minAngle:['{axis} mínimo','{axis} minimum','{axis} mínimo','{axis} Minimum','{axis} minimo','{axis} minimum',"Минимум {axis}","Minimum {axis}","{axis} minimum",'{axis} 最小值'],
+ maxAngle:['{axis} máximo','{axis} maximum','{axis} máximo','{axis} Maximum','{axis} massimo','{axis} maximum',"Максимум {axis}","Maksimum {axis}","{axis} maksimum",'{axis} 最大值'],
+ zero:['O curso deve incluir {axis}0° e permitir algum movimento.','Travel must include {axis}0° and allow some motion.','El recorrido debe incluir {axis}0° y permitir movimiento.','Der Verfahrbereich muss {axis}0° einschließen und eine Bewegung erlauben.','La corsa deve includere {axis}0° e consentire il movimento.','La course doit inclure {axis}0° et permettre un mouvement.',"Диапазон хода должен включать {axis}0° и допускать перемещение.","Hareket aralığı {axis}0° konumunu içermeli ve hareket etmeye izin vermelidir.","Przejazd musi obejmować {axis}0° i pozwalać na ruch.",'行程必須包含 {axis}0°，且要保留可移動的範圍。'],
+ side:['Lado da placa','Chuck side','Lado del plato','Futterseite','Lato mandrino','Côté du mandrin',"Сторона патрона","Ayna tarafı","Strona uchwytu",'夾頭側'],
+ chuck:['Placa','Chuck','Plato','Spannfutter','Mandrino','Mandrin',"Зажимной патрон","Ayna","Uchwyt",'夾頭'],
+ diameter:['Diâmetro','Diameter','Diámetro','Durchmesser','Diametro','Diamètre',"Диаметр","Çap","Średnica",'直徑'],
+ length:['Comprimento {long}','{long} length','Longitud {long}','Länge {long}','Lunghezza {long}','Longueur {long}',"Длина по {long}","{long} uzunluğu","Długość {long}",'{long} 長度'],
+ jaws:['Castanhas','Jaws','Garras','Spannbacken','Griffe','Mors',"Кулачки","Ayna ayakları","Szczęki",'夾爪'],
+ gripDiameter:['Ø de aperto','Grip Ø','Ø de sujeción','Spann-Ø','Ø di presa','Ø de serrage',"Ø зажима","Kavrama çapı Ø","Ø zacisku",'夾持 Ø'],
+ count:['Quantidade','Count','Cantidad','Anzahl','Numero','Nombre',"Количество","Adet","Liczba",'數量'],
+ depth:['Avanço em {long}','Axial overlap','Solape axial','Axialer Überstand','Presa assiale','Prise axiale',"Длина зажима по оси","Eksenel kavrama boyu","Wsunięcie wzdłuż {long}",'夾持長度'],
+ width:['Largura tangencial','Tangential width','Ancho tangencial','Tangentialbreite','Larghezza tangenziale','Largeur tangentielle',"Ширина по касательной","Teğetsel genişlik","Szerokość styczna",'切線方向寬度'],
+ height:['Altura radial','Radial height','Altura radial','Radiale Höhe','Altezza radiale','Hauteur radiale',"Радиальная высота","Radyal yükseklik","Wysokość promieniowa",'徑向高度'],
+ phase:['1ª castanha','First jaw','Primera garra','Erste Backe','Prima griffa','Premier mors',"Первый кулачок","İlk ayna ayağı","1. szczęka",'第一個夾爪'],
+ tailstock:['Contraponto','Tailstock','Contrapunto','Reitstock','Contropunta','Contre-pointe',"Задняя бабка","Gezer punta","Konik",'尾座'],
+ tipDiameter:['Ø base do cone','Cone base Ø','Ø base del cono','Kegelbasis-Ø','Ø base del cono','Ø base du cône',"Ø основания конуса","Koni taban çapı Ø","Ø podstawy stożka",'錐體底部 Ø'],
+ tipLength:['Compr. do cone','Cone length','Longitud del cono','Kegellänge','Lunghezza cono','Longueur du cône',"Длина конуса","Koni uzunluğu","Dł. stożka",'錐體長度'],
  placement:[
   'A face da placa toca a extremidade do bloco no lado escolhido. O contraponto apoia a extremidade oposta.',
   'The chuck face touches the selected end of the stock. The tailstock centre touches the opposite end.',
@@ -76,7 +76,7 @@ const words={
   'Das Futter liegt am gewählten Ende des Rohteils an. Die Reitstockspitze stützt das andere Ende.',
   'La faccia del mandrino tocca il lato scelto del grezzo. La contropunta appoggia sul lato opposto.',
   'La face du mandrin touche le côté choisi du brut. La contre-pointe appuie sur le côté opposé.',"Торец патрона касается выбранного торца заготовки. Центр задней бабки касается противоположного торца.",
- "Aynanın alın yüzeyi kütüğün seçili ucuna temas eder. Punta ucu karşı uca temas eder.","Czoło uchwytu dotyka końca półfabrykatu po wybranej stronie. Konik podpiera przeciwległy koniec."],
+ "Aynanın alın yüzeyi kütüğün seçili ucuna temas eder. Punta ucu karşı uca temas eder.","Czoło uchwytu dotyka końca półfabrykatu po wybranej stronie. Konik podpiera przeciwległy koniec.",'夾頭端面貼住素材所選的一端。尾座頂心頂住另一端。'],
  grip:[
   'Meça o avanço da face da placa para dentro do bloco. Em {axis}0°, meça o ângulo da primeira castanha de {cross} para +Z.',
   'Measure overlap from the chuck face into the stock. At {axis}0°, measure the first jaw angle from {cross} towards +Z.',
@@ -84,7 +84,7 @@ const words={
   'Überstand ab der Futterfläche ins Rohteil messen. Bei {axis}0° den Winkel der ersten Backe von {cross} nach +Z messen.',
   'Misurare la presa dalla faccia del mandrino verso il grezzo. Ad {axis}0°, misurare l’angolo della prima griffa da {cross} verso +Z.',
   'Mesurez la prise depuis la face du mandrin vers le brut. À {axis}0°, mesurez l’angle du premier mors de {cross} vers +Z.',"Измерьте длину зажима от торца патрона вдоль заготовки. При {axis}0° отсчитайте угол первого кулачка от {cross} к +Z.",
- "Kavrama boyunu aynanın alın yüzeyinden kütüğün içine doğru ölçün. {axis}0° konumunda ilk ayna ayağının açısını {cross} yönünden +Z yönüne doğru ölçün.","Zmierz wsunięcie od czoła uchwytu w głąb półfabrykatu. Przy {axis}0° zmierz kąt pierwszej szczęki od {cross} w kierunku +Z."],
+ "Kavrama boyunu aynanın alın yüzeyinden kütüğün içine doğru ölçün. {axis}0° konumunda ilk ayna ayağının açısını {cross} yönünden +Z yönüne doğru ölçün.","Zmierz wsunięcie od czoła uchwytu w głąb półfabrykatu. Przy {axis}0° zmierz kąt pierwszej szczęki od {cross} w kierunku +Z.",'從夾頭端面往素材內量測夾持長度。在 {axis}0° 時，從 {cross} 往 +Z 方向量測第一個夾爪的角度。'],
  cone:[
   'Informe as medidas do corpo cilíndrico e do cone separadamente.',
   'Enter separate dimensions for the cylindrical body and cone.',
@@ -92,7 +92,7 @@ const words={
   'Maße von zylindrischem Körper und Kegel getrennt eingeben.',
   'Immettere separatamente le misure del corpo cilindrico e del cono.',
   'Saisissez séparément les dimensions du corps cylindrique et du cône.',"Укажите размеры цилиндрического корпуса и конуса по отдельности.",
- "Silindirik gövde ve koni için ölçüleri ayrı ayrı girin.","Podaj osobno wymiary korpusu walcowego i stożka."],
+ "Silindirik gövde ve koni için ölçüleri ayrı ayrı girin.","Podaj osobno wymiary korpusu walcowego i stożka.",'請分別輸入圓柱本體與錐體的尺寸。'],
  verify:[
   'Cadastre cada dispositivo instalado. A verificação de colisões requer diâmetro e comprimento do porta-ferramenta.',
   'Include all mounted hardware. Collision checks require the tool holder diameter and length.',
@@ -100,8 +100,8 @@ const words={
   'Alle montierten Spannmittel erfassen. Für die Kollisionsprüfung sind Durchmesser und Länge des Werkzeughalters erforderlich.',
   'Includere tutte le attrezzature montate. Il controllo delle collisioni richiede diametro e lunghezza del portautensile.',
   'Renseignez tous les dispositifs montés. La détection des collisions nécessite le diamètre et la longueur du porte-outil.',"Укажите все установленные устройства. Для проверки столкновений нужны диаметр и длина инструментального патрона.",
- "Takılı tüm donanımı ekleyin. Çarpışma kontrolü için takım tutucunun çapı ve uzunluğu gereklidir.","Zapisz każdy zamontowany przyrząd. Kontrola kolizji wymaga średnicy i długości oprawki."],
- invalid:['Revise o valor','Check this value','Revise el valor','Wert prüfen','Verificare il valore','Vérifiez la valeur',"Проверьте значение","Bu değeri kontrol edin","Sprawdź wartość"]
+ "Takılı tüm donanımı ekleyin. Çarpışma kontrolü için takım tutucunun çapı ve uzunluğu gereklidir.","Zapisz każdy zamontowany przyrząd. Kontrola kolizji wymaga średnicy i długości oprawki.",'請將所有已安裝的夾治具建檔。碰撞檢查需要刀把的直徑與長度。'],
+ invalid:['Revise o valor','Check this value','Revise el valor','Wert prüfen','Verificare il valore','Vérifiez la valeur',"Проверьте значение","Bu değeri kontrol edin","Sprawdź wartość",'請檢查此數值']
 };
 
 // [field, unit, minimum, maximum, initial value]. Hardware dimensions are
@@ -117,7 +117,7 @@ export function installRotaryMachine(panel,getLanguage){
  const rotary=()=>node('orientation').value==='B'?'B':'A';
  const axial=()=>rotary()==='B'?'Y':'X';
  function tr(k){
-  const text=words[k][['pt','en','es','de','it','fr','ru','tr','pl'].indexOf(getLanguage?.())]??words[k][1];
+  const text=words[k][['pt','en','es','de','it','fr','ru','tr','pl','zh-TW'].indexOf(getLanguage?.())]??words[k][1];
   return text.replaceAll('{axis}',rotary()).replaceAll('{long}',axial()).replaceAll('{cross}',rotary()==='B'?'−X':'+Y');
  }
  const id=(part,key)=>part==='axis'?key:part+'-'+key;

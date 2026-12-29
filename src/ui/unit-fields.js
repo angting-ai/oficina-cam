@@ -63,7 +63,7 @@ const installed=new WeakSet();
 const selector='input[type=number],input[data-unit-field]';
 const invalid={
  pt:'Medida inválida',en:'Invalid measurement',es:'Medida no válida',de:'Ungültiges Maß',
- fr:'Mesure non valide',it:'Misura non valida',ru:'Неверное значение',tr:'Geçersiz ölçü',pl:'Nieprawidłowy wymiar'
+ fr:'Mesure non valide',it:'Misura non valida',ru:'Неверное значение',tr:'Geçersiz ölçü',pl:'Nieprawidłowy wymiar','zh-TW':'無效的尺寸'
 };
 function bound(input,key){
  return input[key]===''?NaN:Number(input[key]);

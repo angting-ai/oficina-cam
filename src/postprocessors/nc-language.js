@@ -2,10 +2,10 @@
 // stream or the user's text. The UI passes its current language at export time.
 // A missing option preserves the historical, byte-stable low-level API.
 // Columns: original, English, Spanish, German, Italian, French, optional Portuguese.
-// The ASCII controller profiles use English for Russian, Turkish and Polish interfaces.
+// The ASCII controller profiles use English for Russian, Turkish, Polish and Traditional Chinese interfaces.
 function ncColumn(language){
  if(language==null)return 0;
- return ({pt:6,en:1,es:2,de:3,it:4,fr:5,ru:1,tr:1,pl:1})[language]??1;
+ return ({pt:6,en:1,es:2,de:3,it:4,fr:5,ru:1,tr:1,pl:1,'zh-TW':1})[language]??1;
 }
 
 export function ncTranslator(language,catalog){

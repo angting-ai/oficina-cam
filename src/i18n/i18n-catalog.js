@@ -15,6 +15,7 @@ import {I18N_GAPS} from './i18n-gaps.js';
 import {I18N_EUROPE} from './i18n-europe.js';
 import {I18N_TR} from './i18n-tr.js';
 import {I18N_PL} from './i18n-pl.js';
+import {I18N_ZH_TW} from './i18n-zh-tw.js';
 import {I18N_RU} from './i18n-ru.js';
 import {I18N_DOVETAIL} from './dovetail.js';
 
@@ -25,3 +26,4 @@ for(const [key,translations] of Object.entries(I18N_EUROPE))I18N_CATALOG[key]={.
 Object.assign(I18N_CATALOG,I18N_HOLES_ERRORS,I18N_HOLES_UI,I18N_CHAMFER,I18N_SCREW_SEAT,I18N_DRILLING_CYCLES,I18N_TAPPING,I18N_POCKET_ORDER,I18N_MASSO,I18N_LEADS,I18N_ESTLCAM);
 for(const [source,tr] of Object.entries(I18N_TR))I18N_CATALOG[source]={...I18N_CATALOG[source],tr};
 for(const [source,pl] of Object.entries(I18N_PL))I18N_CATALOG[source]={...I18N_CATALOG[source],pl};
+for(const [source,zh] of Object.entries(I18N_ZH_TW))I18N_CATALOG[source]={...I18N_CATALOG[source],'zh-TW':zh};
