@@ -1,0 +1,24 @@
+%
+O68 (HI - unfolded Y mapped to positive rotary degrees on a 20 mm roller)
+G21 G17 G90 G94 G40 G49 G80 G54
+T1 M6
+S12000 M3
+G0 X-8 Y0 A0 Z2
+G1 Z-1 F120
+A45 F500
+G0 Z2
+X-3 A0
+G1 Z-1 F120
+A45 F500
+G0 Z2
+X-8 A22.5
+G1 Z-1 F120
+X-3 F500
+G0 Z2
+X5 A0
+G1 Z-1 F120
+A45 F500
+G0 Z2
+M5
+M30
+%
