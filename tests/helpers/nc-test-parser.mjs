@@ -70,3 +70,67 @@ export function ncDuration(lines,start=[null,null,null],rapidFeed=3000){
  }
  return total;
 }
+
+// Strict subset used by the five Mach3 references. Keep native circles for metrology.
+export function* referenceBlocks(nc){
+ let mode=null,feed=0,ij=null,operation=0,ended=false;
+ let pos=[null,null,null];
+ const word=/([A-Z])([-+]?(?:\d+\.?\d*|\.\d+))/g;
+ for(const [i,raw] of nc.split('\n').entries()){
+  const line=raw.replace(/\([^)]*\)/g,'').trim().toUpperCase();
+  if(!line)continue;
+  const fail=()=>{throw Error('Unsupported or invalid Mach3 block '+(i+1)+': '+line);};
+  if(ended||line.replace(word,'').trim())fail();
+  const w={};
+  for(const [,key,value] of line.matchAll(word)){
+   const n=Number(value);
+   if(!Number.isFinite(n))fail();
+   if(key==='G'){
+    if([0,1,2,3].includes(n))mode=n;
+    else if(n===80)mode=null;
+    else if(n===91.1||n===90.1)ij=n===91.1;
+    else if(![4,17,21,40,49,54,61,64,90,94].includes(n))fail();
+    if(n===4)w.dwell=true;
+   }else{
+    if(!'XYZIJFMSTP'.includes(key)||key in w)fail();
+    w[key]=n;
+   }
+  }
+  if(w.M===6){
+   operation++;
+   if(operation!==1||w.T!==2)fail();
+  }else if(w.M===30)ended=true;
+  else if(w.M!==undefined&&![3,5].includes(w.M))fail();
+  if(w.F!==undefined)feed=w.F;
+  if(w.dwell){
+   if(!(w.P>=0))fail();
+   yield {operation,dwell:w.P};
+  }
+  if(!['X','Y','Z','I','J'].some(k=>k in w))continue;
+  if(mode===null||ended||w.dwell||mode!==0&&!(feed>0))fail();
+  const a=pos,b=[w.X??a[0],w.Y??a[1],w.Z??a[2]];
+  pos=b;
+  if(!a.every(Number.isFinite)){
+   if(mode!==0||b[2]===null)fail();
+   if(b.every(Number.isFinite))yield {operation,start:b};
+   continue;
+  }
+  const move={a,b,operation,line:i+1,rapid:mode===0,feed:mode===0?3000:feed};
+  const rise=b[2]-a[2];
+  let run=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(mode>=2){
+   if(ij===null||!('I' in w||'J' in w))fail();
+   const x=(w.I??0)+(ij?a[0]:0),y=(w.J??0)+(ij?a[1]:0);
+   const radius=Math.hypot(a[0]-x,a[1]-y);
+   if(!(radius>0)||Math.abs(Math.hypot(b[0]-x,b[1]-y)-radius)>.00001)fail();
+   const start=Math.atan2(a[1]-y,a[0]-x),sign=mode===2?-1:1;
+   let sweep=sign*(Math.atan2(b[1]-y,b[0]-x)-start);
+   if(sweep<=0)sweep+=2*Math.PI;
+   Object.assign(move,{center:[x,y],radius,start,sign,sweep});
+   run=radius*sweep;
+  }else if('I' in w||'J' in w)fail();
+  const length=Math.hypot(run,rise);
+  if(length>0)yield {...move,length,run};
+ }
+ if(!ended||!pos.every(Number.isFinite))throw Error('Incomplete NC, missing position or M30');
+}
