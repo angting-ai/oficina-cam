@@ -244,7 +244,7 @@ export function rotaryAirLink(p,machine,safeZ){
  };
 }
 
-export function createCylindricalProgram(entries,machine,kit,engine,lang='en',postProcessor='mach3'){
+export function createCylindricalProgram(entries,machine,kit,engine,lang='en',postProcessor='mach3',inspect=null){
  const post=postProcessor==='mach3'?null:engine.getPostProcessor(postProcessor);
  const language=['pt','en','es','de','it','fr','ru','tr','pl'].indexOf(lang);
  const finish=!!entries?.[0]?.result?.p?.rotaryFinish;
@@ -454,7 +454,11 @@ export function createCylindricalProgram(entries,machine,kit,engine,lang='en',po
  Object.freeze(moves);
  const plan={cylindrical:true,...(finish?{rotaryFinish:true}:{}),moves,operations,config,duration,safeZ,toolChanges};
  const hit=kit.checkCylindricalCollisions(plan,config,machine,engine);
- if(hit)throw Object.assign(Error(kit.rotaryHitText(t,hit,orientation)),{rotaryHit:hit});
+ if(hit){
+  const failure=Object.assign(Error(kit.rotaryHitText(t,hit,orientation)),{rotaryHit:hit});
+  if(inspect&&hit.kind==='collision')failure.inspection=inspect(hit,plan);
+  throw failure;
+ }
  const rate=mm(floorFeed(axis.maxFeed));
  // Do not expose a partial program before checking even the final move.
  // Metadata and frozen moves are snapshots, independent of later UI edits.

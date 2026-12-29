@@ -103,4 +103,11 @@ self.onmessage=({data})=>{
   sendWithPreview(result,data.preview,{result,...stamp,...(estimate?{estimate}:{})});
  }
  else self.postMessage(kernel?{result,kernel,...stamp}:{result,...stamp});
-}}catch(e){surfaceOrders?.clear();self.postMessage({error:data.rotaryRetry?.failure??e.message,...updates?.finish()});}finally{if(data.measureKernel)measureCamKernel(false);}};
+}}catch(e){
+ surfaceOrders?.clear();
+ const inspection=!data.rotaryRetry&&!data.task&&e.inspection;
+ if(inspection&&e.chamferIds)inspection.chamferIds=e.chamferIds;
+ const message={error:data.rotaryRetry?.failure??e.message,...updates?.finish()};
+ if(inspection)self.postMessage({...message,inspection},inspection.blocks.map(block=>block.buffer));
+ else self.postMessage(message);
+}finally{if(data.measureKernel)measureCamKernel(false);}};

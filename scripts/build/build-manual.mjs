@@ -1,3 +1,4 @@
+import {inspectionNote} from '../../docs/manual/shared/collision-inspection.mjs';
 import {aiWorkspace,aiCaptions} from '../../docs/manual/shared/ai-workspace.mjs';
 import {mcpDraftGuide} from '../../docs/manual/shared/mcp-drafts.mjs';
 import {unitChapter,unitNote} from '../../docs/manual/shared/units.mjs';
@@ -69,6 +70,7 @@ export function renderManual(language='pt'){
  const source=base.map(chapter=>{
   const chamfer=chapter.id==='contorno-externo'?chamferGuide(language):'';
   let html=chapter.html+chamfer+(links[chapter.id]??'');
+  if(chapter.id==='fixadores')html=inspectionNote(language)+html;
   if(chapter.id==='mcp-desktop')html=aiWorkspace(language,html)+mcpDraftGuide(language);
   if(['maquinas','gcode'].includes(chapter.id))html=rotaryMountingNote(language,chapter.id)+html;
   if(chapter.id==='interface'){

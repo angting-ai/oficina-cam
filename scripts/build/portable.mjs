@@ -38,7 +38,7 @@ function scopedModule(name,replacements=[]){
  return 'const {'+names.join(',')+'}=(()=>{\n'+body+'\nreturn {'+names.join(',')+'};\n})();';
 }
 const machineToolModule=scopedModule('machine-tool.js');
-const fixturesModule=scopedModule('fixtures.js');
+const fixturesModule=scopedModule('collision-inspection.js')+'\n'+scopedModule('fixtures.js');
 const fixtureObstaclesModule=scopedModule('fixture-obstacles.js');
 const fixturePathsModule=scopedModule('fixture-paths.js');
 const fixturesViewModule=scopedModule('fixtures-view.js');

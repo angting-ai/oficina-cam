@@ -336,3 +336,20 @@ export function createCalculationJobs({uuid=()=>crypto.randomUUID(),now=()=>Date
  }
  return {start,get,cancel,beginWorker,reserveInput,manualBatch,plungeReview};
 }
+
+export function calculationStatus($,s,kind='info',progress=null){
+ const footer=$('status'),panel=$('calculation-status'),bar=$('calculation-progress');
+ const measuring=!!(bar&&progress);
+ if(bar){
+  if(measuring){
+   const fraction=progress.fraction??(progress.total>0?progress.current/progress.total:undefined);
+   // A stage without a count keeps the last known position. A new job
+   // starts indeterminate until the planner reports actual work.
+   if(Number.isFinite(fraction)&&fraction>0)bar.value=Math.min(1,Math.max(bar.value,fraction));
+  }else if(!bar.hidden)bar.removeAttribute('value');
+  bar.hidden=!measuring;
+ }
+ if(measuring&&footer.hidden&&footer.dataset.sourceText===s&&panel.dataset.kind===kind)return;
+ footer.hidden=measuring;footer.dataset.sourceText=s;footer.textContent=measuring?'':s;
+ panel.textContent=s;panel.dataset.kind=kind;
+}

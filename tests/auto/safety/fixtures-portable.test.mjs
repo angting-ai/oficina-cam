@@ -34,7 +34,7 @@ function element(tag='div'){
   get innerHTML(){return this.html??'';},set innerHTML(value){this.html=value;for(const match of value.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)){const node=element(match[1]);node.id=match[3];node.hidden=/\bhidden(?:\s|$)/.test(match[2]);nodes.set(node.id,node);}}
  };
 }
-const doc={createElement:element,activeElement:null},previousDocument=globalThis.document;globalThis.document=doc;
+const doc={createElement:element,activeElement:null,getElementById:id=>nodes.get(id)??null},previousDocument=globalThis.document;globalThis.document=doc;
 class EmbeddedWorker{
  constructor(url){assert.equal(url,'blob:fixture-test');this.worker={postMessage:data=>this.onmessage?.({data})};new Function('self',fixtureSource)(this.worker);}
  postMessage(data){this.worker.onmessage({data});}

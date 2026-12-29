@@ -1,6 +1,6 @@
 import {createPathPreparation} from '../../../src/ui/path-preparation.js';
 import {preparePathPreview} from '../../../src/ui/path-preview.js';
-import {createCalculationJobs} from '../../../src/application/calculation-jobs.js';
+import {calculationStatus,createCalculationJobs} from '../../../src/application/calculation-jobs.js';
 import {createProgressRedraw} from '../../../src/ui/camera-redraw.js';
 import {test} from 'node:test';
 import {defaultMachineProfile,validateMachineProfile} from '../../../src/machines/machine-profile.js';
@@ -49,6 +49,7 @@ function harness(meshMode='adaptive'){
 const result={paths:[[[0,0,-1],[10,0,-1]]],p:{operation:'parallel'},origin:{position:[0,0,0]}};
 {
  const h=harness(),c=h.context;
+ c.calculationStatus=calculationStatus;
  vm.runInContext(appFunction('status'),c);
  const bar=c.$('calculation-progress'),footer=c.$('status'),note=c.$('calculation-status');
  Object.assign(bar,{hidden:true,value:0,removeAttribute(key){assert.equal(key,'value');this.value=0;}});

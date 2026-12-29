@@ -3,7 +3,7 @@ import {applyStockOrigin,startOriginPicker,pointAtOrigin,paintOriginGeometry,pai
 import {originHoles} from '../geometry/origin-holes.js';
 import {createViewportLayers,readViewportInputs,syncViewportLegend,viewportBounds,paintViewportPaths} from '../ui/viewport-layers.js';
 import {createCameraRedraw,createProgressRedraw} from '../ui/camera-redraw.js';
-import {calculationNotice,createCalculationJobs} from '../application/calculation-jobs.js';
+import {calculationNotice,calculationStatus,createCalculationJobs} from '../application/calculation-jobs.js';
 import {createProjectDraft} from '../application/project-draft.js';
 import {resolveNativeOperation} from '../application/operation-resolution.js';
 import {stepDrillCandidate,resolveVectorEditor} from '../application/selection-service.js';
@@ -18,6 +18,7 @@ import {syncContourPasses,flipProfileArrow,hitLineArrow,profileLineSources,selec
 import {drawSimulationTool,syncDovetailSection} from '../simulation/simulation-tool-view.js';
 import {attachPlayback,playbackTarget} from '../simulation/stock-playback.js';
 import {monitorSimulation} from '../safety/simulation-safety.js';
+import {cylindricalInspection,paintCollisionDrawing} from '../safety/collision-inspection.js';
 import {simulationAlertStyle,updateSimulationAlert} from '../safety/simulation-alerts.js';
 import {loadRotary} from '../cam/rotary/rotary-loader.js';
 import {adaptive2DSTEPFloor,adaptive2DSTEPFootprint} from '../cam/adaptive/adaptive-2d-cad.js';
@@ -226,22 +227,7 @@ const chamferEditor=createChamferEditor({
   setAreaPicking(true,model.dxf?'dxf-profile':'model-lines');
  }
 });
-function status(s,kind='info',progress=null){
- const footer=$('status'),panel=$('calculation-status'),bar=$('calculation-progress');
- const measuring=!!(bar&&progress);
- if(bar){
-  if(measuring){
-   const fraction=progress.fraction??(progress.total>0?progress.current/progress.total:undefined);
-   // A stage without a count keeps the last known position. A new job
-   // starts indeterminate until the planner reports actual work.
-   if(Number.isFinite(fraction)&&fraction>0)bar.value=Math.min(1,Math.max(bar.value,fraction));
-  }else if(!bar.hidden)bar.removeAttribute('value');
-  bar.hidden=!measuring;
- }
- if(measuring&&footer.hidden&&footer.dataset.sourceText===s&&panel.dataset.kind===kind)return;
- footer.hidden=measuring;footer.dataset.sourceText=s;footer.textContent=measuring?'':s;
- panel.textContent=s;panel.dataset.kind=kind;
-}
+function status(s,kind,progress){calculationStatus($,s,kind,progress);}
 $('cancel-calc').onclick=()=>{invalidate();status('Cálculo cancelado. Ajuste os parâmetros e calcule novamente.');};
 function rotationInputs(){return rotationIds.map(id=>$(id).value.trim()===''?NaN:Number($(id).value));}
 function modelSourceContext(){
@@ -611,7 +597,7 @@ function setupChanged(reason='Montagem alterada',geometryChanged=false){
 function fixturesChanged(){
  // A clamp edit changes the machinable region, including material omitted by
  // preceding operations. Every trajectory and dependent stock must be rebuilt.
- entries=entries.map(entry=>({...entry,parameters:operationParameters(entry),result:null,staleReason:'Fixadores alterados. Recalcule o percurso.'}));
+ entries=entries.map(entry=>({...entry,parameters:operationParameters(entry),result:null,collisionBlocked:false,inspection:undefined,staleReason:'Fixadores alterados. Recalcule o percurso.'}));
  recalculationProgress=null;invalidate({operationChanged:false});
  status('Fixadores alterados. Recalcule as operações para ajustar cortes e ligações.');
 }
@@ -733,15 +719,16 @@ $('generate').onclick=()=>{
  if(cavityWorker){status('Aguarde a seleção da cavidade ou cancele a busca.','busy');return;}
  invalidate();const current=version;let activeWorker=null,attempt=null;
  const finish=()=>{attempt?.stop();clearTimeout(calculationTimer);calculationTimer=0;if(activeWorker)activeWorker.terminate();if(worker===activeWorker)worker=null;$('cancel-calc').hidden=true;$('generate').disabled=false;$('generate').textContent='Calcular percurso →';};
- const fail=message=>{
+ const fail=(message,inspection)=>{
   if(current!==version)return;
   finish();result=null;clearSimulation();$('export').disabled=$('code').disabled=true;
   $('passes').textContent=$('points').textContent='—';$('limits-result').hidden=true;
   const name=typeof cylTrace!=='undefined'&&cylTrace?.surface.current()?cylTrace.surface.tr(cylTrace.surface.operation()):
    operation==='adaptive2d'&&['trochoidal','auto'].includes($('roughing2dStrategy').value)
     ?adaptiveStrategyName({adaptiveStrategy:$('roughing2dStrategy').value}):operationNames[operation];
-  status('Não foi possível calcular: '+name+' · '+message,'error');renderProgram();
-  if(typeof rotary!=='undefined'&&rotary)draw();
+  if(inspection)fixtureManager.inspection.begin(inspection);
+  status(inspection?fixtureManager.inspection.label(inspection):'Não foi possível calcular: '+name+' · '+message,'error');renderProgram();
+  if(inspection||typeof rotary!=='undefined'&&rotary)draw();
   $('calculation-status').scrollIntoView({block:'nearest'});
  };
  try{
@@ -805,7 +792,7 @@ $('generate').onclick=()=>{
    },fraction??(total>0?count/total:undefined));
   };
   calculationTimer=setTimeout(()=>{if(current===version&&worker===activeWorker)report({message:'O cálculo continua em andamento. Modelos detalhados podem levar mais tempo; você pode aguardar ou cancelar.'});},120000);
-  activeWorker.onmessage=({data})=>{if(current!==version||!attempt.current()||worker!==activeWorker)return;if(data?.progress){report(data.progress);return;}if(data?.error){fail(typeof assembly!=='undefined'&&assembly?assemblyFailure(data.error):data.error);return;}
+  activeWorker.onmessage=({data})=>{if(current!==version||!attempt.current()||worker!==activeWorker)return;if(data?.progress){report(data.progress);return;}if(data?.error){fail(typeof assembly!=='undefined'&&assembly?assemblyFailure(data.error):data.error,data.inspection);return;}
    try{if(!data?.result?.paths?.length)throw Error('O cálculo não retornou um percurso válido.');if((typeof rotary!=='undefined'&&rotary||p.cylinderTrace||p.rotaryFinish)&&!checkRotaryCalculation(data,activeWorker,model,p,context))return;finish();result=history||data.result.restStock?markSetupResult(data.result,history,entries,editingId):data.result;
     const estimate=preview&&asyncPaths.accept(preview,result,data.preview)&&data.estimate;
     if(!entries.length)fixtureManager?.acceptResult(result);prepareSimulation(result,null,estimate);$('passes').textContent=(result.face?.cutPasses??result.paths.length).toLocaleString(globalThis.document?.documentElement?.lang||'en');$('points').textContent=result.paths.reduce((n,l)=>n+l.length,0).toLocaleString(globalThis.document?.documentElement?.lang||'en');$('export').disabled=$('code').disabled=false;
@@ -816,7 +803,7 @@ $('generate').onclick=()=>{
     if(result.rotaryExclusion||result.surfaceStats?.trimmedEnds)status([result.rotaryExclusion&&rotaryUI.exclusionText(result),
      result.surfaceStats?.trimmedEnds&&cylTrace.surface.trimNote(result.surfaceStats)].filter(Boolean).join(' '),'warning');
     else status('Percurso calculado: '+$('passes').textContent+' passes e '+$('points').textContent+' pontos. '+toleranceNote+entryNote+'Use Simular para conferir e adicione à sequência.','success');renderProgram();draw();
-   }catch(error){fail(error.message);}
+   }catch(error){fail(error.message,error.inspection);}
   };
   activeWorker.onerror=event=>{event.preventDefault();if(!attempt.current())return;fail(event.message||'Não foi possível iniciar o motor de cálculo. Abra a versão atual do site e tente novamente.');};
   activeWorker.onmessageerror=()=>attempt.current()&&fail('Falha ao receber o percurso. Calcule novamente.');activeWorker.postMessage({model,p,context,fixtures:fixtureManager?.getFixtures()??[],...(preview?{preview,estimatePost:selectedPostProcessor}:{})});
@@ -1034,7 +1021,7 @@ function renderProgram(){
   $(id).disabled=projectIOBusy||!!rotary||picker&&(camWorkspace?.currentWorkbench?.()??'xyz')!=='xyz';
  }
  document.querySelectorAll('[data-origin-point]').forEach(b=>b.disabled=projectIOBusy||!!(typeof rotary!=='undefined'&&rotary));$('setup-locked').hidden=!locked;
- $('save-operation').disabled=!result||!!worker||!!cavityWorker||rotationPending;$('save-operation').textContent=editingId===null?'+ Adicionar operação':'✓ Atualizar operação';$('discard-edit').hidden=editingId===null;
+ $('save-operation').disabled=(!result&&!fixtureManager?.inspection?.draft)||!!worker||!!cavityWorker||rotationPending;$('save-operation').textContent=editingId===null?'+ Adicionar operação':'✓ Atualizar operação';$('discard-edit').hidden=editingId===null;
  $('draft-title').textContent=editingId===null?'Operação atual · nova':'Editando operação da sequência';
  document.querySelectorAll('[data-op]').forEach(button=>{button.disabled=editingId!==null||['zContour','scallop'].includes(button.dataset.op)&&!!model.dxf||button.dataset.op==='vcarve'&&!model.dxf||button.dataset.op==='trace'&&!model.dxf&&!!model.assemblyParts;});
  const list=$('program-list');
@@ -1067,7 +1054,7 @@ function renderProgram(){
  entries.forEach((entry,index)=>{
   const p=operationParameters(entry),ready=!!entry.result?.paths?.length,authoredName=entry.name===operationNames[p.operation];
   const classes='program-row'+(editingId===entry.id?' editing':'')+(selectedOperationId===entry.id?' selected':'');
-  const state=entry.needsAreaReview?'review':recalculationRun?.currentId===entry.id?'calculating':ready?'ready':'stale';
+  const state=entry.needsAreaReview?'review':recalculationRun?.currentId===entry.id?'calculating':ready?'ready':entry.collisionBlocked&&fixtureManager.inspection.valid(entry)?'collision':'stale';
   const title=(index+1)+'. '+(p.rotaryFinish||p.cylinderTrace?rotaryUI.axes().pathLabel(!!p.rotaryFinish)+' · ':typeof rotary!=='undefined'&&rotary?rotaryUI.axes().angle+p.rotaryAngle+'° · ':'')+entry.name;
   const detail=(p.rotaryFinish?cylTrace.surface.tr(p.rotaryFinish.strategy):p.adaptive2dStrategy?adaptiveStrategyName({adaptiveStrategy:p.adaptive2dStrategy}):p.adaptiveEngagement?adaptiveStrategyName(p):operationNames[p.operation])+' · T'+entry.toolNumber+' · '+cutterLabel(p)+' Ø'+p.diameter+' · '+(ready?(entry.result.face?.cutPasses??entry.result.paths.length)+' passes':entry.needsAreaReview?'⚠ Revisar região e recalcular':'⚠ Recalcular percurso')+(p.areaMode==='cavity'?' · '+selectedCavities(p).length+' cavidade(s)':p.areaMode==='faces'?' · limite por faces':p.areaMode==='silhouette'?' · peça inteira':'')+(p.operation==='adaptive3d'&&p.restMachining?' · estoque anterior':'')+(index>0&&requiresToolChange(entries[index-1],entry)?' · pausa para troca':'');
   const estimate=ready&&!entry.needsAreaReview?(machineTiming.perOperation?.find(item=>item.id===entry.id)??(wrapped?null:operationTimeEstimate(entry.result,undefined,selectedMachine))):null;
@@ -1076,7 +1063,7 @@ function renderProgram(){
   const old=list.children[index],disabled=editingDirty||!!recalculationRun;
   // Rebuild specialized rows to refresh all safety notices, fixture details,
   // assembly labels and rotary translations. Never compare path data.
-  const ordinary=!entry.result&&!roughTool&&!indexed&&!wrapped&&!p.assemblyIds?.length;
+  const ordinary=!entry.collisionBlocked&&!entry.result&&!roughTool&&!indexed&&!wrapped&&!p.assemblyIds?.length;
   const key=ordinary?[entry.id,index,classes,state,title,detail,timing,authoredName,p.operation,document.documentElement?.lang,entry.selected!==false,disabled,editingDirty,index===entries.length-1]:null;
   if(key&&old?.operationView&&key.every((value,i)=>value===old.operationView[i]))return;
   const li=document.createElement('li');li.operationView=key;
@@ -1091,6 +1078,7 @@ function renderProgram(){
   name.textContent=title;details.textContent=detail;time.className='operation-time';time.textContent=timing;
   if(editingId===entry.id&&editingDirty){const pending=document.createElement('span');pending.setAttribute('data-i18n-authored','');pending.textContent=' · alterações pendentes';name.append(pending);}
   if(p.operation==='contours2d'){name.className='planar-operation-name';const icon=document.createElement('span');icon.innerHTML=flatFinishIcon();name.prepend(icon);}
+  if(state==='collision')fixtureManager.inspection.mark(time,entry);
   info.append(name,details,time);
  if(roughTool){
   const stages=document.createElement('small');stages.textContent='T'+roughTool.toolNumber+' Ø'+roughTool.diameter+' → T'+entry.toolNumber+' Ø'+p.diameter;
@@ -1301,7 +1289,7 @@ function checkOperationMetadata(next){
 }
 function saveOperation(options={}){try{
  if(typeof externalBlocked==='function'&&externalBlocked())return false;
- if(worker||cavityWorker||rotationPending||recalculationRun||(!result&&!options.allowPending))return false;
+ if(worker||cavityWorker||rotationPending||recalculationRun||(!result&&!options.allowPending&&!fixtureManager?.inspection?.draft))return false;
  if(typeof rotary!=='undefined'&&rotary)rotaryUI.ensureApplied();
  if(typeof rotary!=='undefined'&&rotary&&rotaryUI.multi()&&!result)throw Error(rotaryUI.tr('batchFirst'));
  const parameters=result?structuredClone(result.p):captureProjectParameters(),previous=entries.find(e=>e.id===editingId);
@@ -1314,6 +1302,7 @@ function saveOperation(options={}){try{
  const unchanged=result&&previous?.result&&result.paths.length===previous.result.paths.length&&
   result.paths.every((path,i)=>path===previous.result.paths[i])&&JSON.stringify(result.p)===JSON.stringify(previous.result.p);
  const entry={id:editingId??nextOperationId,coolant:$('operation-coolant')?.value||undefined,name:$('operation-name').value.trim()||operationNames[parameters.operation],toolNumber:Number($('tool-number').value),selected:previous?.selected!==false,parameters:unchanged?previous.parameters:parameters,needsAreaReview:draftNeedsAreaReview,result:unchanged?previous.result:result?snapshotOperationResult(result):null};
+ if(!result&&fixtureManager?.inspection?.draft)Object.assign(entry,fixtureManager.inspection.blocked());
  const added=[entry];
  if(typeof rotary!=='undefined'&&rotary&&editingId===null&&rotaryUI.multi()){
   const batch=rotaryUI.batchRows({...entry,result});
@@ -1325,6 +1314,7 @@ function saveOperation(options={}){try{
  if(typeof plungeChoices!=='undefined')plungeChoices.save(entry);
  resetDraft({refresh:false});selectedOperationId=entry.id;draftPending=false;
  $('showpath').checked=true;renderProgram();if(programReady())showProgram();else draw();
+ if(entry.collisionBlocked){status(fixtureManager.inspection.label(entry.inspection),'error');return true;}
  status('Operação salva. '+(entry.result?'Use Simular selecionadas para conferir.':'Use Recalcular operações abaixo da árvore para gerar o percurso.'),'success');return true;
  }catch(e){status(e.message,'error');return false;}}
 function confirmOperationLeave(resume){
@@ -1445,6 +1435,7 @@ function editOperation(id,force=false){
    indexedFields(view);applyParameterInputs(rotary.geometry.parameters(p,view),{refresh:false});indexedFields(view);
   }else applyParameterInputs(updateSetupParameters(operationParameters(entry),captureSharedSetup()),{refresh:false});
  invalidate({refresh:false});result=entry.result?snapshotOperationResult(entry.result):null;editingId=id;selectedOperationId=id;editingDirty=false;draftPending=false;draftNeedsAreaReview=!!entry.needsAreaReview;if($('operation-coolant'))$('operation-coolant').value=entry.coolant??'';$('operation-name').value=entry.name;$('tool-number').value=entry.toolNumber;if(result)prepareSimulation();renderProgram();draw();status(entry.needsAreaReview?(model.dxf?'Vetorização alterada. Selecione novamente os perfis na aba Geometria e confirme a região.':['drill','bore','thread','screwSeat','tap'].includes(operation)?'Modelo atualizado. Revise os furos e as alturas antes de recalcular.':operation==='profile2d'?'Modelo alterado. Revise o contorno e as guias na aba Geometria antes de recalcular.':'STL atualizado. Selecione novamente a região, calcule e atualize esta operação.'):'Operação carregada. Altere, calcule e clique em Atualizar operação.');
+ if(entry.collisionBlocked&&!result&&fixtureManager.inspection.valid(entry))status(fixtureManager.inspection.label(entry.inspection),'error');
  if(typeof plungeChoices!=='undefined')plungeChoices.edit(id);
  // Loading the fields clears the live preview. Restore it only from a valid
  // calculated result, including the stock history for rotary rest machining.
@@ -2676,7 +2667,9 @@ function draw({frameOnly=false,capture=false,cameraOnly=false}={}){
  if(!frameOnly)ctx.clearRect(0,0,W,H);
  const {mx,my,top,bottom,overrun,showLimits,areaMode}=read('form',()=>readViewportInputs($,operation));
  const [w,d,z]=model.size,blockBottom=-z-bottom;
-let projected=typeof cylTrace!=='undefined'&&!simActive&&!simulationPanelOpen&&cylTrace?.preview();
+const inspect=fixtureManager?.inspection?.current(entries,editingId,editingDirty,rotary?.view.angle,simActive||pickingZero);
+const cylindrical=$('showpath').checked&&inspect?.find(i=>i.cylinder);
+let projected=cylindrical?cylTrace.inspect(cylindrical):(typeof cylTrace!=='undefined'&&!simActive&&!simulationPanelOpen&&cylTrace?.preview());
 if((!projected||projected.regional)&&!simActive&&!simulationPanelOpen&&typeof cylTrace!=='undefined'&&cylTrace&&
    document.body.classList.contains('has-cylinder-trace')&&camWorkspace?.getViewState?.().tab==='heights'){
  try{projected=cylTrace.heightPreview(readParameters());}catch{/* Incomplete draft: retain the source view. */}
@@ -2756,7 +2749,7 @@ function paintFallback(displayModel,project,displayMode,displayFaces,reachDispla
  for(const {pts,t,index} of faces){const ux=t[3]-t[0],uy=t[4]-t[1],uz=t[5]-t[2],vx=t[6]-t[0],vy=t[7]-t[1],vz=t[8]-t[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz)||1,light=Math.abs((nx*.3+ny*-.5+nz*.8)/len),shade=Math.round(115+light*110);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=reachDisplay?reachStatusColor(reachDisplay.reachStatuses[index]):`rgb(${shade},${shade},${Math.min(255,shade+5)})`;ctx.fill();if(!reachDisplay&&(targetView?displayFaces.has(index):displayMode==='silhouette'||((zPreview||displayMode==='faces')&&displayFaces.has(index)))){ctx.fillStyle='#dc9bdf65';ctx.fill();}}
 }
 if(targetView?.selected.size)for(const [a,b] of assemblyOutline(targetView))line([a[0],a[1],0],[b[0],b[1],0],'#ff96f1',2);
-if(simActive&&sim&&$('sim-view').value==='stock')drawStock(project);fixtureManager?.draw(ctx,project);if(!zPreview&&!['faces','cavity'].includes(displayMode))$('boundary-legend').hidden=true;
+if(simActive&&sim&&$('sim-view').value==='stock')drawStock(project);fixtureManager?.draw(ctx,project,inspect);if(!zPreview&&!['faces','cavity'].includes(displayMode))$('boundary-legend').hidden=true;
 ctx.setLineDash([4,5]);
 if(typeof rotary!=='undefined'&&rotary){if(!simActive)rotaryUI.draw(line);}
 else if(cylinder)rotaryUI.draw(line,cylinder);
@@ -2764,6 +2757,7 @@ else if(!radial)for(const edge of edges)line(...edge);
 ctx.setLineDash([]);
 const visiblePaths=pickingZero?[]:visibleToolpathResults();
 paintPaths(visiblePaths,project);
+if(inspect?.length&&$('showpath').checked)fixtureManager.inspection.paint(ctx,project,inspect);
 function paintPaths(results,project,group=false){
  paintViewportPaths(results,{ctx,project,group,canvas,renderer:pathRenderer,cache:pathDisplayCache,model,width:W,height:H,
  preparation,hidden:document.hidden,capture,moving:cameraOnly&&!pickingArea&&!pickingZero,simulation:simActive,highlight:r=>rotaryUI.highlight(ctx,project,r),
@@ -3625,10 +3619,10 @@ initI18n();setModelNameLabels(currentModelName());subscribeLanguage(()=>{
 // Three-axis projects do not fetch the indexed components.
 var rotary=null,rotaryUI=null,rotaryLoading,cylTrace=null;
 function checkRotaryCalculation(data,active,jobModel,p,context,entry=null){
- return rotaryUI.protect(data,r=>{
+ return rotaryUI.protect(data,r=>fixtureManager.inspection.verify(r,()=>{
   if(rotary)rotaryUI.verifyResult(r);
   else cylTrace.verify(entry?{...entry,result:r}:indexedEntry(r),!entry||entry.id===editingId);
- },retry=>{
+ },simulationMotionSegments),retry=>{
   status(retry.message,'busy',{fraction:0});
   active.postMessage({model:jobModel,p,context,rotaryRetry:retry});
  });
@@ -3788,7 +3782,7 @@ async function indexedModule(){
    paths:dxfPaths,tracePaths:dxfTracePaths,selected:()=>dxfProfileIds,select:ids=>{dxfProfileIds=ids;},
    machine:()=>camWorkspace.open('setup','machine',{force:true}),
    resume:()=>camWorkspace.open('operation','strategy',{force:true}),
-   engine:{getPostProcessor,postRotaryLines,validateControllerProgram,validateMach4Tools,cutterProfile,createProgram,gcodeLines,requiresToolChange,Simulation,simulationTimingSummary,stoppedLinearMotionDuration,simulationMotionSegments,createFixtureCollisionQuery,
+   engine:{cylindricalInspection,paintCollisionDrawing,getPostProcessor,postRotaryLines,validateControllerProgram,validateMach4Tools,cutterProfile,createProgram,gcodeLines,requiresToolChange,Simulation,simulationTimingSummary,stoppedLinearMotionDuration,simulationMotionSegments,createFixtureCollisionQuery,
      stockMaterialId,stockSurfaceSample,stockSurfaceShader,createStockMaps},
    state:()=>({assembly,indexed:!!rotary,model,original:originalModel,rotation:appliedRotation,entries,operation,source:projectSource,post:selectedPostProcessor,machine:selectedMachine,
     example:originalModel===rotaryExample,imported:modelSourceContext().imported,rotaryStock,
@@ -4370,7 +4364,7 @@ function projectTabFields(){return [...new Set([...ids,...setupIds,...rotationId
 function captureProjectTabState(singleConfiguration=false){
  const fields=Object.fromEntries(projectTabFields().map(id=>{const node=$(id);return [id,{value:node.value,checked:node.checked}];}));
  const labels=Object.fromEntries(['status','calculation-status','project-summary','passes','points','sim-scope'].filter(id=>$(id)).map(id=>{const node=$(id);return [id,{text:node.textContent,kind:node.dataset.kind,sourceText:node.dataset.sourceText}];}));
- return {document:captureProjectState(singleConfiguration),plungeChoices:typeof plungeChoices!=='undefined'?plungeChoices:null,formProfile:structuredClone($('tool').formProfile),assemblyBindings:typeof assemblyLinks!=='undefined'?assemblyLinks?.capture():null,model,entries,result,selectedOperationId,nextOperationId,fields,labels,roughing2dDraft:{...roughing2dDraft},projectSource,linkedSTLHandle,projectFileHandle,projectDirty,projectAutosaveEnabled,projectRevision,projectRecovery,projectSaveMessage,filename:$('project-name').dataset.fileName,
+ return {document:captureProjectState(singleConfiguration),draftInspection:fixtureManager?.inspection?.draft,plungeChoices:typeof plungeChoices!=='undefined'?plungeChoices:null,formProfile:structuredClone($('tool').formProfile),assemblyBindings:typeof assemblyLinks!=='undefined'?assemblyLinks?.capture():null,model,entries,result,selectedOperationId,nextOperationId,fields,labels,roughing2dDraft:{...roughing2dDraft},projectSource,linkedSTLHandle,projectFileHandle,projectDirty,projectAutosaveEnabled,projectRevision,projectRecovery,projectSaveMessage,filename:$('project-name').dataset.fileName,
   roughing3dDraft:{...roughing3dDraft},sim,simTarget:sim?.time??simTarget,simActive,simulationPanelOpen,simulationViewBefore:simulationViewBefore?{...simulationViewBefore}:null,recalculationProgress,
   priorSetup:typeof rotary!=='undefined'&&rotary?.prior,workspace:camWorkspace?.getViewState?.()??null,reachAnalysis:toolReachUI?.captureSession?.()??null,solidCraftBinding:getDesktop()?.getSolidCraftController?.()?.captureBinding?.()??null};
 }
@@ -4404,6 +4398,7 @@ function restoreProjectTabState(saved){
   for(const [id,field] of Object.entries(saved.fields)){const node=$(id);if(node){node.value=field.value;if(field.checked!==undefined)node.checked=field.checked;}}
   sim=saved.sim;simPlaying=false;simFrame=0;simLast=0;simLastDraw=0;simTarget=sim?.time??saved.simTarget;simActive=saved.simActive;simulationPanelOpen=saved.simulationPanelOpen;recalculationProgress=saved.recalculationProgress;
   if(stale||fixturePathsStale)clearSimulation();
+  else if(saved.draftInspection&&saved.document.draft.collisionBlocked&&!result)fixtureManager.inspection.begin(saved.draftInspection);
   updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();
   // UI helpers derive tool fields. Restore raw draft text last, including a
   // temporarily blank/invalid number the user has not finished entering.
@@ -4540,7 +4535,7 @@ function captureProjectParameters(){
  for(const key of Object.keys(p))if(typeof p[key]==='number'&&!Number.isFinite(p[key]))p[key]=null;
  return p;
 }
-function captureProjectDraft(){return {coolant:$('operation-coolant')?.value||undefined,parameters:captureProjectParameters(),name:$('operation-name').value,toolNumber:$('tool-number').value.trim()===''?null:Number($('tool-number').value),editingId,editingDirty,pending:draftPending,rotationInputs:rotationInputs().map(v=>Number.isFinite(v)?v:null),rotationPending,needsAreaReview:draftNeedsAreaReview};}
+function captureProjectDraft(){return {...(fixtureManager?.inspection?.draft?{collisionBlocked:true}:{}),coolant:$('operation-coolant')?.value||undefined,parameters:captureProjectParameters(),name:$('operation-name').value,toolNumber:$('tool-number').value.trim()===''?null:Number($('tool-number').value),editingId,editingDirty,pending:draftPending,rotationInputs:rotationInputs().map(v=>Number.isFinite(v)?v:null),rotationPending,needsAreaReview:draftNeedsAreaReview};}
 function collectProjectTools(){
  // Legacy project documents contain a tools list. Keep writing that compatible
  // field from operation snapshots only; it is never a second tool library.
@@ -4552,7 +4547,7 @@ function collectProjectTools(){
 function captureProjectState(singleConfiguration=false,includeUnits=!singleConfiguration){
  const draft=captureProjectDraft(),p=draft.parameters;
  const continuous=typeof camWorkspace!=='undefined'&&camWorkspace?.currentWorkbench?.()==='continuous';
- const state={...(continuous?{workbench:'continuous',...(rotaryStock?{rotaryStock:{...rotaryStock}}:{})}:{}),...(typeof rotary!=='undefined'&&rotary?{rotary:rotary.config}:{}),...(typeof assembly!=='undefined'&&assembly?{assembly}:{}),fixtures:fixtureManager?.getFixtures()??[],postProcessor:selectedPostProcessor,machine:{...structuredClone(selectedMachine),holderDiameter:selectedMachine.holderDiameter??null,holderLength:selectedMachine.holderLength??null},name:$('project-name').value.trim()||'Projeto CAM',modelName:currentModelName(),originalModel,rotation:appliedRotation.slice(),setup:captureSharedSetup(p),draft,operations:entries.map(e=>({id:e.id,name:e.name,coolant:e.coolant,toolNumber:e.toolNumber,selected:e.selected!==false,parameters:structuredClone(operationParameters(e)),needsAreaReview:!!e.needsAreaReview})),tools:collectProjectTools(),source:projectSource,view:{yaw,pitch,roll,zoom,panX,panY,showPath:$('showpath').checked,showLimits:$('showlimits').checked,simulationQuality:$('sim-quality').value,simulationMaterial:$('sim-material').value||'default',simulationView:$('sim-view').value,simulationSpeed:Number($('sim-speed').value),lighting:$('sim-lighting').value,lightAngle:Number($('sim-light-angle').value),contrast:Number($('sim-contrast').value),showTool:$('sim-show-tool').checked}};
+ const state={...(continuous?{workbench:'continuous',...(rotaryStock?{rotaryStock:{...rotaryStock}}:{})}:{}),...(typeof rotary!=='undefined'&&rotary?{rotary:rotary.config}:{}),...(typeof assembly!=='undefined'&&assembly?{assembly}:{}),fixtures:fixtureManager?.getFixtures()??[],postProcessor:selectedPostProcessor,machine:{...structuredClone(selectedMachine),holderDiameter:selectedMachine.holderDiameter??null,holderLength:selectedMachine.holderLength??null},name:$('project-name').value.trim()||'Projeto CAM',modelName:currentModelName(),originalModel,rotation:appliedRotation.slice(),setup:captureSharedSetup(p),draft,operations:entries.map(e=>({id:e.id,name:e.name,...(e.collisionBlocked&&fixtureManager.inspection.valid(e)?{collisionBlocked:true}:{}),coolant:e.coolant,toolNumber:e.toolNumber,selected:e.selected!==false,parameters:structuredClone(operationParameters(e)),needsAreaReview:!!e.needsAreaReview})),tools:collectProjectTools(),source:projectSource,view:{yaw,pitch,roll,zoom,panX,panY,showPath:$('showpath').checked,showLimits:$('showlimits').checked,simulationQuality:$('sim-quality').value,simulationMaterial:$('sim-material').value||'default',simulationView:$('sim-view').value,simulationSpeed:Number($('sim-speed').value),lighting:$('sim-lighting').value,lightAngle:Number($('sim-light-angle').value),contrast:Number($('sim-contrast').value),showTool:$('sim-show-tool').checked}};
  if(typeof activeProjectTab==='function'&&activeProjectTab()?.configurationBook?.assisted)state.assisted=true;
  if(includeUnits&&typeof unitUI!=='undefined'&&unitUI)state.units=unitUI.snapshot();
  return singleConfiguration||typeof configurationDocument!=='function'?state:configurationDocument(activeProjectTab()?.configurationBook,state);
@@ -4657,7 +4652,7 @@ function calculateProjectOperation(p,run){
    timer=setTimeout(()=>{if(!finished&&!run.cancelled&&generation===version)report('O cálculo continua em andamento. Você pode aguardar ou cancelar o recálculo.');},120000);
    active.onmessage=({data})=>{if(finished||run.cancelled)return;
     if(generation!==version||!attempt.current()||lease&&data?.workerGeneration!==attempt.generation)return finish(Object.assign(Error('Project changed.'),{code:'REVISION_CONFLICT'}));
-    if(data?.progress){report(data.progress.message??'Calculando…',data.progress);return;}if(data?.error)return finish(Error(typeof assembly!=='undefined'&&assembly?assemblyFailure(data.error):data.error));if(!data?.result?.paths?.length)return finish(Error('O cálculo não retornou um percurso válido.'));try{
+    if(data?.progress){report(data.progress.message??'Calculando…',data.progress);return;}if(data?.error)return finish(Object.assign(Error(typeof assembly!=='undefined'&&assembly?assemblyFailure(data.error):data.error),{inspection:data.inspection}));if(!data?.result?.paths?.length)return finish(Error('O cálculo não retornou um percurso válido.'));try{
     const rotaryJob=typeof rotary!=='undefined'&&rotary||p.cylinderTrace||p.rotaryFinish;
     if(!rotaryJob||checkRotaryCalculation(data,active,jobModel,p,context,sequence.find(e=>e.id===run.currentId))){
      attempt.result(run.currentId,data.result,data.kernel);
@@ -4680,7 +4675,7 @@ async function recalculateProgram(operationId=null){
  // Saved-operation recalculation must not discard an independent draft or paths
  // belonging to other entries. Shared setup changes use setupChanged instead.
  const setup=captureSharedSetup(),targetSet=new Set(targets);
- const pending=invalidateMachiningDependencies(entries.map(e=>targetSet.has(e.id)?{...e,parameters:typeof rotary!=='undefined'&&rotary?operationParameters(e):updateSetupParameters(operationParameters(e),setup),result:null,staleReason:'Recálculo pendente'}:e),entries,targets);
+ const pending=invalidateMachiningDependencies(entries.map(e=>targetSet.has(e.id)?{...e,parameters:typeof rotary!=='undefined'&&rotary?operationParameters(e):updateSetupParameters(operationParameters(e),setup),result:null,collisionBlocked:false,inspection:undefined,staleReason:'Recálculo pendente'}:e),entries,targets);
  // Reject unreviewed operations before invalidating any saved paths. Bind
  // every worker dispatch to its exact inputs, including the current rates.
  const plunges=new Map();
@@ -4716,9 +4711,12 @@ async function recalculateProgram(operationId=null){
     if(typeof assembly!=='undefined'&&assembly)checkAssemblyTargets(operationParameters(entry));
     const computed=await calculateProjectOperation(withPreviousPlanarHeight(structuredClone(operationParameters(entry)),entries,entry.id),run);
     if(run.cancelled||recalculationRun!==run)break;
-    entries=entries.map(e=>e.id===entry.id?{...e,result:computed,needsAreaReview:false,staleReason:null}:e);
+    entries=entries.map(e=>e.id===entry.id?{...e,result:computed,collisionBlocked:false,inspection:undefined,needsAreaReview:false,staleReason:null}:e);
     if(editingId===entry.id)result=computed;
-   }catch(error){run.batch?.clear();if(run.cancelled||recalculationRun!==run)break;failures.push(entry.name+': '+error.message);entries=entries.map(e=>e.id===entry.id?{...e,staleReason:error.message}:e);}
+   }catch(error){run.batch?.clear();if(run.cancelled||recalculationRun!==run)break;const note=error.inspection?fixtureManager.inspection.label(error.inspection):error.message;
+    if(error.inspection)$('showpath').checked=true;
+    failures.push(entry.name+': '+note);
+    entries=entries.map(e=>e.id===entry.id?{...e,staleReason:note,...(error.inspection?fixtureManager.inspection.blocked(error.inspection):{})}:e);}
    // No yield occurs before the next running row or the final render.
    recalculationProgress.completed=i+1;run.currentId=null;
   }
@@ -4808,7 +4806,7 @@ function applyProjectState(data,rotated=typeof configurationWorkingModel==='func
   yaw=v.yaw??-.65;pitch=v.pitch??.8;roll=v.roll??0;zoom=v.zoom??1;panX=v.panX??0;panY=v.panY??0;for(const [key,id] of Object.entries({simulationQuality:'sim-quality',simulationMaterial:'sim-material',simulationView:'sim-view',simulationSpeed:'sim-speed',lighting:'sim-lighting',lightAngle:'sim-light-angle',contrast:'sim-contrast'}))if(v[key]!==undefined)$(id).value=String(v[key]);$('showpath').checked=v.showPath??true;$('showlimits').checked=v.showLimits??true;$('sim-show-tool').checked=v.showTool??true;
   if(typeof camWorkspace!=='undefined')camWorkspace?.setWorkbench?.(data.workbench??'xyz');
   if(typeof cylTrace!=='undefined')cylTrace?.language();
-  result=null;clearSimulation();updateModelLabels(data.modelName);updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();
+  result=null;clearSimulation();fixtureManager?.inspection?.begin(data.draft.collisionBlocked?{state:'blocked-collision'}:null);updateModelLabels(data.modelName);updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();
   document.querySelectorAll('[data-origin-point]').forEach(b=>{const selected=Number(b.dataset.originPoint)===Number($('originPoint').value);b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});
   $('sim-light-angle-value').textContent=$('sim-light-angle').value+'°';$('sim-contrast-value').textContent=$('sim-contrast').value+'%';renderProgram();draw();
  }finally{projectRestoring=false;projectDirty=false;}
