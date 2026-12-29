@@ -224,3 +224,31 @@ draw call for 40k was 7.1 / 9.3 ms with reuse. Synchronized readbacks
 still include GPU latency. Camera median misses 16.7 ms, so a temporary
 moving-camera quality change warrants a separate measurement. Neither
 better delivery tails nor a consistent 100 ms limit are demonstrated.
+
+## 73.5 – moving-camera detail
+
+On a dense, single XYZ preview, keep all fragments but render the WebGL
+path layer at 75% of the pixel dimensions during camera input. Request
+full detail after 64 ms without more input. The model, text, picks,
+simulation and captures stay at their normal resolution. No downsampling
+for a small result, multiple results, rotary frames or a Canvas fallback.
+
+Edge 159, same 32-frame setup as 73.4. The prototype enabled arm is now
+the default. Use `?motionDetail=0` for the control. Median / P95 ms.
+
+| Job / motion detail | Rotation | Zoom | Playback | Delivery | Longest gap |
+|---|---:|---:|---:|---:|---:|
+| Face / full | 17.3 / 22.1 | 18.5 / 21.5 | 22.8 / 30.6 | 26.0 / 30.4 | 22.0 / 24.9 |
+| Face / automatic | 16.8 / 21.5 | 16.6 / 22.5 | 22.3 / 33.2 | 25.0 / 28.4 | 20.6 / 23.6 |
+| 40k / full | 16.9 / 22.4 | 17.3 / 22.9 | 22.2 / 28.4 | 275.1 / 285.7 | 75.2 / 76.6 |
+| 40k / automatic | 15.5 / 18.1 | 15.9 / 22.8 | 21.5 / 25.1 | 292.2 / 373.6 | 104.2 / 147.3 |
+
+Only the dense camera columns exercise temporary detail. The playback
+end states match. The browser test also compares RGBA pixels before and
+after movement at 100%, 150% and 200%. Camera targets were met here.
+Result delivery can still exceed 100 ms on this host. Rendering time
+and input latency depend on the GPU and driver, and are not CNC times.
+
+A repeat run asserted the active resolution on every sampled frame.
+Heavy rotation measured 16.5 / 19.5 ms and zoom 16.5 / 20.2 ms.
+The largest observed delivery gap in the enabled arm was 167.1 ms.
