@@ -1,4 +1,5 @@
 import {createSurfaceOrderCache} from '../cam/3d/parallel-kernel.js';
+import {playbackService} from '../simulation/stock-frames.js';
 import {preparePathPreview} from '../ui/path-preview.js';
 import {measureCamKernel} from '../cam/cam-kernel.js';
 import {analyzeToolReach} from '../safety/tool-reach-analysis.js';
@@ -39,6 +40,7 @@ function calculationProgress(workerGeneration){
  return {report,finish};
 }
 let surfaceOrders;
+let stockFrame;
 self.onmessage=({data})=>{
  const updates=data.task?null:calculationProgress(data.workerGeneration);
  const key=data.geometryKey;
@@ -46,6 +48,10 @@ self.onmessage=({data})=>{
   data.p?.operation==='parallel'&&typeof key==='string'&&key.length>0&&key.length<=8192;
  if(!cacheable)surfaceOrders?.clear();
  try{
+ if(data.task==='stock-frame'){
+  stockFrame??=playbackService((message,buffers)=>self.postMessage(message,buffers));
+  return stockFrame(data);
+ }
  if(data.task==='path-preview')return sendWithPreview(data.input,data.preview,{});
  const progress=updates?.report??(value=>self.postMessage({progress:value}));
  if(data.task==='analyze-reach')self.postMessage({reachAnalysis:analyzeToolReach(data.model,data.tool,data.options,progress)});else if(data.task==='select-cavity')self.postMessage({cavity:detectCavity(data.model,data.seed,progress)});else{

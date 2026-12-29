@@ -15,6 +15,7 @@ import {initFormFinishUI} from '../ui/form-3d-ui.js';
 import {initDovetailJointUI} from '../ui/dovetail-joint-ui.js';
 import {syncContourPasses,flipProfileArrow,hitLineArrow,profileLineSources,selectContourLine,readLineParameters,syncProfileLineUI,drawContourLines} from '../ui/profile-line-ui.js';
 import {drawSimulationTool,syncDovetailSection} from '../simulation/simulation-tool-view.js';
+import {attachPlayback,playbackTarget} from '../simulation/stock-playback.js';
 import {monitorSimulation} from '../safety/simulation-safety.js';
 import {simulationAlertStyle,updateSimulationAlert} from '../safety/simulation-alerts.js';
 import {loadRotary} from '../cam/rotary/rotary-loader.js';
@@ -2531,7 +2532,7 @@ const asyncPaths=new URLSearchParams(location.search).get('asyncPaths')==='1'
 let editorSuspended=document.hidden,editorClosed=false;
 if(editorSuspended)progressRedraw.suspend();
 function releaseEditorView(){
- cameraRedraw.cancel();asyncPaths?.clear();
+ cameraRedraw.cancel();asyncPaths?.clear();sim?.background?.cancel();
  cancelAnimationFrame(simFrame);simFrame=0;simLast=0;
  pathRenderer?.clear();modelRenderer.clear();stockRenderer.clear();
  if(sim?.indexed)(sim.cylindrical?cylTrace:rotaryUI)?.clearFrame();
@@ -2552,8 +2553,6 @@ function resumeEditor(){
 function hideEditor(event){
  suspendEditor();
  if(event.persisted||editorClosed)return;
- // A discarded document has no editor to receive the result. Do not call
- // invalidate(), which would dirty the project and rebuild the viewport.
  editorClosed=true;version++;clearTimeout(calculationTimer);
  rotaryUI?.stopBatch();cancelProgramRecalculation();cancelCavityDetection();
  worker?.terminate();worker=null;progressRedraw.cancel();toolReachUI?.cancel?.();
@@ -2588,7 +2587,7 @@ function setZeroPicking(active){
  const holes=enabled?originHoles(projectSource,originalModel,model,assembly):[];
  zeroPick=active?startOriginPicker(projectSource,originalModel,model,assembly,holes,enabled):null;
  pickingZero=active;$('zero-handles').hidden=!active;$('pick-zero').setAttribute('aria-pressed',String(active));$('pick-zero').textContent=active?'✕ Cancelar':'⊙ Definir zero';$('view').parentElement.classList.toggle('picking-zero',active);
- if(active){simPlaying=false;if(sim){simTarget=sim.time;updateSimulationUI();}$('zero-pick-message').hidden=false;$('zero-pick-message').textContent=zeroPickHint();}else $('zero-pick-message').hidden=true;
+ if(active){simPlaying=false;if(sim){sim.background?.cancel();simTarget=sim.time;updateSimulationUI();}$('zero-pick-message').hidden=false;$('zero-pick-message').textContent=zeroPickHint();}else $('zero-pick-message').hidden=true;
 }
 function zeroRimDistance(rim,x,y){return profileNearestPoint([x,y],[rim.points]).distance;}
 function zeroHoleOrigin({center:[originX,originY]}){
@@ -2912,6 +2911,7 @@ function drawLimits(project,box,origin,view){
  ctx.restore();
 }
 function clearSimulation(){
+ if(typeof sim!=='undefined')sim?.background?.cancel();
  if(typeof sim!=='undefined'&&sim?.indexed){
   if(sim.cylindrical){$('rotary-sim').hidden=true;cylTrace.clearFrame();}
   else rotaryUI.clearFrame();
@@ -2985,14 +2985,15 @@ function applyProjectMachine(value){
 function watchSimulation(play){
  const machine=(play.indexed||play.cylindrical)&&selectedMachine.rotaryA?.exampleHardware?
   {...selectedMachine,rotaryA:rotaryUI.stockAxis(selectedMachine.rotaryA,play.config)}:selectedMachine;
- monitorSimulation(play,machine,play.indexed?[]:fixtureManager?.getFixtures()??[]);
+ const fixtures=play.indexed?[]:fixtureManager?.getFixtures()??[];
+ monitorSimulation(play,machine,fixtures);
+ if(typeof Worker==='function'&&new URLSearchParams(location.search).get('stockWorker')!=='0')
+  attachPlayback(play,machine,fixtures,()=>new Worker('./worker.js',{type:'module'}));
  return play;
 }
 function prepareSimulation(target=result,prepared=null){
  if($('tap-sim-note'))$('tap-sim-note').hidden=!(target?.tapping||target?.operations?.some(entry=>entry.result?.tapping));
  clearSimulation();
- // Do not allocate a volume while editing. Starting playback always prepares
- // the full selected program, even if only one position is in the viewport.
  if(typeof rotary!=='undefined'&&rotary&&!simulationPanelOpen)return;
  if((target?.p?.cylinderTrace||target?.p?.rotaryFinish)&&!target.rotaryNC){
   if(!simulationPanelOpen)return;
@@ -3030,7 +3031,7 @@ function rebuildSimulationQuality(toEnd=false,regionId=sim?.stock?.region?.id??'
     ({zoom,panX,panY}=old.wholeView);$('sim-view').value=old.wholeView.view;
    }
   }
-  cancelAnimationFrame(simFrame);simFrame=0;simPlaying=false;simLast=0;simLastDraw=0;sim=next;simTarget=Math.min(wanted,sim.plan.duration);simActive=true;
+  old.background?.cancel();cancelAnimationFrame(simFrame);simFrame=0;simPlaying=false;simLast=0;simLastDraw=0;sim=next;simTarget=Math.min(wanted,sim.plan.duration);simActive=true;
   describeSimulation();updateSimulationUI();draw();if(simTarget>0)scheduleSimulation();
  }catch(error){$('sim-quality').value=old.options?.quality??old.stock.quality??'standard';describeSimulation();status('Não foi possível refinar a simulação: '+error.message,'error');}
 }
@@ -3053,14 +3054,12 @@ function tickSimulation(now){
  simFrame=0;if(!sim)return;
  const dt=simLast?Math.min(.1,(now-simLast)/1000):0;
  simLast=now;
- if(simPlaying&&Math.abs(simTarget-sim.time)<1e-7){
-  const delta=dt*Number($('sim-speed').value);
-  simTarget=sim.indexed?sim.playTarget(delta):Math.min(sim.plan.duration,simTarget+delta);
- }
- sim.safety.beginFrame();
- // Leave time in this frame for input, the safety UI and painting. The
- // cursor resumes at the same segment, including during a seek to the end.
- const reached=sim.advance(simTarget,simPlaying?400:10000,simPlaying?6:8);
+ simTarget=playbackTarget(sim,simTarget,simPlaying,dt,Number($('sim-speed').value));
+ const owner=sim,target=simTarget,playing=simPlaying;
+ const current=()=>owner===sim&&!editorSuspended&&target===simTarget&&playing===simPlaying;
+ if(sim.background?.request(target,playing,current,present,()=>{if(owner===sim)scheduleSimulation();}))return;
+ sim.safety.beginFrame();present(sim.advance(target,playing?400:10000,playing?6:8));
+ function present(reached){
  if(sim.safety.paused){
   simPlaying=false;simTarget=sim.time;simLast=0;
   $('sim-show-tool').checked=true;
@@ -3071,10 +3070,11 @@ function tickSimulation(now){
  if(sim.time>=sim.plan.duration-1e-7)simPlaying=false;
  if(simPlaying&&sim.safety.recent&&!sim.safety.event)sim.safety.event=sim.safety.recent;
  updateSimulationUI();
- if(reached||now-simLastDraw>=120){draw();simLastDraw=now;}
+ if(reached||now-simLastDraw>=33){draw();simLastDraw=now;}
  if(simPlaying||!reached)scheduleSimulation();
+ }
 }
-$('sim-play').onclick=()=>{if(!sim)return;simActive=true;if(simPlaying){simPlaying=false;simTarget=sim.time;}else{if(sim.time>=sim.plan.duration-1e-7){sim.reset();simTarget=0;}sim.safety?.resume();simPlaying=true;simLast=0;}updateSimulationUI();scheduleSimulation();};
+$('sim-play').onclick=()=>{if(!sim)return;simActive=true;if(simPlaying){sim.background?.pause();simPlaying=false;simTarget=sim.time;}else{if(sim.time>=sim.plan.duration-1e-7){sim.reset();simTarget=0;}sim.safety?.resume();simPlaying=true;simLast=0;}updateSimulationUI();scheduleSimulation();};
 $('sim-reset').onclick=()=>{if(!sim)return;simPlaying=false;simTarget=0;simActive=true;sim.reset();updateSimulationUI();draw();};
 $('sim-end').onclick=()=>{if(!sim)return;simPlaying=false;simActive=true;simTarget=sim.plan.duration;scheduleSimulation();};
 $('sim-progress').oninput=()=>{if(!sim)return;simPlaying=false;simActive=true;simTarget=Number($('sim-progress').value)/1000*sim.plan.duration;scheduleSimulation();};
@@ -4335,7 +4335,7 @@ async function runConfigurationAction(action,id,name,selection){
   tab.configurationBook=next;
   if(state){
    swapping=true;
-   simPlaying=false;cancelAnimationFrame(simFrame);simFrame=0;simLast=0;
+   sim?.background?.cancel();simPlaying=false;cancelAnimationFrame(simFrame);simFrame=0;simLast=0;
    if(session)restoreProjectTabState(configurationSession(session,previous));
    else{
     projectSessionVersion++;projectIOVersion++;projectAutosave?.reset();
@@ -4377,7 +4377,7 @@ function captureProjectTabState(singleConfiguration=false){
 }
 function storeActiveProjectTab(){
  const tab=activeProjectTab();if(!tab)return null;
- simPlaying=false;cancelAnimationFrame(simFrame);simFrame=0;simLast=0;simTarget=sim?.time??simTarget;
+ sim?.background?.cancel();simPlaying=false;cancelAnimationFrame(simFrame);simFrame=0;simLast=0;simTarget=sim?.time??simTarget;
  tab.snapshot=captureProjectTabState();tab.name=tab.snapshot.fields['project-name'].value.trim();tab.dirty=projectTabUnsaved();tab.inProgress=projectTabHasWork();tab.handle=projectFileHandle;return tab;
 }
 function restoreProjectTabState(saved){
@@ -4403,7 +4403,7 @@ function restoreProjectTabState(saved){
   simulationPanelOpen=false;simulationViewBefore=saved.simulationViewBefore?{...saved.simulationViewBefore}:null;
   camWorkspace?.restoreViewState?.(saved.workspace);
   for(const [id,field] of Object.entries(saved.fields)){const node=$(id);if(node){node.value=field.value;if(field.checked!==undefined)node.checked=field.checked;}}
-  sim=saved.sim;simPlaying=false;simFrame=0;simLast=0;simLastDraw=0;simTarget=saved.simTarget;simActive=saved.simActive;simulationPanelOpen=saved.simulationPanelOpen;recalculationProgress=saved.recalculationProgress;
+  sim=saved.sim;simPlaying=false;simFrame=0;simLast=0;simLastDraw=0;simTarget=sim?.time??saved.simTarget;simActive=saved.simActive;simulationPanelOpen=saved.simulationPanelOpen;recalculationProgress=saved.recalculationProgress;
   if(stale||fixturePathsStale)clearSimulation();
   updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();
   // UI helpers derive tool fields. Restore raw draft text last, including a

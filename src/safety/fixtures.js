@@ -67,6 +67,10 @@ function rectangleSegmentDistance(a,b,w,d){
  for(const x of [-w,w])for(const y of [-d,d])distance=Math.min(distance,pointSegmentDistance(x,y,a,b));
  return distance;
 }
+export function componentBounds(components){
+ return {height:Math.max(...components.map(c=>c.high)),radius:Math.max(...components.map(c=>c.radius))};
+}
+
 export function componentGeometry(p){
  if(!p||(!isUndercutTool(p)&&!isSpecialMill(p)&&!['flat','ball','tapered-ball','drill','vbit','threadMill','tap'].includes(p.tool))||!positive(p.diameter)||!positive(p.flute))throw Error('Verificação de fixadores: geometria cortante da ferramenta inválida.');
  validateTaper(p);validateToolReachParameters(p);

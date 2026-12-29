@@ -140,3 +140,28 @@ front/back horizon. Both recovered from a deliberate WebGL context loss.
 One edge pixel differed beyond the local color threshold in each browser.
 The check compares foreground support within one device pixel in both
 directions, not byte-identical antialiasing.
+
+## 73.2 – stock playback worker
+
+Same Windows host, Edge 159, 1,280 × 720 viewport and GPU paths on both
+sides. Run `node benchmarks/viewport-scenarios.mjs 32` with CAM_BROWSER set.
+Local control (`?stockWorker=0`) and default worker each start from the
+same job. Wait for the same target before timing the next frame. Values
+are median / P95 milliseconds with synchronized readback, **including** the
+worker round trip. Delivery includes constructing the simulation here.
+
+| Job / stock | Rotation | Zoom | Playback | Delivery |
+|---|---:|---:|---:|---:|
+| Face / local | 16.5 / 20.2 | 15.5 / 18.4 | 21.5 / 27.0 | 22.8 / 25.0 |
+| Face / worker | 16.5 / 20.4 | 16.8 / 24.6 | 27.1 / 36.1 | 21.4 / 23.4 |
+| 40k / local | 16.9 / 25.5 | 16.5 / 21.0 | 25.7 / 35.6 | 223.9 / 325.2 |
+| 40k / worker | 17.4 / 20.8 | 19.3 / 23.2 | 27.6 / 34.0 | 299.8 / 341.0 |
+
+Both matched exactly at the sampled ends (129.94 s / segment 82 /
+49.611111 mm³ and 6.94 s / segment 1 / 30.605021 mm³, rounded).
+The worker takes sweep and collision work off the UI thread. This sample
+does **not** show a median playback speedup. The display waits for each
+confirmed frame, including the first collision. No worker runs during
+rotation, zoom or calculation delivery in this benchmark, so differences
+there include run-to-run noise. The expensive delivery stage remains.
+Indexed and cylindrical simulators and custom post profiles stay local.

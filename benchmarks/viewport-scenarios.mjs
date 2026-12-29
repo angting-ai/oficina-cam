@@ -50,6 +50,25 @@ async function runScene({input,n}){
  const sampled=pathDisplayCache.get(result);
  if(!sampled)throw Error('The sample is not ready');
  const backend=canvas.dataset.pathRenderer??'canvas2d';
+ const workerFrames=[];
+ async function advance(target){
+  while(!await step(target)){
+   if(sim.safety.paused)throw Error('Collision stop');
+  }
+ }
+ function step(target){
+  if(!sim.background){
+   sim.safety.beginFrame();
+   return sim.advance(target,400,6);
+  }
+  return new Promise((resolve,reject)=>{
+   const fail=()=>reject(Error('Simulation worker fallback'));
+   const queued=sim.background.request(target,true,()=>true,reached=>{
+    workerFrames.push(sim.time);resolve(reached);
+   },fail);
+   if(!queued)fail();
+  });
+ }
  for(const kind of ['rotation','zoom','playback']){
   yaw=-.6;pitch=.65;roll=0;zoom=1;panX=panY=0;
   const playback=kind==='playback';
@@ -57,8 +76,7 @@ async function runScene({input,n}){
    simActive=true;simulationPanelOpen=true;
    $('sim-view').value='stock';$('sim-show-paths').checked=true;
    for(let step=0;step<1000&&!sim.stock.removed&&sim.time<sim.plan.duration;step++){
-    sim.safety.beginFrame();
-    sim.advance(Math.min(sim.plan.duration,sim.time+.25),400,6);
+    await advance(Math.min(sim.plan.duration,sim.time+.25));
     if(sim.safety.paused)throw Error('Collision before material removal');
    }
    if(!sim.stock.removed)throw Error('No removal during playback');
@@ -69,9 +87,8 @@ async function runScene({input,n}){
    if(kind==='rotation')yaw=-.6+Math.PI*2*i/n;
    if(kind==='zoom')zoom=1+.4*Math.sin(Math.PI*2*i/n);
    if(playback){
-    sim.safety.beginFrame();
     simTarget=Math.min(sim.plan.duration,sim.time+.04);
-    sim.advance(simTarget,400,6);
+    await advance(simTarget);
     if(sim.safety.paused)throw Error('Collision stop');
    }
    draw();sync();
@@ -84,7 +101,7 @@ async function runScene({input,n}){
   const sorted=values.toSorted((a,b)=>a-b);
   timing[key]=[.5,.95,1].map(q=>Number(sorted[Math.ceil(q*sorted.length)-1].toFixed(2)));
  }
- return {backend,segments:sampled.segments.length,removed:sim.stock.removed,timing};
+ return {backend,workerFrames:workerFrames.length,segments:sampled.segments.length,removed:sim.stock.removed,time:sim.time,index:sim.index,timing};
 }
 
 const {chromium}=createRequire(import.meta.url)('playwright-core');
@@ -97,7 +114,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CAM_BROWSER});
  for(const id of ['face','3d']){
   const input=await referenceCase(id);
-  for(const query of process.argv.length>3?process.argv.slice(3):['?webglPaths=0','']){
+  for(const query of process.argv.length>3?process.argv.slice(3):['?stockWorker=0','']){
    const page=await browser.newPage({viewport:{width:1600,height:960},deviceScaleFactor:1});
    try{
     await page.route('**/app.js',route=>route.fulfill({contentType:'text/javascript',
