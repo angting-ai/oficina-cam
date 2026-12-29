@@ -200,3 +200,27 @@ Neither a consistent sub-100 ms pause nor a lower total time is established.
 Opening the stock panel still constructs a full timing table on the UI
 thread. The result, operation order, safety checks and NC never rely on
 preview fragments or the cached tree label.
+
+## 73.4 – viewport layers
+
+Edge 159, same scene sizes and measurement procedure as 73.3. Compare
+`?viewportLayers=0` with the default. Camera events include the normal
+camera revision update so autosave and cache invalidation are exercised.
+The model and path renderer keep independent GPU resources. A still XYZ
+path layer can be reused while the stock changes. Camera-only events reuse
+the view inputs and unprojected region geometry. A new result, panel,
+revision, stock focus or form input invalidates that shortcut.
+
+| Job / reuse | Rotation | Zoom | Playback | Delivery | Longest gap |
+|---|---:|---:|---:|---:|---:|
+| Face / off | 17.9 / 20.3 | 18.8 / 21.7 | 24.6 / 32.0 | 25.9 / 29.3 | 21.6 / 24.2 |
+| Face / on | 16.4 / 19.8 | 17.7 / 24.9 | 24.1 / 32.2 | 27.4 / 29.3 | 23.4 / 24.9 |
+| 40k / off | 18.8 / 22.6 | 19.2 / 21.7 | 28.3 / 35.0 | 282.3 / 347.9 | 66.6 / 123.5 |
+| 40k / on | 18.4 / 23.7 | 17.8 / 23.7 | 24.7 / 36.0 | 293.8 / 397.1 | 54.6 / 158.2 |
+
+Median / P95 ms, 32 frames and five deliveries. Matched final material,
+positions in the stream and clocks. The actual time spent in the first
+draw call for 40k was 7.1 / 9.3 ms with reuse. Synchronized readbacks
+still include GPU latency. Camera median misses 16.7 ms, so a temporary
+moving-camera quality change warrants a separate measurement. Neither
+better delivery tails nor a consistent 100 ms limit are demonstrated.

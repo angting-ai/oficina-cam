@@ -1,3 +1,4 @@
+import {createViewportLayers,readViewportInputs,syncViewportLegend,viewportBounds,paintViewportPaths} from '../../../src/ui/viewport-layers.js';
 import {paintPathSegments} from '../../../src/ui/path-renderer.js';
 import {syncDovetailSection} from '../../../src/simulation/simulation-tool-view.js';
 import {machineHolderResultMatches} from '../../../src/machines/machine-tool.js';
@@ -43,6 +44,11 @@ function harness(names){
   operation:'parallel',selectedFaces:new Set(),cadSelectedIds:[],cavitySelections:[],pickingArea:false,pickingZero:false,zeroPick:null,
   yaw:0,pitch:.6,roll:0,zoom:1,panX:0,panY:0,W:500,H:400,orientationCube:null,faceProjection:null,cameraFrame:null,
   pathDisplayCache:new WeakMap(),pathRenderer:null,paintPathSegments,
+  cameraRedraw:{layers:createViewportLayers({addEventListener(){}}),presented(){}},
+  projectRevision:0,projectSessionVersion:1,candidateContentRevision:()=>0,assembly:null,rotary:null,
+  leadUI:null,canvas:{dataset:{}},asyncPaths:null,
+  readViewportInputs,syncViewportLegend,viewportBounds,
+  paintViewportPaths:(rows,v)=>paintViewportPaths(rows,{...v,sample:context.toolpathDisplay}),
   projectDefaultParameters:{...base,faceZ:0,faceZRef:'stock-top',faceExtension:2,facePattern:'zigzag'},
   ids:appParameterIds(),setupIds:[],
   ...planarContext,...machiningTime,structuredClone,Math,Number,Array,Object,Set,Map,WeakMap,Error,console,createProgram,snapshotOperationResult,operationNames,requiresToolChange,toolSignature,cutterProfile,cutterLabel,selectedCavities,updateSetupParameters,
@@ -273,3 +279,20 @@ d.setSimulationPanelOpen(false);assert.equal(d.$('showpath').checked,true);asser
  assert.equal(v.$('reach-map-legend').hidden,false);mapVisible=false;view.draw();assert.equal(v.$('reach-map-legend').hidden,true);assert.equal(legendClasses.get('reach-map-active'),false);
 }
 console.log('PASS: operation visibility, selected G-code/simulation, guards, scene restoration, stable operation edits and separate reach-map rendering.');
+
+// Indexed groups own a common GPU frame, even when several layers are visible.
+{
+ const {context:view,draw}=harness(functions);
+ const events=[];
+ Object.assign(view,{simActive:true,sim:{indexed:true,time:0},stockAppearance:()=>({}),
+  rotaryUI:{frame(play,options){
+   options.paths(first,p=>p);
+   options.paths(second,p=>p);
+   return {};
+  }},
+  pathRenderer:{beginFrame(){events.push('begin');},draw(){events.push('draw');return true;},endFrame(){events.push('end');}}
+ });
+ view.$('sim-show-paths').checked=true;
+ draw();
+ assert.deepEqual(events,['begin','draw','draw','end']);
+}
