@@ -165,3 +165,38 @@ confirmed frame, including the first collision. No worker runs during
 rotation, zoom or calculation delivery in this benchmark, so differences
 there include run-to-run noise. The expensive delivery stage remains.
 Indexed and cylindrical simulators and custom post profiles stay local.
+
+## 73.3 – delivering a complete calculation and its view
+
+Edge 159 on the same Windows host. `node benchmarks/viewport-scenarios.mjs 32`
+runs the previous behavior (`?asyncPaths=0`) then the new default.
+Each warm calculation also refreshes the operation tree. Five deliveries,
+32 frames per camera or playback action. Milliseconds (median / P95).
+The delivery clock starts when the planner returns, **before** preparing
+the view and duration in the worker. Transfer includes queueing and
+deserialization of the complete result. The longest gap per delivery is
+measured from receipt through synchronous readback, including animation
+frame callbacks while a deferred GPU upload is pending.
+
+| Job / preview | Worker prep | Transfer | Longest gap | Total delivery |
+|---|---:|---:|---:|---:|
+| Face / local | 0 / 0 | 0.1 / 0.2 | 25.1 / 51.9 | 25.2 / 52.0 |
+| Face / worker | 3.0 / 4.2 | 0.4 / 0.5 | 19.6 / 19.8 | 22.9 / 24.2 |
+| 40k / local | 0 / 0 | 11.5 / 23.6 | 287.5 / 656.1 | 298.2 / 679.7 |
+| 40k / worker | 200.9 / 250.7 | 18.4 / 30.2 | 119.4 / 139.1 | 352.9 / 415.9 |
+
+| Job / preview | Rotation | Zoom | Playback | First stock frame (single cold sample) |
+|---|---:|---:|---:|---:|
+| Face / local | 16.0 / 24.4 | 16.5 / 22.4 | 23.4 / 31.0 | 158.0 |
+| Face / worker | 15.2 / 18.4 | 16.9 / 20.4 | 23.6 / 33.8 | 138.5 |
+| 40k / local | 19.8 / 23.3 | 17.9 / 22.7 | 26.2 / 31.2 | 262.7 |
+| 40k / worker | 18.5 / 22.4 | 18.5 / 24.7 | 25.8 / 38.6 | 425.0 |
+
+Identical sampled stock, index and clock as in 73.2. The overlay takes
+another 23.6 ms to return after re-enabling paths in the heavy simulation.
+The preview removes most main-thread work, but the GPU and frame scheduler
+can still miss 100 ms. An earlier pair measured 279.1 vs 84.5 ms worst gap.
+Neither a consistent sub-100 ms pause nor a lower total time is established.
+Opening the stock panel still constructs a full timing table on the UI
+thread. The result, operation order, safety checks and NC never rely on
+preview fragments or the cached tree label.

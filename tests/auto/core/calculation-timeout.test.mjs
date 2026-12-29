@@ -77,6 +77,7 @@ const result={paths:[[[0,0,-1],[10,0,-1]]],p:{operation:'parallel'},origin:{posi
   document:{body:{classList:{contains:()=>false}}}});
  c.$('showpath').checked=true;
  vm.runInContext(appFunction('visibleToolpathResults')+'\n'+appFunction('pathPreviewView'),c);
+ c.selectedPostProcessor='mach3';
  c.asyncPaths=createPathPreparation({cache,view:c.pathPreviewView});
  for(let generation=1;generation<=2;generation++){
   c.$('generate').onclick();
