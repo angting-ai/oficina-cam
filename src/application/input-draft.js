@@ -52,7 +52,7 @@ function begin(ports,client,args,uuid){
  const state={id:projectId,setupId,activeSetupId:setupId,revision:0,identity:{},rotation:[0,0,0],workOffset:'G54',
   metadata:null,fixtureRevision:0,fixtures:[],entries:[],frame:null};
  if(!newProject){
-  state.entries=base.entries.map(({id,name,parameters,toolNumber,selected,needsAreaReview})=>({id,name,toolNumber,selected,needsAreaReview,
+  state.entries=base.entries.map(({id,name,parameters,toolNumber,selected,needsAreaReview,coolant})=>({id,name,toolNumber,selected,needsAreaReview,coolant,
    parameters:structuredClone(parameters),result:null}));
   state.fixtures=structuredClone(base.fixtures??[]);
   const receivedKind=base.source?.step?'step':['iges','obj','image'].includes(base.source?.format)?base.source.format:'stl';

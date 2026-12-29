@@ -15,7 +15,7 @@ import {cutterProfile,getToolReach,isLateralForm} from '../tools/cutter.js';
 import {stockMargins,stockBottom} from '../geometry/stock.js';
 import {assertDovetailMotion,assertFlatDrillMotion,assertThreeAxisExport,postOperationLines,ncTextChunks,resolveOrigin,workAxes,toWork,validate} from '../cam/engine.js';
 import {validatedPathArcs,mach3ArcPlane} from '../cam/arc-motion.js';
-import {getPostProcessor,ncCommentLines,manualPauseLines,checkPostOptions,coolantLines,ncOutputFormat} from './post-processors.js';
+import {getPostProcessor,ncCommentLines,manualPauseLines,checkPostOptions,resolveOperationCoolant,coolantLines,ncOutputFormat} from './post-processors.js';
 import {ncDefaultNames,ncTranslator,ncToolName,ncOperationName} from './nc-language.js';
 import {ncProgramMessages} from './nc-program-messages.js';
 
@@ -181,13 +181,13 @@ export function createProgram(entries){
   if(e.result?.formProgram){
    const stages=e.result.operations;
    if(stages?.length!==2||stages[1].toolNumber!==e.toolNumber||stages[0].result?.formStage!=='rough'||stages[1].result?.formStage!=='finish')throw formSequenceError();
-   return [{...stages[0]},{...stages[1],id:e.id,name:e.name||stages[1].name}];
+   return [{...stages[0],coolant:e.coolant},{...stages[1],coolant:e.coolant,id:e.id,name:e.name||stages[1].name}];
   }
   if(!e.result?.jointProgram)return [e];
   const [rough,finish]=e.result.operations;
   if(e.result.operations.length!==2||finish?.toolNumber!==e.toolNumber||rough?.result?.jointStage!=='rough'||finish?.result?.jointStage!=='finish')
    throw Error('O desbaste e o acabamento exigem ferramentas diferentes. Recalcule o encaixe.');
-  return [{...rough,name:e.name||rough.name},{...finish,id:e.id,name:e.name||finish.name}];
+  return [{...rough,coolant:e.coolant,name:e.name||rough.name},{...finish,coolant:e.coolant,id:e.id,name:e.name||finish.name}];
  });
  assertJointSequence(entries);
  assertFormSequence(entries);
@@ -428,7 +428,7 @@ function* controllerProgramLines(program,post,manual,options){
   }
   const change=managed&&(!i||requiresToolChange(previous,entry));
   const blocks=!managed?lines:post.id==='masso'?massoToolLines(lines,entry,change,format):toolTableLines(lines,post,entry.toolNumber,change,format);
-  for(const line of blocks)if(line!==(post.id==='linuxcnc'?'M2':'M30'))yield line;
+  for(const line of coolantLines(blocks,resolveOperationCoolant(post,entry,options)))if(line!==(post.id==='linuxcnc'?'M2':'M30'))yield line;
  }
  if(post.id!=='estlcam')yield post.id==='linuxcnc'?'M2':'M30';
 }
@@ -487,6 +487,10 @@ export function assertProgramMotion(program){
 }
 export function* programGcodeLines(program,options={},ncBatch){
  const post=getPostProcessor(options.postProcessor);
+ if((program.jointProgram||program.formProgram)&&options.operationCoolant!==undefined){
+  const operations=program.operations.map(e=>({...e,coolant:options.operationCoolant}));
+  program={...program,operations};
+ }
  if(post.custom){yield* customProgramLines([{program,workOffset:options.workOffset??'G54'}],post.profile,{...options,single:false});return;}
  for(const {result} of program.operations)verifyContourSpindle(result);
  if(extraPositioning(options)){
@@ -502,11 +506,12 @@ export function* programGcodeLines(program,options={},ncBatch){
   if(!expected||taps.some(({result})=>result.tapping?.key!==expected||options.machine!==undefined&&!machineHolderResultMatches(result,options.machine)))throw Error('A máquina mudou. Recalcule o rosqueamento com macho.');
  }
  checkPostOptions(post,options,true);
+ for(const entry of program.operations)resolveOperationCoolant(post,entry,options);
  const manual=post.manualPause&&options.manualPause===true;
  if(post.id!=='mach3'||manual){
   const managed=options.controllerTools===true;
   validateControllerProgram(program,post,manual,managed,options.estlcamChange);
-  const emit=()=>coolantLines(post.id==='mach4'?machProgramLines(program,post,manual,options):controllerProgramLines(program,post,manual,options),options.coolant);
+  const emit=()=>post.id==='mach4'?machProgramLines(program,post,manual,options):controllerProgramLines(program,post,manual,options);
   // Two bounded-memory passes catch even a malformed late operation before
   // the download/stream receives its first line. No full NC copy is retained.
   for(const line of emit()){/* Preflight. */}

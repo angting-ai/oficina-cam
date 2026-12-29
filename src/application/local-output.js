@@ -47,8 +47,8 @@ function setupRequest(row,doc,entries){
   source:doc?.source?.key,step:identity(doc?.source?.step?.data),translation:doc?.source?.step?.translationMM,
   rotation:doc?.rotation,setup:doc?.setup,fixtures:doc?.fixtures,machine:doc?.machine,postProcessor:doc?.postProcessor,
   editing:doc?.draft?.editingDirty,rotationPending:doc?.draft?.rotationPending,
-  stamp:operationStockStamp(entries),operations:entries.map(({id,name,toolNumber,selected,result})=>({
-   id,name,toolNumber,selected:selected!==false,operation:result?.p?.operation,origin:result?.origin,
+  stamp:operationStockStamp(entries),operations:entries.map(({id,name,coolant,toolNumber,selected,result})=>({
+   id,name,coolant,toolNumber,selected:selected!==false,operation:result?.p?.operation,origin:result?.origin,
    result:identity(result),schemaVersion:result?.schemaVersion,algorithmRevision:result?.algorithmRevision,stock:result?.setupStockStamp,
    stockIds:result?.setupStockIds,grid:result?.restStock&&[identity(result.restStock),identity(result.restStock.heights),
     result.restStock.heights?.length,result.restStock.nx,result.restStock.ny,result.restStock.h],
@@ -150,6 +150,10 @@ function outputPlan(read,selection,rotaryTarget,review=false,candidate,manualPlu
    else{
     requireOutput(s.result?.paths?.length&&selection.operationIds===undefined,'NO_OPERATIONS','Select at least one calculated operation.');
     target=s.result;
+    if((target.jointProgram||target.formProgram)&&options.operationCoolant!==undefined){
+     const operations=target.operations.map(e=>({...e,coolant:options.operationCoolant}));
+     target={...target,operations};
+    }
    }
    if(!target.rotaryNC){
     const history=candidate&&blocked?null:assistedStockHistory(s);
@@ -251,7 +255,7 @@ export function localOutputLines(target,options,ncBatch,authority){
   return post.custom?customRotaryLines(target.rotaryNC,post.profile,options):target.rotaryNC.lines(options);
  }
  if(!target.operations&&options.estlcamChange&&options.estlcamChange!=='off')
-  target=createProgram([{result:target,toolNumber:options.toolNumber,name:options.operationName}]);
+  target=createProgram([{result:target,coolant:options.operationCoolant,toolNumber:options.toolNumber,name:options.operationName}]);
  const lines=target.operations?programGcodeLines(target,options,ncBatch):gcodeLines(target,options);
  return post.custom?lines:setupOffsetLines(lines,options.workOffset,options.language,post.id);
 }

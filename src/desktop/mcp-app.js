@@ -142,7 +142,7 @@ export function createMCPApplication(ports,{uuid=()=>crypto.randomUUID(),now=()=
   // Existing cavity chains are retained, but MCP cannot invent unverified ones.
   if(p.areaMode==='cavity')mcpAssert(p.areaCavities?.length,'GEOMETRY_REQUIRED','Select cavities in the interface before updating this operation.');
   mcpAssert(!previous?.needsAreaReview,'GEOMETRY_REVIEW_REQUIRED','Review and confirm the changed model selection in the interface.');
-  return {id:previous?.id??s.nextOperationId,name:args.name?.trim()||previous?.name||operationNames[strategy],toolNumber,selected:previous?.selected!==false,parameters:p,result:null,needsAreaReview:false,staleReason:'MCP: parâmetros alterados'};
+  return {id:previous?.id??s.nextOperationId,coolant:previous?.coolant,name:args.name?.trim()||previous?.name||operationNames[strategy],toolNumber,selected:previous?.selected!==false,parameters:p,result:null,needsAreaReview:false,staleReason:'MCP: parâmetros alterados'};
  }
  function pruneArtifacts(){for(const [id,item]of artifacts)if(now()-item.createdAt>=artifactLifetime)artifacts.delete(id);}
  function artifactLease({generation,session,allowChanges,signal,sessionExpiresAt}){

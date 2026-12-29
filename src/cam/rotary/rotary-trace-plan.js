@@ -525,7 +525,7 @@ export function createCylindricalProgram(entries,machine,kit,engine,lang='en',po
  }
  function lines(options={}){
   if(post?.custom)throw Error('Use o exportador de pós-processadores personalizados.');
-  if(!post&&(options.outputUnit===undefined||options.outputUnit==='mm')&&options.manualPause!==true&&!options.language&&options.machineReturn==null&&(options.retractMethod===undefined||options.retractMethod==='clearanceHeight'))return emit();
+  if(!post&&!operations.some(e=>e.coolant)&&(options.outputUnit===undefined||options.outputUnit==='mm')&&options.manualPause!==true&&!options.language&&options.machineReturn==null&&(options.retractMethod===undefined||options.retractMethod==='clearanceHeight'))return emit();
   return engine.postRotaryLines(emit,post??engine.getPostProcessor(postProcessor),operations,engine,
    {...options,rotaryFrame,...(post?.id==='masso'?{massoMotion:{safeZ}}:{})});
  }

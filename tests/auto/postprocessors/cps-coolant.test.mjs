@@ -64,6 +64,10 @@ for(const dialect of ['estlcam','grbl','uccnc','mach3mill']){
    const sample=await previewCustom(p,'linear',options);
    const nc=(await cpsTargetLines(face,p,options)).join('\n');
    assert.equal(nc,gcode(face,options));
+   const individual=await cpsTargetLines(face,p,{...options,coolant:'off',operationCoolant:coolant});
+   assert.equal(individual.join('\n'),nc);
+   const dry=await cpsTargetLines(face,p,{...options,operationCoolant:'off'});
+   assert.ok(dry.every(line=>!/^M0?[789]$/.test(line)));
    const codes=coolant==='off'?[]:[coolant==='mist'?'M07':'M08','M09'];
    for(const text of [nc,sample])assert.deepEqual(text.match(/^M0?[789]$/gm)??[],codes);
   }

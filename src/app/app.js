@@ -880,7 +880,7 @@ function postExportOptions(){
    estlcamOutput:$('post-estlcam-output')?.value??'off',estlcamRpmPause:$('post-estlcam-rpm')?.checked===true}:{}),
   manualPause:$('post-manual-pause')?.checked===true,controllerTools:$('post-controller-tools')?.checked===true,
   massoCycles:selectedPostProcessor==='masso'&&$('post-masso-cycles')?.checked===true,
-  coolant:$('post-coolant')?.value??'off',ddcsArcs:$('post-ddcs-arcs')?.checked===true};
+  ...(!entries.length&&$('operation-coolant')?.value?{operationCoolant:$('operation-coolant').value}:{}),coolant:$('post-coolant')?.value??'off',ddcsArcs:$('post-ddcs-arcs')?.checked===true};
 }
 function localOutputState(){
  const tab=activeProjectTab(),book=tab?.configurationBook,setup={};
@@ -1177,7 +1177,7 @@ function resetDraft({refresh=true}={}){
   $('limitBottomRef').value='model-bottom';
   $('limitBottomOffset').value='0';
  }
- if(typeof rotaryUI!=='undefined'){rotaryUI?.resetBatch?.();rotaryUI?.setSides?.();}if(typeof cylTrace!=='undefined')cylTrace?.fill();if(typeof assemblyTargets!=='undefined')assemblyTargets?.reset();roughing2dDraft={};$('roughing2dStrategy').value='contour';$('adaptive2dMotion').value='hybrid';$('adaptive2dHelixDiameter').value='';$('adaptive2dFinish').checked=false;$('adaptive2dReserve').value='';$('adaptive2dRampAngle').value='4';zRegion=null;zRegionFirst=null;zRegionPicking=false;$('zPrecleared').checked=$('scallopRefine').checked=false;$('zSlopeMin').value='45';$('zSlopeMax').value='90';if(typeof cadSelectedIds!=='undefined')cadSelectedIds=[];if(typeof parallelCADSelection!=='undefined')parallelCADSelection=null;if(typeof cadFaceLoops!=='undefined')cadFaceLoops=[];dxfProfileIds=[];if(typeof drillHoles!=='undefined')drillHoles=[];if(typeof cadPocketSelection!=='undefined')cadPocketSelection=null;if($('contourOrder'))$('contourOrder').value='cavity';if($('contourMultiLayer')){$('contourMultiLayer').checked=false;$('contourDepthMode').value='fixed';$('contourDepth').value='1';}$('optimizeAdaptiveLinks').checked=false;if($('parallelMultiLayer'))$('parallelMultiLayer').checked=false;if($('profileOffsetEnabled')){$('profileOffsetEnabled').checked=false;$('profileOffset').value='2';cadProfileSelections=[];}$('silhouetteSide').value=operation==='profile2d'?'outside':'inside';$('faceMultiPass').checked=false;$('restMachining').checked=false;$('adaptiveStrategy').value='contour';$('adaptiveMotion').value='continuous';$('smoothPath').checked=false;$('smoothing-tolerance-field').hidden=true;for(const [id,value] of Object.entries({parallelAngle:0,smoothingTolerance:.01,contourHeight:typeof rotary!=='undefined'&&rotary?'surface':'previous',faceMarginX:0,faceMarginY:0,faceExtraPasses:1,profileDirection:'auto',profilePassMode:'multiple',profileWidth:0,profileRampAngle:2,profileRampStep:.5,profileRampFeed:'',profileFinishTurns:1,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'distance',profileTabSpacing:32,profileTabCount:4}))$(id).value=String(value);if(typeof materialPresetsUI!=='undefined')materialPresetsUI?.reset();draftPending=true;draftNeedsAreaReview=false;selectedOperationId=null;editingId=null;editingDirty=false;selectedFaces=new Set();cavitySelections=[];profileTabPoints=[];pickingProfileTabs=false;$('profileTabs').checked=false;pickingArea=false;$('areaMode').value='stock';$('faceSelectionMode').value='curved';$('cavity-height-mode').value='auto';$('cavity-height').value='0';$('operation-name').value='';invalidate({refresh});status('Nova operação. Configure, calcule e adicione à sequência.');}
+ if(typeof rotaryUI!=='undefined'){rotaryUI?.resetBatch?.();rotaryUI?.setSides?.();}if(typeof cylTrace!=='undefined')cylTrace?.fill();if(typeof assemblyTargets!=='undefined')assemblyTargets?.reset();roughing2dDraft={};$('roughing2dStrategy').value='contour';$('adaptive2dMotion').value='hybrid';$('adaptive2dHelixDiameter').value='';$('adaptive2dFinish').checked=false;$('adaptive2dReserve').value='';$('adaptive2dRampAngle').value='4';zRegion=null;zRegionFirst=null;zRegionPicking=false;$('zPrecleared').checked=$('scallopRefine').checked=false;$('zSlopeMin').value='45';$('zSlopeMax').value='90';if(typeof cadSelectedIds!=='undefined')cadSelectedIds=[];if(typeof parallelCADSelection!=='undefined')parallelCADSelection=null;if(typeof cadFaceLoops!=='undefined')cadFaceLoops=[];dxfProfileIds=[];if(typeof drillHoles!=='undefined')drillHoles=[];if(typeof cadPocketSelection!=='undefined')cadPocketSelection=null;if($('contourOrder'))$('contourOrder').value='cavity';if($('contourMultiLayer')){$('contourMultiLayer').checked=false;$('contourDepthMode').value='fixed';$('contourDepth').value='1';}$('optimizeAdaptiveLinks').checked=false;if($('parallelMultiLayer'))$('parallelMultiLayer').checked=false;if($('profileOffsetEnabled')){$('profileOffsetEnabled').checked=false;$('profileOffset').value='2';cadProfileSelections=[];}$('silhouetteSide').value=operation==='profile2d'?'outside':'inside';$('faceMultiPass').checked=false;$('restMachining').checked=false;$('adaptiveStrategy').value='contour';$('adaptiveMotion').value='continuous';$('smoothPath').checked=false;$('smoothing-tolerance-field').hidden=true;for(const [id,value] of Object.entries({parallelAngle:0,smoothingTolerance:.01,contourHeight:typeof rotary!=='undefined'&&rotary?'surface':'previous',faceMarginX:0,faceMarginY:0,faceExtraPasses:1,profileDirection:'auto',profilePassMode:'multiple',profileWidth:0,profileRampAngle:2,profileRampStep:.5,profileRampFeed:'',profileFinishTurns:1,profileTabShape:'rectangular',profileTabWidth:4,profileTabHeight:1,profileTabPosition:'distance',profileTabSpacing:32,profileTabCount:4}))$(id).value=String(value);if(typeof materialPresetsUI!=='undefined')materialPresetsUI?.reset();draftPending=true;draftNeedsAreaReview=false;selectedOperationId=null;editingId=null;editingDirty=false;selectedFaces=new Set();cavitySelections=[];profileTabPoints=[];pickingProfileTabs=false;$('profileTabs').checked=false;pickingArea=false;$('areaMode').value='stock';$('faceSelectionMode').value='curved';$('cavity-height-mode').value='auto';$('cavity-height').value='0';if($('operation-coolant'))$('operation-coolant').value='';$('operation-name').value='';invalidate({refresh});status('Nova operação. Configure, calcule e adicione à sequência.');}
 function startNewOperation(op,resume,surface=false){
  if(typeof externalBlocked==='function'&&externalBlocked())return;
  if(typeof rotary!=='undefined'&&rotary&&!rotaryUI.applyStock())return;
@@ -1313,7 +1313,7 @@ function saveOperation(options={}){try{
  // A label edit must not make that copy look like a new cutter sweep.
  const unchanged=result&&previous?.result&&result.paths.length===previous.result.paths.length&&
   result.paths.every((path,i)=>path===previous.result.paths[i])&&JSON.stringify(result.p)===JSON.stringify(previous.result.p);
- const entry={id:editingId??nextOperationId,name:$('operation-name').value.trim()||operationNames[parameters.operation],toolNumber:Number($('tool-number').value),selected:previous?.selected!==false,parameters:unchanged?previous.parameters:parameters,needsAreaReview:draftNeedsAreaReview,result:unchanged?previous.result:result?snapshotOperationResult(result):null};
+ const entry={id:editingId??nextOperationId,coolant:$('operation-coolant')?.value||undefined,name:$('operation-name').value.trim()||operationNames[parameters.operation],toolNumber:Number($('tool-number').value),selected:previous?.selected!==false,parameters:unchanged?previous.parameters:parameters,needsAreaReview:draftNeedsAreaReview,result:unchanged?previous.result:result?snapshotOperationResult(result):null};
  const added=[entry];
  if(typeof rotary!=='undefined'&&rotary&&editingId===null&&rotaryUI.multi()){
   const batch=rotaryUI.batchRows({...entry,result});
@@ -1444,7 +1444,7 @@ function editOperation(id,force=false){
    const p=operationParameters(entry),view=rotary.geometry.pose(p.rotaryAngle);
    indexedFields(view);applyParameterInputs(rotary.geometry.parameters(p,view),{refresh:false});indexedFields(view);
   }else applyParameterInputs(updateSetupParameters(operationParameters(entry),captureSharedSetup()),{refresh:false});
- invalidate({refresh:false});result=entry.result?snapshotOperationResult(entry.result):null;editingId=id;selectedOperationId=id;editingDirty=false;draftPending=false;draftNeedsAreaReview=!!entry.needsAreaReview;$('operation-name').value=entry.name;$('tool-number').value=entry.toolNumber;if(result)prepareSimulation();renderProgram();draw();status(entry.needsAreaReview?(model.dxf?'Vetorização alterada. Selecione novamente os perfis na aba Geometria e confirme a região.':['drill','bore','thread','screwSeat','tap'].includes(operation)?'Modelo atualizado. Revise os furos e as alturas antes de recalcular.':operation==='profile2d'?'Modelo alterado. Revise o contorno e as guias na aba Geometria antes de recalcular.':'STL atualizado. Selecione novamente a região, calcule e atualize esta operação.'):'Operação carregada. Altere, calcule e clique em Atualizar operação.');
+ invalidate({refresh:false});result=entry.result?snapshotOperationResult(entry.result):null;editingId=id;selectedOperationId=id;editingDirty=false;draftPending=false;draftNeedsAreaReview=!!entry.needsAreaReview;if($('operation-coolant'))$('operation-coolant').value=entry.coolant??'';$('operation-name').value=entry.name;$('tool-number').value=entry.toolNumber;if(result)prepareSimulation();renderProgram();draw();status(entry.needsAreaReview?(model.dxf?'Vetorização alterada. Selecione novamente os perfis na aba Geometria e confirme a região.':['drill','bore','thread','screwSeat','tap'].includes(operation)?'Modelo atualizado. Revise os furos e as alturas antes de recalcular.':operation==='profile2d'?'Modelo alterado. Revise o contorno e as guias na aba Geometria antes de recalcular.':'STL atualizado. Selecione novamente a região, calcule e atualize esta operação.'):'Operação carregada. Altere, calcule e clique em Atualizar operação.');
  if(typeof plungeChoices!=='undefined')plungeChoices.edit(id);
  // Loading the fields clears the live preview. Restore it only from a valid
  // calculated result, including the stock history for rotary rest machining.
@@ -1460,7 +1460,7 @@ $('export-program').onclick=()=>$('export').click();$('save-operation').onclick=
 $('discard-edit').onclick=()=>{resetDraft();draftPending=false;if(programReady())showProgram();status('Edição descartada; a operação salva foi mantida.');};
 $('clear-program').onclick=()=>{if(editingDirty)return;entries=[];if(typeof plungeChoices!=='undefined')plungeChoices.retain(entries);selectedOperationId=null;if(editingId!==null){resetDraft();draftPending=false;}else invalidate({operationChanged:false});status('Sequência limpa. Modelo, bloco e zero podem ser alterados.');};
 $('simulate-program').onclick=()=>{try{showProgram(true);}catch(e){status(e.message,'error');}};
-for(const id of ['operation-name','tool-number'])$(id).addEventListener('input',()=>{const refresh=!!result||editingId!==null&&(!editingDirty||!!sim);if(editingId===null)draftPending=true;else if(refresh){editingDirty=true;clearSimulation();}if(refresh){renderProgram();draw();}else if(id==='tool-number')updateToolNumberWarning();});
+for(const id of ['operation-name','tool-number','operation-coolant'])$(id)?.addEventListener('input',()=>{const refresh=!!result||editingId!==null&&(!editingDirty||!!sim);if(editingId===null)draftPending=true;else if(refresh){editingDirty=true;clearSimulation();}if(refresh){renderProgram();draw();}else if(id==='tool-number')updateToolNumberWarning();});
 let drillHoles=[];
 let cadProfileSelections=[],dxfProfileIds=[],profilePreviewCache=null,cadPocketSelection=null;
 let cadFaceLoops=[],parallelCADSelection=null,cadSelectedIds=[];
@@ -3810,7 +3810,7 @@ async function indexedModule(){
     },
     playback:()=>sim?.indexed?sim:null,
    repeat:(source,copies)=>{
-    const added=copies.map(parameters=>({id:nextOperationId++,toolNumber:source.toolNumber,name:source.name,
+    const added=copies.map(parameters=>({id:nextOperationId++,coolant:source.coolant,toolNumber:source.toolNumber,name:source.name,
      parameters,result:null,selected:true,needsAreaReview:false}));
     const next=entries.concat(added);
     checkOperationMetadata(next);entries=next;
@@ -3876,7 +3876,7 @@ function setIndexedPosition(view,inspect){
  if(hadSelection)status(rotaryUI.tr('review'),'error');
 }
 function indexedEntry(r){
- return {id:0,name:$('operation-name').value||operationNames[r.p.operation],toolNumber:Number($('tool-number').value),result:r,parameters:r.p};
+ return {id:0,coolant:$('operation-coolant')?.value||undefined,name:$('operation-name').value||operationNames[r.p.operation],toolNumber:Number($('tool-number').value),result:r,parameters:r.p};
 }
 function indexedContext(p,entryId){
  if(!rotary)return prepareMachiningContext(p,entries,entryId);
@@ -3990,7 +3990,7 @@ function mcpBusy({simulation=false,owned=null}={}){
 function mcpSyncEditor(){
  if(typeof plungeChoices!=='undefined'){plungeChoices.retain(entries);plungeChoices.edit();}
  const editing=entries.find(entry=>entry.id===editingId);
- if(editing){editingId=null;applyParameterInputs(operationParameters(editing));editingId=editing.id;result=editing.result;$('operation-name').value=editing.name;$('tool-number').value=editing.toolNumber;draftNeedsAreaReview=!!editing.needsAreaReview;}
+ if(editing){editingId=null;applyParameterInputs(operationParameters(editing));editingId=editing.id;result=editing.result;if($('operation-coolant'))$('operation-coolant').value=editing.coolant??'';$('operation-name').value=editing.name;$('tool-number').value=editing.toolNumber;draftNeedsAreaReview=!!editing.needsAreaReview;}
  else {editingId=null;result=null;selectedFaces.clear();cavitySelections=[];profileTabPoints=[];if($('profileOffsetEnabled'))cadProfileSelections=[];draftNeedsAreaReview=false;}
  if(!entries.some(entry=>entry.id===selectedOperationId))selectedOperationId=null;
  editingDirty=false;draftPending=false;
@@ -4366,7 +4366,7 @@ async function runConfigurationAction(action,id,name,selection){
  }
 }
 
-function projectTabFields(){return [...new Set([...ids,...setupIds,...rotationIds,'project-name','operation-name','tool-number','feedPerTooth','cuttingSpeed','profileTabs','faceMultiPass','restMachining','adaptiveStrategy','adaptiveMotion','roughing2dStrategy','adaptive2dMotion','adaptive2dHelixDiameter','adaptive2dFinish','adaptive2dReserve','smoothPath','optimizeAdaptiveLinks','parallelMultiLayer','contourMultiLayer','contourOrder','contourDepthMode','contourDepth','cavity-height-mode','cavity-height','operation-library-select','material-preset-select','showpath','showlimits','sim-show-paths','sim-show-tool','sim-transparent','sim-quality','sim-material','sim-view','sim-speed','sim-lighting','sim-light-angle','sim-contrast'])].filter(id=>$(id));}
+function projectTabFields(){return [...new Set([...ids,...setupIds,...rotationIds,'project-name','operation-name','tool-number','operation-coolant','feedPerTooth','cuttingSpeed','profileTabs','faceMultiPass','restMachining','adaptiveStrategy','adaptiveMotion','roughing2dStrategy','adaptive2dMotion','adaptive2dHelixDiameter','adaptive2dFinish','adaptive2dReserve','smoothPath','optimizeAdaptiveLinks','parallelMultiLayer','contourMultiLayer','contourOrder','contourDepthMode','contourDepth','cavity-height-mode','cavity-height','operation-library-select','material-preset-select','showpath','showlimits','sim-show-paths','sim-show-tool','sim-transparent','sim-quality','sim-material','sim-view','sim-speed','sim-lighting','sim-light-angle','sim-contrast'])].filter(id=>$(id));}
 function captureProjectTabState(singleConfiguration=false){
  const fields=Object.fromEntries(projectTabFields().map(id=>{const node=$(id);return [id,{value:node.value,checked:node.checked}];}));
  const labels=Object.fromEntries(['status','calculation-status','project-summary','passes','points','sim-scope'].filter(id=>$(id)).map(id=>{const node=$(id);return [id,{text:node.textContent,kind:node.dataset.kind,sourceText:node.dataset.sourceText}];}));
@@ -4540,7 +4540,7 @@ function captureProjectParameters(){
  for(const key of Object.keys(p))if(typeof p[key]==='number'&&!Number.isFinite(p[key]))p[key]=null;
  return p;
 }
-function captureProjectDraft(){return {parameters:captureProjectParameters(),name:$('operation-name').value,toolNumber:$('tool-number').value.trim()===''?null:Number($('tool-number').value),editingId,editingDirty,pending:draftPending,rotationInputs:rotationInputs().map(v=>Number.isFinite(v)?v:null),rotationPending,needsAreaReview:draftNeedsAreaReview};}
+function captureProjectDraft(){return {coolant:$('operation-coolant')?.value||undefined,parameters:captureProjectParameters(),name:$('operation-name').value,toolNumber:$('tool-number').value.trim()===''?null:Number($('tool-number').value),editingId,editingDirty,pending:draftPending,rotationInputs:rotationInputs().map(v=>Number.isFinite(v)?v:null),rotationPending,needsAreaReview:draftNeedsAreaReview};}
 function collectProjectTools(){
  // Legacy project documents contain a tools list. Keep writing that compatible
  // field from operation snapshots only; it is never a second tool library.
@@ -4552,7 +4552,7 @@ function collectProjectTools(){
 function captureProjectState(singleConfiguration=false,includeUnits=!singleConfiguration){
  const draft=captureProjectDraft(),p=draft.parameters;
  const continuous=typeof camWorkspace!=='undefined'&&camWorkspace?.currentWorkbench?.()==='continuous';
- const state={...(continuous?{workbench:'continuous',...(rotaryStock?{rotaryStock:{...rotaryStock}}:{})}:{}),...(typeof rotary!=='undefined'&&rotary?{rotary:rotary.config}:{}),...(typeof assembly!=='undefined'&&assembly?{assembly}:{}),fixtures:fixtureManager?.getFixtures()??[],postProcessor:selectedPostProcessor,machine:{...structuredClone(selectedMachine),holderDiameter:selectedMachine.holderDiameter??null,holderLength:selectedMachine.holderLength??null},name:$('project-name').value.trim()||'Projeto CAM',modelName:currentModelName(),originalModel,rotation:appliedRotation.slice(),setup:captureSharedSetup(p),draft,operations:entries.map(e=>({id:e.id,name:e.name,toolNumber:e.toolNumber,selected:e.selected!==false,parameters:structuredClone(operationParameters(e)),needsAreaReview:!!e.needsAreaReview})),tools:collectProjectTools(),source:projectSource,view:{yaw,pitch,roll,zoom,panX,panY,showPath:$('showpath').checked,showLimits:$('showlimits').checked,simulationQuality:$('sim-quality').value,simulationMaterial:$('sim-material').value||'default',simulationView:$('sim-view').value,simulationSpeed:Number($('sim-speed').value),lighting:$('sim-lighting').value,lightAngle:Number($('sim-light-angle').value),contrast:Number($('sim-contrast').value),showTool:$('sim-show-tool').checked}};
+ const state={...(continuous?{workbench:'continuous',...(rotaryStock?{rotaryStock:{...rotaryStock}}:{})}:{}),...(typeof rotary!=='undefined'&&rotary?{rotary:rotary.config}:{}),...(typeof assembly!=='undefined'&&assembly?{assembly}:{}),fixtures:fixtureManager?.getFixtures()??[],postProcessor:selectedPostProcessor,machine:{...structuredClone(selectedMachine),holderDiameter:selectedMachine.holderDiameter??null,holderLength:selectedMachine.holderLength??null},name:$('project-name').value.trim()||'Projeto CAM',modelName:currentModelName(),originalModel,rotation:appliedRotation.slice(),setup:captureSharedSetup(p),draft,operations:entries.map(e=>({id:e.id,name:e.name,coolant:e.coolant,toolNumber:e.toolNumber,selected:e.selected!==false,parameters:structuredClone(operationParameters(e)),needsAreaReview:!!e.needsAreaReview})),tools:collectProjectTools(),source:projectSource,view:{yaw,pitch,roll,zoom,panX,panY,showPath:$('showpath').checked,showLimits:$('showlimits').checked,simulationQuality:$('sim-quality').value,simulationMaterial:$('sim-material').value||'default',simulationView:$('sim-view').value,simulationSpeed:Number($('sim-speed').value),lighting:$('sim-lighting').value,lightAngle:Number($('sim-light-angle').value),contrast:Number($('sim-contrast').value),showTool:$('sim-show-tool').checked}};
  if(typeof activeProjectTab==='function'&&activeProjectTab()?.configurationBook?.assisted)state.assisted=true;
  if(includeUnits&&typeof unitUI!=='undefined'&&unitUI)state.units=unitUI.snapshot();
  return singleConfiguration||typeof configurationDocument!=='function'?state:configurationDocument(activeProjectTab()?.configurationBook,state);
@@ -4746,7 +4746,7 @@ function replaceProjectModel(m,name,source,handle,{isCurrent=()=>true}={}){
  if(typeof shareModelRevision==='function')shareModelRevision(m,source,handle,{draftRegion,updated});
  invalidate();projectRestoring=true;
  if(reviewed)$('originRef').geometry=reviewed.originGeometry;
- try{entries=[];editingId=null;originalModel=m;model=rotated;projectSource=source;linkedSTLHandle=handle;selectedFaces.clear();cavitySelections=[];simulationOutlines=new WeakMap();setZeroPicking(false);applyParameterInputs(draftRegion.parameters);entries=updated;editingId=draft.editingId;editingDirty=draft.editingDirty;draftPending=!!draft.pending;recalculationProgress=null;draftNeedsAreaReview=draft.needsAreaReview||draftRegion.needsAreaReview;result=null;clearSimulation();$('operation-name').value=draft.name;$('tool-number').value=draft.toolNumber??'';updateModelLabels(name);updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();renderProgram();draw();}
+ try{entries=[];editingId=null;originalModel=m;model=rotated;projectSource=source;linkedSTLHandle=handle;selectedFaces.clear();cavitySelections=[];simulationOutlines=new WeakMap();setZeroPicking(false);applyParameterInputs(draftRegion.parameters);entries=updated;editingId=draft.editingId;editingDirty=draft.editingDirty;draftPending=!!draft.pending;recalculationProgress=null;draftNeedsAreaReview=draft.needsAreaReview||draftRegion.needsAreaReview;result=null;clearSimulation();if($('operation-coolant'))$('operation-coolant').value=draft.coolant??'';$('operation-name').value=draft.name;$('tool-number').value=draft.toolNumber??'';updateModelLabels(name);updateMeshUI();updateToolUI();updateOriginPreview();updateLimitsPreview();updateFacePreview();updateAreaUI();renderProgram();draw();}
  finally{projectRestoring=false;markProjectChanged();}
  return updated.filter(e=>e.needsAreaReview).length+(draftNeedsAreaReview?1:0);
 }
@@ -4802,7 +4802,7 @@ function applyProjectState(data,rotated=typeof configurationWorkingModel==='func
     }
    }
   }
-  rotationPending=!!data.draft.rotationPending;rotationIds.forEach((id,i)=>$(id).value=(data.draft.rotationInputs??data.rotation)[i]??'');$('operation-name').value=data.draft.name;$('tool-number').value=data.draft.toolNumber??'';$('project-name').value=data.name;
+  rotationPending=!!data.draft.rotationPending;rotationIds.forEach((id,i)=>$(id).value=(data.draft.rotationInputs??data.rotation)[i]??'');if($('operation-coolant'))$('operation-coolant').value=data.draft.coolant??'';$('operation-name').value=data.draft.name;$('tool-number').value=data.draft.toolNumber??'';$('project-name').value=data.name;
   const v={simulationMaterial:'default',...projectDefaultView,...data.view};
   if(v.simulationMaterial==='wood')v.simulationMaterial='walnut'; // Generic wood in earlier projects.
   yaw=v.yaw??-.65;pitch=v.pitch??.8;roll=v.roll??0;zoom=v.zoom??1;panX=v.panX??0;panY=v.panY??0;for(const [key,id] of Object.entries({simulationQuality:'sim-quality',simulationMaterial:'sim-material',simulationView:'sim-view',simulationSpeed:'sim-speed',lighting:'sim-lighting',lightAngle:'sim-light-angle',contrast:'sim-contrast'}))if(v[key]!==undefined)$(id).value=String(v[key]);$('showpath').checked=v.showPath??true;$('showlimits').checked=v.showLimits??true;$('sim-show-tool').checked=v.showTool??true;
@@ -5089,13 +5089,13 @@ function imageMaterialContext(){
  return {appearance:stockAppearance(),woods:$('sim-material').querySelectorAll('option[data-wood]')};
 }
 function photoPreviewContext(entry){
- return {...imageMaterialContext(),
+ return {...imageMaterialContext(),coolant:entry?.coolant,
   photoJob:choice=>photoJob(choice,entry),createPhotoWorker:()=>new Worker('./worker.js',{type:'module'})};
 }
 function commitPhotoOperation(choice,entry=null){
  const {tool}=choice,{model:stock,p,context,fixtures}=photoJob(choice,entry);
  const computed=generate(stock,p,null,{...context,fixtures});
- const updated={id:entry?.id??nextOperationId,name:entry?.name??'Photo V-Carve',selected:entry?.selected!==false,toolNumber:tool.toolNumber,parameters:p,result:computed};
+ const updated={id:entry?.id??nextOperationId,coolant:choice.coolant,name:entry?.name??'Photo V-Carve',selected:entry?.selected!==false,toolNumber:tool.toolNumber,parameters:p,result:computed};
  const next=entry?entries.map(e=>e.id===entry.id?updated:e):[updated];
  checkOperationMetadata(next);
  if(!entry){setModel(stock,'Bloco Photo V-Carve');nextOperationId++;}
@@ -5551,7 +5551,7 @@ function initProjectControls(){
  $('project-file').onchange=async event=>{const file=event.target.files[0];event.target.value='';if(file)await openProjectFile(file);};
  $('stl-refresh').onclick=()=>requestSTL(true);$('stl-update-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)await loadSTLFile(file,null,true);};$('program-recalculate').onclick=()=>recalculateProgram();
  $('project-name').addEventListener('input',()=>markProjectChanged());
- document.addEventListener('input',e=>{if(['operation-name','tool-number','showpath','showlimits'].includes(e.target.id)||e.target.id.startsWith('sim-'))markProjectChanged();});
+ document.addEventListener('input',e=>{if(['operation-name','tool-number','operation-coolant','showpath','showlimits'].includes(e.target.id)||e.target.id.startsWith('sim-'))markProjectChanged();});
  document.addEventListener('click',e=>{if(['iso','topview','sideview','fit','sim-inspect'].includes(e.target.closest('button')?.id))markCameraChanged();});
  canvas.addEventListener('wheel',markCameraChanged,{passive:true});canvas.addEventListener('pointermove',()=>{if(drag?.moved)markCameraChanged();});
  if(!getDesktop())window.addEventListener('beforeunload',event=>{if(typeof anyProjectTabUnsaved==='function'?anyProjectTabUnsaved():projectDirty){event.preventDefault();event.returnValue='';}});

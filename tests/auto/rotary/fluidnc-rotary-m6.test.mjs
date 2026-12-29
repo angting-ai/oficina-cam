@@ -97,6 +97,19 @@ test('a B-axis program restates the travel along Y',()=>{
  assert.match(motion(nc.slice(nc.indexOf('T8 M6')))[1],/^G0 X0\.000 Y-?[\d.]+$/);
 });
 
+test('per-operation coolant survives simultaneous motion and stopped re-indexing',()=>{
+ const wrapped=trace([7,8]);
+ const sides=indexed([7,8],[0,90]);
+ for(const plan of [wrapped,sides]){
+  const rows=plan.groups?.flatMap(g=>g.program.operations)??plan.operations;
+  rows[0].coolant='flood';
+  rows[1].coolant='mist';
+  const lines=read(plan,{controllerTools:true,language:'en'});
+  assert.deepEqual(lines.filter(l=>/^M[789]$/.test(l)),['M8','M9','M7','M9']);
+  assert.ok(lines.indexOf('M9')<lines.indexOf('T8 M6'));
+ }
+});
+
 test('inch output and coolant keep the change protocol',()=>{
  const plan=trace([7,8]),inch=read(plan,{controllerTools:true,outputUnit:'in',language:'en'});
  checkChanges(inch,[7,8]);
