@@ -87,7 +87,7 @@ try{
    };
   });
   await page.route('**/app.js',route=>route.fulfill({contentType:'text/javascript',body:runtimeSource('app.js')+'\nwindow.mountScene='+mountScene.toString()+';'}));
-  await page.goto(url+(name==='webgl'?'?webglPaths=1':''));
+  await page.goto(url+(name==='webgl'?'':'?webglPaths=0'));
   setup[name]=await page.evaluate(json=>window.mountScene(JSON.parse(json)),JSON.stringify({mesh:model,job:motion,views:cameras}));
   assert.equal(setup[name].mesh.triangles,1152);
   if(name==='webgl')assert.equal(setup[name].paths.gpuBytes,960032);

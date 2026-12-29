@@ -504,5 +504,7 @@ function drawTrace(sim,ctx,project){
 }
 export function cylindricalFrame(sim,renderer,host){
  return sim.frame(sim,sim.view,renderer,{...host,
-  paths:(_,project)=>{if(host.showPaths)drawTrace(sim,host.ctx,project);}});
+  paths:(_,project)=>{
+   if(host.showPaths&&!host.cylinderPaths?.(sim,project))drawTrace(sim,host.ctx,project);
+  }});
 }

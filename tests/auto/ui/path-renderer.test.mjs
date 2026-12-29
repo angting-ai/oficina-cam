@@ -105,3 +105,48 @@ test('unsupported projection, viewport, malformed sample and GPU failures cannot
  }
  assert.equal(get('drawImage').length,0);assert.equal(paint(),'webgl');
 });
+
+test('multi-operation frames share allocations and discard hidden results and replaced models',()=>{
+ const {get,paint,renderer}=fixture(),second={...sample},third={...sample};
+ const render=(...items)=>{
+  renderer.beginFrame();
+  for(const item of items)assert.equal(paint(item),'webgl');
+  renderer.endFrame();
+ };
+ render(sample,second);render(second,sample);
+ assert.equal(renderer.getStats().builds,2);
+ render(second,third);
+ assert.equal(get('deleteBuffer').length,1);
+ assert.equal(renderer.getStats().builds,3);
+ render();assert.equal(renderer.getStats().gpuBytes,0);
+ assert.equal(get('deleteBuffer').length,3);
+});
+
+test('rotary trace splits at three degrees, filters hidden operations and reuses the upload during rotation',()=>{
+ const {get,ctx,renderer}=fixture();
+ const moves=[{kind:'rapid'},{kind:'cut',operationIndex:1,a:[2,0,8,0],b:[3,0,9,10]},
+  {kind:'cut',operationIndex:2,a:[3,0,9,10],b:[4,0,7,11]}];
+ const sim={source:{rotaryNC:{moves}},angle:0,config:{width:30},pathIndices:new Set([1])};
+ const draw=()=>renderer.cylinder(ctx,sim,([x,y,z])=>[2*x,2*y,z],400,200);
+ assert.equal(draw(),true);
+ const data=get('bufferData')[0][1];
+ assert.equal(data.length,8+4*6);
+ assert.deepEqual([...data.slice(8,11)],[2,0,15]);
+ sim.angle=90;
+ assert.equal(draw(),true);assert.equal(get('bufferData').length,1);
+ sim.pathIndices=new Set([2]);sim.rotaryFinish=true;
+ assert.equal(draw(),true);assert.equal(get('bufferData')[1][1].length,14);
+ assert.deepEqual(get('uniform1f').filter(([name])=>name==='width').map(a=>a[1]),[1.9,1.9,.85]);
+ assert.equal(get('deleteBuffer').length,1);
+});
+
+test('one ineligible layer cannot evict other visible results',()=>{
+ const {renderer,paint}=fixture();
+ for(let i=0;i<3;i++){
+  renderer.beginFrame();
+  assert.equal(paint(),'webgl');
+  assert.equal(paint({segments:[] }),'canvas2d');
+  renderer.endFrame();
+ }
+ assert.equal(renderer.getStats().builds,1);
+});

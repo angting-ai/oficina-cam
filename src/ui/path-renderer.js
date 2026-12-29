@@ -35,20 +35,42 @@ layout(location=2) in vec3 endPoint;
 uniform vec4 rowX, rowY;
 uniform vec2 clipScale;
 uniform float width;
+uniform vec2 horizon;
+uniform bool cylindrical;
+centroid out vec2 local;
+flat out float span;
 vec2 projectPoint(vec3 p){
  return vec2(dot(rowX, vec4(p,1.0)),dot(rowY, vec4(p,1.0)));
 }
 void main(){
- vec2 a=projectPoint(startPoint), b=projectPoint(endPoint), d=b-a;
- vec2 normal=vec2(-d.y,d.x)/max(length(d),1e-8);
- vec2 p=mix(a,b,corner.x)+normal*(corner.y*width*0.5);
+ vec2 a=projectPoint(startPoint), b=projectPoint(endPoint);
+ if(cylindrical){
+  float h0=dot(horizon,startPoint.yz),h1=dot(horizon,endPoint.yz);
+  if(h0<0.0 && h1<0.0){gl_Position=vec4(2,2,0,1);return;}
+  if(h0<0.0)a=mix(a,b,h0/(h0-h1));
+  else if(h1<0.0)b=mix(a,b,h0/(h0-h1));
+ }
+ vec2 d=b-a;
+ span=length(d);
+ vec2 tangent=span>1e-8?d/span:vec2(1,0);
+ float extension=cylindrical?(corner.x-0.5)*width:0.0;
+ local=vec2(corner.x*span+extension,corner.y*width*0.5);
+ vec2 p=mix(a,b,corner.x)+tangent*extension+vec2(-tangent.y,tangent.x)*local.y;
  gl_Position=vec4(p*clipScale+vec2(-1.0,1.0),0.0,1.0);
 }`;
 const fragmentSource=`#version 300 es
 precision highp float;
 uniform vec4 color;
+uniform bool cylindrical;
+uniform float width;
+centroid in vec2 local;
+flat in float span;
 out vec4 outputColor;
-void main(){outputColor=color;}`;
+void main(){
+ if(cylindrical && (local.x<0.0 || local.x>span) &&
+    length(vec2(local.x-clamp(local.x,0.0,span),local.y))>width*0.5)discard;
+ outputColor=color;
+}`;
 
 function createProgramInfo(gl){
  const program=gl.createProgram();
@@ -66,7 +88,7 @@ function createProgramInfo(gl){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');
   const info={program};
-  for(const name of ['rowX','rowY','clipScale','width','color'])info[name]=gl.getUniformLocation(program,name);
+  for(const name of ['rowX','rowY','clipScale','width','color','horizon','cylindrical'])info[name]=gl.getUniformLocation(program,name);
   return info;
  }catch(error){gl.deleteProgram(program);throw error;}
 }
@@ -110,15 +132,53 @@ function projectionRows(project,maxCoordinate,ratio){
  return rows;
 }
 
+// Use the same angular tessellation as the Canvas trace. Rotation and clipping
+// change every frame, but the cylinder-local endpoints stay immutable.
+function packCylinder(sim,budget){
+ const {moves}=sim.source.rotaryNC,finish=sim.rotaryFinish;
+ const step=(sim.config.reverse?-1:1)*Math.PI/180;
+ const visible=m=>m.kind==='cut'&&(!sim.pathIndices||sim.pathIndices.has(m.operationIndex));
+ const pieces=m=>Math.max(1,Math.ceil(Math.abs(m.b[3]-m.a[3])/3));
+ let count=0;
+ for(const m of moves)if(visible(m))count+=pieces(m);
+ if(!(count>0&&count<=1000000&&32+24*count<=budget))throw Error('cylinder-size');
+ const vertices=new Float32Array(8+6*count);
+ vertices.set([0,-1,0,1,1,-1,1,1]);
+ let offset=8,maxCoordinate=0;
+ function add(a,b,t){
+  const angle=(a[3]+(b[3]-a[3])*t)*step,r=finish?a[2]+(b[2]-a[2])*t:sim.config.width/2;
+  const x=a[0]+(b[0]-a[0])*t;
+  if(!Number.isFinite(x+r+angle))throw Error('coordinate');
+  vertices[offset++]=x;vertices[offset++]=r*Math.sin(angle);vertices[offset++]=r*Math.cos(angle);
+  maxCoordinate=Math.max(maxCoordinate,Math.abs(x),Math.abs(r));
+ }
+ for(const m of moves)if(visible(m)){
+  const n=pieces(m);
+  for(let j=0;j<n;j++){add(m.a,m.b,j/n);add(m.a,m.b,(j+1)/n);}
+ }
+ return {vertices,maxCoordinate,ranges:[{offset:32,count}]};
+}
+
 export function createPathRenderer({canvas,onChange}={}){
- let gl=null,info=null,cache=null,lost=false,disposed=false,unavailable=false;
+ let gl=null,info=null,lost=false,disposed=false,unavailable=false,frame=null;
+ const buffers=new Map();
  const stats={builds:0,draws:0,gpuBytes:0,packMs:0,uploadMs:0,reason:null};
- function release(){
-  if(cache&&!lost){gl.deleteVertexArray(cache.vao);gl.deleteBuffer(cache.buffer);}
-  cache=null;stats.gpuBytes=0;
+ function release(key){
+  const record=buffers.get(key);
+  if(!record)return;
+  if(!lost){gl.deleteVertexArray(record.vao);gl.deleteBuffer(record.buffer);}
+  stats.gpuBytes-=record.bytes;buffers.delete(key);
+ }
+ function beginFrame(){frame=new Set();}
+ function endFrame(){
+  if(!frame)return;
+  for(const key of buffers.keys())if(!frame.has(key))release(key);
+  frame=null;
+  if(!buffers.size)clear();
  }
  function clear(){
-  release();
+  for(const key of buffers.keys())release(key);
+  frame=null;
   if(gl&&!lost&&(canvas.width!==1||canvas.height!==1))canvas.width=canvas.height=1;
  }
  function lose(event){
@@ -139,13 +199,19 @@ export function createPathRenderer({canvas,onChange}={}){
   if(gl.isContextLost()||!gl.getParameter(gl.STENCIL_BITS)||gl.getParameter(gl.SAMPLES)<2)throw Error('msaa-stencil');
   info=createProgramInfo(gl);
  }
- function synchronize(display,geometry){
-  if(cache&&cache.display===display&&cache.geometry===geometry)return;
-  release();
-  const start=performance.now(),{vertices,ranges,maxCoordinate}=pack(display);
+ function synchronize(display,geometry,sim){
+  if(frame)frame.add(display);
+  else for(const key of buffers.keys())if(key!==display)release(key);
+  const existing=buffers.get(display);
+  if(existing&&existing.geometry===geometry)return existing;
+  release(display);
+  const budget=32*1024*1024-stats.gpuBytes;
+  if(!sim&&32+24*display.segments?.length>budget)throw Error('cache-budget');
+  const start=performance.now(),{vertices,ranges,maxCoordinate}=sim?packCylinder(sim,budget):pack(display);
   const packed=performance.now();
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();
-  cache={display,geometry,vao,buffer,ranges,maxCoordinate,verified:false};
+  const cache={geometry,vao,buffer,ranges,maxCoordinate,verified:false,bytes:vertices.byteLength};
+  buffers.set(display,cache);stats.gpuBytes+=cache.bytes;
   if(!vao||!buffer)throw Error('allocation');
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
@@ -153,30 +219,47 @@ export function createPathRenderer({canvas,onChange}={}){
   for(const i of [1,2]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1);}
   if(gl.getError()!==gl.NO_ERROR)throw Error('upload');
   stats.packMs=packed-start;stats.uploadMs=performance.now()-packed;
-  stats.gpuBytes=vertices.byteLength;stats.builds++;
+  stats.builds++;
+  return cache;
  }
- function draw(ctx,display,project,W,H,geometry){
+ function cylinder(ctx,sim,project,W,H){
+  const theta=sim.angle*(sim.config.reverse?-1:1)*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+  const rotated=([x,y,z])=>project([x,y*c-z*s,z*c+y*s]);
+  const id=[sim.config.width,sim.config.reverse,sim.rotaryFinish,sim.pathIndices?[...sim.pathIndices].join(','):'*'].join('/');
+  const used=draw(ctx,sim.source.rotaryNC.moves,rotated,W,H,id,sim);
+  if(ctx.canvas.dataset)ctx.canvas.dataset.pathRenderer=used?'webgl':'canvas2d';
+  return used;
+ }
+ function draw(ctx,display,project,W,H,geometry,sim=null){
   if(disposed||lost||unavailable)return false;
   try{
    const {a:ratio,b,c,d,e,f}=ctx.getTransform(),{width,height}=ctx.canvas;
    if(!(ctx.globalAlpha===1&&ctx.lineCap==='butt'&&ctx.globalCompositeOperation==='source-over'&&
      ratio>0&&d===ratio&&b===0&&c===0&&e===0&&f===0&&width>0&&height>0&&width*height<=6000000&&
      Math.round(W*ratio)===width&&Math.round(H*ratio)===height))throw Error('viewport');
-   initialize();synchronize(display,geometry);
+   initialize();
+   const cache=synchronize(display,geometry,sim);
    const [x,y]=projectionRows(project,cache.maxCoordinate,ratio);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;cache.verified=false;}
    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('size');
    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clearStencil(0);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
    gl.useProgram(info.program);gl.bindVertexArray(cache.vao);gl.bindBuffer(gl.ARRAY_BUFFER,cache.buffer);
+   gl.uniform1i(info.cylindrical,sim?1:0);
+   if(sim){
+    const zero=project([0,0,0])[2],dy=project([0,1,0])[2]-zero,dz=project([0,0,1])[2]-zero;
+    if(!Number.isFinite(dy+dz))throw Error('horizon');
+    gl.uniform2f(info.horizon,dy,dz);
+   }
    gl.uniform4f(info.rowX,...x);gl.uniform4f(info.rowY,...y);gl.uniform2f(info.clipScale,2*ratio/width,-2*ratio/height);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
    // Canvas strokes each color once. Mark covered samples so overlaps of
    // the same kind cannot repeatedly darken the same pixel.
    gl.enable(gl.STENCIL_TEST);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
-   for(const [i,{kind,width,alpha}] of passes.entries()){
+   const styles=sim?[sim.rotaryFinish?{width:.85,alpha:184/255,rgb:0x3bb697}:{width:1.9,alpha:1,rgb:0x5ff6c5}]:passes;
+   for(const [i,{kind,width,alpha,rgb:traceColor}] of styles.entries()){
     const range=cache.ranges[i];if(!range.count)continue;
-    const rgb=parseInt(PATH_COLORS[kind].slice(1),16);
+    const rgb=traceColor??parseInt(PATH_COLORS[kind].slice(1),16);
     gl.stencilFunc(gl.NOTEQUAL,i+1,255);gl.uniform1f(info.width,width);
     gl.uniform4f(info.color,(rgb>>16)*alpha/255,((rgb>>8)&255)*alpha/255,(rgb&255)*alpha/255,alpha);
     gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,range.offset);
@@ -190,7 +273,8 @@ export function createPathRenderer({canvas,onChange}={}){
    ctx.drawImage(canvas,0,0,width/ratio,height/ratio);
    stats.reason=null;stats.draws++;return true;
   }catch(error){
-   clear();stats.reason=error.message;unavailable=!info&&stats.reason!=='viewport';return false;
+   if(frame&&!gl?.isContextLost())release(display);else clear();
+   stats.reason=error.message;unavailable=!info&&stats.reason!=='viewport';return false;
   }
  }
  function dispose(){
@@ -200,5 +284,5 @@ export function createPathRenderer({canvas,onChange}={}){
   canvas?.removeEventListener('webglcontextrestored',restore);
   info=null;gl=null;canvas=null;
  }
- return {draw,clear,dispose,getStats:()=>({...stats})};
+ return {draw,cylinder,beginFrame,endFrame,clear,dispose,getStats:()=>({...stats})};
 }
