@@ -15,8 +15,9 @@ sobrecarga por camada e aumentos de tempo. Uma peça mais rápida não compensa 
 
 A aprovação automática não libera a usinagem. Ainda são necessários revisão humana, verificação da montagem e teste em máquina.
 
-O [benchmark original](cam-reference.md) continua registrando os hashes exatos. A comparação abaixo usa os mesmos cinco
-casos e o pós Mach3. O hash indica alteração. A decisão vem da geometria, dos movimentos e dos limites.
+O [benchmark original](cam-reference.md) continua registrando hashes exatos. Os cinco casos originais e os vinte novos usam
+o pós Mach3. O hash indica alteração. A decisão vem da geometria, dos movimentos e dos limites.
+**NEW** identifica casos sem limites na base. Confira cada defeito indicado antes de aceitar a referência.
 
 ## Executar
 
@@ -28,6 +29,9 @@ npm run cam:quick -- ../base
 npm run cam:complete -- ../base
 node --test --test-concurrency=1 tests/auto/kernel/cam-comparison.test.mjs
 ```
+
+O modo completo também executa os [ensaios de defeitos de desbaste](cam-roughing.md) antes da comparação.
+O tempo total inclui esses ensaios. Os tempos por peça medem apenas o cálculo e a comparação dos dois programas.
 
 Para preparar a base sem trocar de branch, crie uma pasta vazia e extraia nela um arquivo produzido por
 `git archive -o base.tar main`. O segundo caminho opcional seleciona outra árvore para o motor da proposta.
@@ -52,6 +56,8 @@ absolutas. Mesmo com diferença zero uma linha pode trazer `known defect` nas du
 | 3d | sim | sim | Paralelo a 37°, esfera Ø5, passo 0,7, sobremetal vertical 0,05 |
 | heavy | não | sim | Mesmo modelo e família, esfera Ø2,6 e passo 0,2, 146.527 pontos |
 
+As dez peças adicionais estão na [tabela de desbaste e adaptativo](cam-roughing.md), com as duas regulagens,
+limites, ruído, defeitos e comandos de reprodução. As seções abaixo descrevem a medição original e as regras comuns.
 O rápido cobre todas as famílias. A segunda parametrização do paralelo fica no completo pelo custo de repetir a família.
 O alvo do rápido é cinco minutos no CI. O completo também roda em PRs que mudam fontes, núcleo, scripts, testes, referências,
 workflows ou dependências. Antes de integrar uma alteração de cálculo, confira o completo.
@@ -174,7 +180,7 @@ As bordas podem mudar de célula mesmo sem alteração do NC. Na P01 a área pas
 ## O que ficou na versão publicada
 
 A [captura de v0.100.2](reference/baseline.json) identifica o commit e registra as medições.
-Os defeitos conhecidos são o excesso na silhueta e os dois desvios dos paralelos. Os limites de volume nessas operações
+Nos cinco casos originais, os defeitos conhecidos são o excesso na silhueta e os dois desvios dos paralelos. Os limites de volume nessas operações
 controlam também a extensão observada. A lista não concede permissão para aumentar um defeito.
 
 - **P01 dentro da tolerância.** As 70 colunas de película somam 1,09375 mm² e 4,34375 mm³. O centro mais afastado
@@ -191,14 +197,14 @@ controlam também a extensão observada. A lista não concede permissão para au
   numa peça física. A resolução fixa, a forma da ponta e a acessibilidade influem. As entradas sobre o bloco de ensaio
   removem material profundo. Conferir o desbaste real antes de considerar qualquer uso físico.
 
-Só há estes cinco casos XYZ. Montagem, 3+1, rotativo, fixações, outras ferramentas, hélices com esfera, outros planos, outros
+A biblioteca cobre peças XYZ individuais. Montagem, 3+1, rotativo, fixações, outras ferramentas, hélices com esfera, outros planos, outros
 pós, ciclos fechados e estoques arbitrários ficam fora. O verificador recusa modos e movimentos não suportados.
 Não substitui simulação de produção, revisão humana, qualificação do conjunto, controlador ou teste em máquina real.
 
 ## Manutenção
 
 - Para adicionar uma peça autorizada, inclua geometria, origem, bloco, ferramentas e parâmetros em
-  `tests/helpers/cam-reference.mjs`, digest da entrada e referências exatas no fixture, domínio e alvo independentes,
+  `tests/helpers/cam-reference.mjs` ou `tests/helpers/roughing-reference.mjs`, digest da entrada e referências exatas no fixture, domínio e alvo independentes,
   limites justificados e testes de defeitos. Registre cada parametrização como caso distinto. Atualize esta tabela.
 - A comparação usa a união de casos e o menor limite entre as duas árvores. Retirar um caso falha. Alterar uma entrada
   existente exige preservar o caso anterior. Uma exceção conhecida só subsiste onde ambas a registram, pelo menor valor.

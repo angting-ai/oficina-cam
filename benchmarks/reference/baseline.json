@@ -373,6 +373,2250 @@
         }
       ],
       "ncHash": "178941d5bc8a92083fafad84cca3cacf4dc931eb2dab7d427b3865e249b54552"
+    },
+    "step-a": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 4.5,
+            "radialMax": 4,
+            "fullWidth": 433.537417561,
+            "angle": 90,
+            "seconds": 116.818981692,
+            "cut": 1843.989002192,
+            "rapid": 71.357946588,
+            "retracts": 3,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 4,
+            "filmThickness": 0.167257282,
+            "filmHeight": 4.5,
+            "filmArea": 4.359375,
+            "unreachable": 14.90625,
+            "unreachableArea": 3.3125,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 4.359375,
+            "volume": 19.6171875,
+            "coverage": 99.971926869,
+            "deviation": null,
+            "axialTypical": 2,
+            "radialTypical": 1.75,
+            "reachableArea": 1781.0625,
+            "filmShare": 0.244762607,
+            "axialOverArea": 0.015625,
+            "points": 3345
+          },
+          "locations": {
+            "plungeMax": [
+              11.3125,
+              8.5625,
+              -2.5
+            ],
+            "axialMax": [
+              25.6875,
+              37.1875,
+              -4.5
+            ],
+            "angle": [
+              11.4,
+              10.554,
+              -2.5
+            ],
+            "radialMax": [
+              11.1885,
+              10.554,
+              -2.5
+            ],
+            "linkCut": [
+              12.5625,
+              12.5625,
+              -2.5
+            ],
+            "filmThickness": [
+              61.290979849,
+              44.390163569,
+              -4.5
+            ],
+            "filmHeight": [
+              10.0625,
+              8.5625,
+              0
+            ]
+          },
+          "pathHash": "367ba96a5f1a5ecd2e50182defe7c31d4316a1cb0299c6c521c1a2f1cbf95ed5",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.3125,
+                8.5625,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.5,
+              "axial": 4.5,
+              "location": [
+                25.6875,
+                37.1875,
+                -4.5
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "4ed7ce1bfee9855d93fe3d71e1de665c74b6cefe7ff5a154f212012c778c4563"
+    },
+    "step-b": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 4.7,
+            "radialMax": 6,
+            "fullWidth": 397.356541126,
+            "angle": 90,
+            "seconds": 124.984081768,
+            "cut": 2010.434667033,
+            "rapid": 9.7,
+            "retracts": 1,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 2,
+            "filmThickness": 0.167262989,
+            "filmHeight": 4.7,
+            "filmArea": 24.515625,
+            "unreachable": 42.00625,
+            "unreachableArea": 8.9375,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 24.515625,
+            "volume": 115.1453125,
+            "coverage": 99.972677596,
+            "deviation": null,
+            "axialTypical": 2.5,
+            "radialTypical": 1.75,
+            "reachableArea": 1830,
+            "filmShare": 1.339651639,
+            "axialOverArea": 0.046875,
+            "points": 3823
+          },
+          "locations": {
+            "plungeMax": [
+              11.5625,
+              8.4375,
+              -2.5
+            ],
+            "axialMax": [
+              25.5625,
+              36.9375,
+              -4.7
+            ],
+            "angle": [
+              12.2,
+              11.354,
+              -2.5
+            ],
+            "radialMax": [
+              11.9885,
+              11.354,
+              -2.5
+            ],
+            "linkCut": [
+              14.4375,
+              14.4375,
+              -2.5
+            ],
+            "filmThickness": [
+              61.383253148,
+              9.958302365,
+              -4.7
+            ],
+            "filmHeight": [
+              11.0625,
+              8.3125,
+              0
+            ]
+          },
+          "pathHash": "8c8af419e4b28d18b44c55f0a4ee0893ae40cddc6ab49a32344900e63eebf6ed",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.5625,
+                8.4375,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.7,
+              "axial": 4.7,
+              "location": [
+                25.5625,
+                36.9375,
+                -4.7
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "25476ca32fad310abe5ea170cf820eb14db4320ed9ea22c80312fbbfe97f0f52"
+    },
+    "islands-a": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 4.5,
+            "radialMax": 4,
+            "fullWidth": 461.082079526,
+            "angle": 90,
+            "seconds": 103.925889213,
+            "cut": 1584.466421629,
+            "rapid": 162.647000384,
+            "retracts": 5,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 6,
+            "filmThickness": 0.167257282,
+            "filmHeight": 4.5,
+            "filmArea": 1.953125,
+            "unreachable": 14.90625,
+            "unreachableArea": 3.3125,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 1.953125,
+            "volume": 8.7890625,
+            "coverage": 99.970863532,
+            "deviation": null,
+            "axialTypical": 2,
+            "radialTypical": 2.374683148,
+            "reachableArea": 1716.0625,
+            "filmShare": 0.113814328,
+            "axialOverArea": 0.015625,
+            "points": 2519
+          },
+          "locations": {
+            "plungeMax": [
+              11.3125,
+              8.5625,
+              -2.5
+            ],
+            "axialMax": [
+              27.4375,
+              23.6875,
+              -4.5
+            ],
+            "angle": [
+              11.4,
+              10.554,
+              -2.5
+            ],
+            "radialMax": [
+              11.1885,
+              10.554,
+              -2.5
+            ],
+            "linkCut": [
+              12.5625,
+              12.5625,
+              -2.5
+            ],
+            "filmThickness": [
+              61.290979849,
+              44.390163569,
+              -4.5
+            ],
+            "filmHeight": [
+              10.0625,
+              8.5625,
+              0
+            ]
+          },
+          "pathHash": "cfec4867d06353b68a885b6bc752d4e906caedd9dcc6dea46f10b6ae5b06e81c",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.3125,
+                8.5625,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.5,
+              "axial": 4.5,
+              "location": [
+                27.4375,
+                23.6875,
+                -4.5
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "fbd89604e2b21dbb78569b2372500202a1615a20605e670e454c103588411649"
+    },
+    "islands-b": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2.5,
+            "radialMax": 6,
+            "fullWidth": 360.336501445,
+            "angle": 90,
+            "seconds": 106.155796203,
+            "cut": 1666.879047509,
+            "rapid": 67.12853259,
+            "retracts": 3,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 3,
+            "filmThickness": 1.180162485,
+            "filmHeight": 4.7,
+            "filmArea": 174.765625,
+            "unreachable": 42.00625,
+            "unreachableArea": 8.9375,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 174.765625,
+            "volume": 819.6015625,
+            "coverage": 91.961553343,
+            "deviation": null,
+            "axialTypical": 2.5,
+            "radialTypical": 1.875,
+            "reachableArea": 1776.8125,
+            "filmShare": 9.835906996,
+            "axialOverArea": 0,
+            "points": 3599
+          },
+          "locations": {
+            "plungeMax": [
+              11.4375,
+              9.1875,
+              -2.5
+            ],
+            "axialMax": [
+              11.4375,
+              9.1875,
+              -2.5
+            ],
+            "angle": [
+              12.2,
+              12.069,
+              -2.5
+            ],
+            "radialMax": [
+              12.1345,
+              12.1345,
+              -2.5
+            ],
+            "linkCut": [
+              15.1875,
+              15.1875,
+              -2.5
+            ],
+            "filmThickness": [
+              9.178679656,
+              9.178679656,
+              -4.7
+            ],
+            "filmHeight": [
+              11.0625,
+              8.3125,
+              0
+            ]
+          },
+          "pathHash": "735ebfd0c221b72cc468255b32dc620651a2b4cd2987a7c3d4fc6524568f4d4e",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.4375,
+                9.1875,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.7,
+              "axial": 2.2,
+              "location": [
+                38.9375,
+                25.3125,
+                -4.7
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "389eb27b304a4919740925f92c453cf27cfdb3f92428b243fb09f58db26e476e"
+    },
+    "irregular-a": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2.5,
+            "radialMax": 4,
+            "fullWidth": 281.630123016,
+            "angle": 90,
+            "seconds": 112.687702831,
+            "cut": 1805.961685352,
+            "rapid": 9.5,
+            "retracts": 1,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 2,
+            "filmThickness": 0.167201071,
+            "filmHeight": 4.5,
+            "filmArea": 4.140625,
+            "unreachable": 12.8671875,
+            "unreachableArea": 2.859375,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 4.140625,
+            "volume": 18.6328125,
+            "coverage": 99.979774632,
+            "deviation": null,
+            "axialTypical": 2.5,
+            "radialTypical": 1.625,
+            "reachableArea": 1622.34375,
+            "filmShare": 0.255224887,
+            "axialOverArea": 0,
+            "points": 1261
+          },
+          "locations": {
+            "plungeMax": [
+              11.3125,
+              8.5625,
+              -2.5
+            ],
+            "axialMax": [
+              11.3125,
+              8.5625,
+              -2.5
+            ],
+            "angle": [
+              11.4,
+              10.554,
+              -2.5
+            ],
+            "radialMax": [
+              11.1885,
+              10.554,
+              -2.5
+            ],
+            "linkCut": [
+              12.5625,
+              12.5625,
+              -2.5
+            ],
+            "filmThickness": [
+              61.290979849,
+              30.390163569,
+              -4.5
+            ],
+            "filmHeight": [
+              10.0625,
+              8.5625,
+              0
+            ]
+          },
+          "pathHash": "e7506011eb11e4ab1a5ce0fc6fad1da84eb463c6ec05950ab09a2ca7441c5f3d",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.3125,
+                8.5625,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.5,
+              "axial": 2,
+              "location": [
+                43.6875,
+                27.6875,
+                -4.5
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "b7d0adf303ade9394c90fbff65cb503d4e0597ac63b69b129acc8ab263336a09"
+    },
+    "irregular-b": {
+      "operations": [
+        {
+          "operation": "contours2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2.5,
+            "radialMax": 6,
+            "fullWidth": 218.567775397,
+            "angle": 90,
+            "seconds": 129.92562247,
+            "cut": 2080.501211624,
+            "rapid": 28.577374342,
+            "retracts": 2,
+            "linkCut": 2.5,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 2,
+            "filmThickness": 0.167262878,
+            "filmHeight": 4.7,
+            "filmArea": 19.28125,
+            "unreachable": 36.2046875,
+            "unreachableArea": 7.703125,
+            "plungeMax": 2.5,
+            "missingLayers": 0,
+            "height": 0,
+            "area": 19.28125,
+            "volume": 90.621875,
+            "coverage": 99.980207165,
+            "deviation": null,
+            "axialTypical": 2.5,
+            "radialTypical": 1.25,
+            "reachableArea": 1657.796875,
+            "filmShare": 1.163064685,
+            "axialOverArea": 0,
+            "points": 1690
+          },
+          "locations": {
+            "plungeMax": [
+              11.5625,
+              8.4375,
+              -2.5
+            ],
+            "axialMax": [
+              11.5625,
+              8.4375,
+              -2.5
+            ],
+            "angle": [
+              12.2,
+              11.354,
+              -2.5
+            ],
+            "radialMax": [
+              12.95,
+              11.354,
+              -2.5
+            ],
+            "linkCut": [
+              14.4375,
+              14.4375,
+              -2.5
+            ],
+            "filmThickness": [
+              8.616746852,
+              9.958302365,
+              -4.7
+            ],
+            "filmHeight": [
+              11.0625,
+              8.3125,
+              0
+            ]
+          },
+          "pathHash": "97424c8340fcc5923c44999d682f20afe03eb9c112b61eff23e479f0e2c8ffa5",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                11.5625,
+                8.4375,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.7,
+              "axial": 2.2,
+              "location": [
+                10.5625,
+                29.3125,
+                -4.7
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "4ae4ee26e6aa85e4da7dee5060fe567f4d4070bbe4ad1d81a14d41e247b2eb32"
+    },
+    "slot-a": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2.5,
+            "radialMax": 1.550097891,
+            "fullWidth": 0,
+            "angle": 1.975513638,
+            "seconds": 85.417231125,
+            "cut": 1029.989800232,
+            "rapid": 47.053677048,
+            "retracts": 2,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.014856122,
+            "filmHeight": 4.5,
+            "filmArea": 0.125,
+            "unreachable": 14.90625,
+            "unreachableArea": 3.3125,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 77,
+            "entryFullWidth": 136.009391469,
+            "engaged": 782.843410648,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.125,
+            "volume": 0.5625,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 2,
+            "radialTypical": 0.782477142,
+            "reachableArea": 308.6875,
+            "filmShare": 0.040494027,
+            "axialOverArea": 0,
+            "contactTypical": 52.5,
+            "points": 1774
+          },
+          "locations": {
+            "axialMax": [
+              107.5625,
+              79.4375,
+              -2.5
+            ],
+            "angle": [
+              104.134,
+              81.5,
+              -0.122
+            ],
+            "contactMax": [
+              104.073,
+              79.828,
+              -2.5
+            ],
+            "radialMax": [
+              104.073,
+              79.828,
+              -2.5
+            ],
+            "filmThickness": [
+              123.914213562,
+              77.585786438,
+              -4.5
+            ],
+            "filmHeight": [
+              86.4375,
+              77.3125,
+              0
+            ]
+          },
+          "pathHash": "0f2ee6deddb79bd06177de3515d97b27337a2779b036c9f39141d14b507a279c",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                107.5625,
+                79.4375,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.5,
+              "axial": 2,
+              "location": [
+                107.5625,
+                79.4375,
+                -4.5
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "8623885ad730a27b3c5899007b17b8d01990ba32f28fce19a7269fbcdb546876"
+    },
+    "slot-b": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2.5,
+            "radialMax": 1.091765339,
+            "fullWidth": 0,
+            "angle": 1.975513638,
+            "seconds": 190.149236993,
+            "cut": 2635.559463132,
+            "rapid": 442.925024377,
+            "retracts": 10,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.081447637,
+            "filmHeight": 4.7,
+            "filmArea": 0.984375,
+            "unreachable": 42.00625,
+            "unreachableArea": 8.9375,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 50.5,
+            "entryFullWidth": 142.01367606,
+            "engaged": 1758.146165884,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.984375,
+            "volume": 4.6265625,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 2.2,
+            "radialTypical": 0.248819777,
+            "reachableArea": 326.8125,
+            "filmShare": 0.301204819,
+            "axialOverArea": 0,
+            "contactTypical": 23.5,
+            "points": 4928
+          },
+          "locations": {
+            "axialMax": [
+              108.4375,
+              78.9375,
+              -2.5
+            ],
+            "angle": [
+              104.134,
+              81.5,
+              -0.122
+            ],
+            "contactMax": [
+              102.766,
+              81.924,
+              -2.5
+            ],
+            "radialMax": [
+              102.766,
+              81.924,
+              -2.5
+            ],
+            "filmThickness": [
+              123.739527064,
+              84.400074852,
+              -4.7
+            ],
+            "filmHeight": [
+              88.0625,
+              76.8125,
+              0
+            ]
+          },
+          "pathHash": "7f97e72e0aec3c4a6f169e113daf6338a37e03f0b8c04cba3e17dcb4d8a3d396",
+          "layers": [
+            {
+              "z": -2.5,
+              "axial": 2.5,
+              "location": [
+                108.4375,
+                78.9375,
+                -2.5
+              ],
+              "present": true
+            },
+            {
+              "z": -4.7,
+              "axial": 2.2,
+              "location": [
+                108.4375,
+                78.9375,
+                -4.7
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "98c0fd12b7ec4b6deda4d6d417af5045eaa0b8cfd8658cbde66961150c65f17a"
+    },
+    "round-a": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 3,
+            "radialMax": 1.610157472,
+            "fullWidth": 0,
+            "angle": 3.673612576,
+            "seconds": 412.928013022,
+            "cut": 6874.158927799,
+            "rapid": 1874.990048332,
+            "retracts": 72,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.05526598,
+            "filmHeight": 6.8,
+            "filmArea": 0.40625,
+            "unreachable": 0,
+            "unreachableArea": 0,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 40,
+            "entryFullWidth": 126.08891739,
+            "engaged": 6159.72058738,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.40625,
+            "volume": 2.7625,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 3,
+            "radialTypical": 0.468209629,
+            "reachableArea": 1147.3125,
+            "filmShare": 0.035408836,
+            "axialOverArea": 0,
+            "contactTypical": 28,
+            "points": 7415
+          },
+          "locations": {
+            "axialMax": [
+              27.8125,
+              14.4375,
+              -3
+            ],
+            "angle": [
+              22.415,
+              12.057,
+              -0.211
+            ],
+            "contactMax": [
+              25.232,
+              22.014,
+              -3
+            ],
+            "radialMax": [
+              8.233,
+              25.793,
+              -3
+            ],
+            "filmThickness": [
+              38.402787335,
+              1.617781522,
+              -6.8
+            ],
+            "filmHeight": [
+              36.4375,
+              0.4375,
+              0
+            ]
+          },
+          "pathHash": "48cdfc6e25d75a95667a4e44ad8a8ea999ac18ef8a45c69955e171110ae2535f",
+          "layers": [
+            {
+              "z": -3,
+              "axial": 3,
+              "location": [
+                27.8125,
+                14.4375,
+                -3
+              ],
+              "present": true
+            },
+            {
+              "z": -6,
+              "axial": 3,
+              "location": [
+                27.8125,
+                14.4375,
+                -6
+              ],
+              "present": true
+            },
+            {
+              "z": -6.8,
+              "axial": 0.8,
+              "location": [
+                27.8125,
+                14.4375,
+                -6.8
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "dd4cdcf58df61bc957548a65aa4f77296d12f3d559ac176169fd67e4e2b508a5"
+    },
+    "round-b": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 3,
+            "radialMax": 1.477384911,
+            "fullWidth": 0,
+            "angle": 3.655286921,
+            "seconds": 249.033016491,
+            "cut": 4374.501713587,
+            "rapid": 83.769116592,
+            "retracts": 3,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.043659915,
+            "filmHeight": 6.65,
+            "filmArea": 0.078125,
+            "unreachable": 0,
+            "unreachableArea": 0,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 59.5,
+            "entryFullWidth": 105.340123737,
+            "engaged": 3734.60429197,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.078125,
+            "volume": 0.51953125,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 3,
+            "radialTypical": 0.992608181,
+            "reachableArea": 1130.375,
+            "filmShare": 0.006911423,
+            "axialOverArea": 0,
+            "contactTypical": 48,
+            "points": 4095
+          },
+          "locations": {
+            "axialMax": [
+              24.0625,
+              13.0625,
+              -3
+            ],
+            "angle": [
+              21.449,
+              14.612,
+              -0.025
+            ],
+            "contactMax": [
+              21.579,
+              18.467,
+              -3
+            ],
+            "radialMax": [
+              21.579,
+              18.467,
+              -3
+            ],
+            "filmThickness": [
+              39.294381839,
+              3.2212088,
+              -6.65
+            ],
+            "filmHeight": [
+              2.1875,
+              1.3125,
+              0
+            ]
+          },
+          "pathHash": "a7f34cbdb91b9e20a300b675945e922b7b27baa298bd4220caf0ae1cfbdeff87",
+          "layers": [
+            {
+              "z": -3,
+              "axial": 3,
+              "location": [
+                24.0625,
+                13.0625,
+                -3
+              ],
+              "present": true
+            },
+            {
+              "z": -6,
+              "axial": 3,
+              "location": [
+                24.0625,
+                13.0625,
+                -6
+              ],
+              "present": true
+            },
+            {
+              "z": -6.65,
+              "axial": 0.65,
+              "location": [
+                24.0625,
+                13.0625,
+                -6.65
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "3eb5986614897c308732b1cba5491d930243bf59a002c033ba492e6897940821"
+    },
+    "through-a": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 1.5,
+            "radialMax": 1.138977806,
+            "fullWidth": 0,
+            "angle": null,
+            "seconds": 77.938815177,
+            "cut": 1439.100747309,
+            "rapid": 134.188890588,
+            "retracts": 4,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.114128868,
+            "filmHeight": 2.8,
+            "filmArea": 0.015625,
+            "unreachable": 0,
+            "unreachableArea": 0,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 64.5,
+            "entryFullWidth": 0,
+            "engaged": 850.94711173,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.015625,
+            "volume": 0.04375,
+            "coverage": 99.993055556,
+            "deviation": null,
+            "axialTypical": 1.5,
+            "radialTypical": 0.598181471,
+            "reachableArea": 225,
+            "filmShare": 0.006944444,
+            "axialOverArea": 0,
+            "contactTypical": 45.5,
+            "points": 4598
+          },
+          "locations": {
+            "contactMax": [
+              -1.295,
+              10.5,
+              -1.5
+            ],
+            "radialMax": [
+              -1.295,
+              10.5,
+              -1.5
+            ],
+            "axialMax": [
+              0.0625,
+              9.6875,
+              -1.5
+            ],
+            "filmThickness": [
+              27.6875,
+              6.2,
+              -2.8
+            ],
+            "filmHeight": [
+              27.6875,
+              6.3125,
+              0
+            ]
+          },
+          "pathHash": "a6108836bd4babe11825f2146f346754933e16898b1ddeb34948897cb0a92959",
+          "layers": [
+            {
+              "z": -1.5,
+              "axial": 1.5,
+              "location": [
+                0.0625,
+                9.6875,
+                -1.5
+              ],
+              "present": true
+            },
+            {
+              "z": -2.8,
+              "axial": 1.3,
+              "location": [
+                0.0625,
+                9.6875,
+                -2.8
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "570586e79f1be473b93a66275feade952c8d94c4a506114bc19a4ee093f77b99"
+    },
+    "through-b": {
+      "operations": [
+        {
+          "operation": "adaptive2d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 1.5,
+            "radialMax": 1.423722258,
+            "fullWidth": 0,
+            "angle": null,
+            "seconds": 67.76213697,
+            "cut": 1235.369437936,
+            "rapid": 134.683253683,
+            "retracts": 4,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.068353425,
+            "filmHeight": 2.7,
+            "filmArea": 0.296875,
+            "unreachable": 0,
+            "unreachableArea": 0,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 64.5,
+            "entryFullWidth": 0,
+            "engaged": 686.968447152,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.296875,
+            "volume": 0.8015625,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 1.2,
+            "radialTypical": 0.671615746,
+            "reachableArea": 225,
+            "filmShare": 0.131944444,
+            "axialOverArea": 0,
+            "contactTypical": 42.5,
+            "points": 4210
+          },
+          "locations": {
+            "contactMax": [
+              0.002,
+              10.5,
+              -1.5
+            ],
+            "radialMax": [
+              0.002,
+              10.5,
+              -1.5
+            ],
+            "axialMax": [
+              0.0625,
+              9.5625,
+              -1.5
+            ],
+            "filmThickness": [
+              28.75,
+              6.3,
+              -2.7
+            ],
+            "filmHeight": [
+              26.8125,
+              6.3125,
+              0
+            ]
+          },
+          "pathHash": "bdcfcd7d62834144e3c1363d5bdb4dfe8df8cc2fe67834a43dcce43f7324f5bb",
+          "layers": [
+            {
+              "z": -1.5,
+              "axial": 1.5,
+              "location": [
+                0.0625,
+                9.5625,
+                -1.5
+              ],
+              "present": true
+            },
+            {
+              "z": -2.7,
+              "axial": 1.2,
+              "location": [
+                0.0625,
+                9.5625,
+                -2.7
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "d591631fc6eb965c3e8353c33d6ef9eb65c0e5ed172021556cda85b8723208a8"
+    },
+    "blind-a": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 1.5,
+            "radialMax": 1.154763477,
+            "fullWidth": 0,
+            "angle": null,
+            "seconds": 70.739570457,
+            "cut": 1328.509374121,
+            "rapid": 58.205087541,
+            "retracts": 2,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.209760411,
+            "filmHeight": 2.798,
+            "filmArea": 0.609375,
+            "unreachable": 4.118625,
+            "unreachableArea": 223.125,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 65,
+            "entryFullWidth": 0,
+            "engaged": 1161.150162804,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 0.609375,
+            "volume": 1.70503125,
+            "coverage": 99.922513384,
+            "deviation": null,
+            "axialTypical": 1.5,
+            "radialTypical": 0.392286279,
+            "reachableArea": 221.8125,
+            "filmShare": 0.274725275,
+            "axialOverArea": 0,
+            "contactTypical": 36.5,
+            "points": 2055
+          },
+          "locations": {
+            "contactMax": [
+              2.143,
+              11.187,
+              -1.5
+            ],
+            "radialMax": [
+              2.143,
+              11.187,
+              -1.5
+            ],
+            "axialMax": [
+              0.0625,
+              10.1875,
+              -1.5
+            ],
+            "filmThickness": [
+              29.457019298,
+              12.919949572,
+              -2.798
+            ],
+            "filmHeight": [
+              28.4375,
+              6.3125,
+              0
+            ]
+          },
+          "pathHash": "f542633e1a85b2306632af014b2d002bfa75e147ae0a5f3ce849985e7f874343",
+          "layers": [
+            {
+              "z": -1.5,
+              "axial": 1.5,
+              "location": [
+                0.0625,
+                10.1875,
+                -1.5
+              ],
+              "present": true
+            },
+            {
+              "z": -2.798,
+              "axial": 1.298,
+              "location": [
+                0.0625,
+                10.1875,
+                -2.798
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "b489c9c6a6e6015ec770f12a944caaeb21846502604155932b799392d8ccdc48"
+    },
+    "blind-b": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 1.5,
+            "radialMax": 6.997867895,
+            "fullWidth": 0,
+            "angle": null,
+            "seconds": 14.092571201,
+            "cut": 195.61,
+            "rapid": 58.103560065,
+            "retracts": 2,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.007077045,
+            "filmHeight": 2.698,
+            "filmArea": 0.0625,
+            "unreachable": 16.7185625,
+            "unreachableArea": 223.125,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 178,
+            "entryFullWidth": 0,
+            "engaged": 127.303573351,
+            "height": 0,
+            "area": 0.0625,
+            "volume": 0.168625,
+            "coverage": 100,
+            "deviation": null,
+            "axialTypical": 1.198,
+            "radialTypical": 3.835460134,
+            "reachableArea": 217.09375,
+            "filmShare": 0.028789405,
+            "axialOverArea": 0,
+            "contactTypical": 94.5,
+            "points": 88
+          },
+          "locations": {
+            "contactMax": [
+              0.98,
+              9.805,
+              -1.5
+            ],
+            "radialMax": [
+              0.98,
+              9.805,
+              -1.5
+            ],
+            "axialMax": [
+              0.0625,
+              7.0625,
+              -1.5
+            ],
+            "filmThickness": [
+              28.654543622,
+              7.304961803,
+              -2.698
+            ],
+            "filmHeight": [
+              26.4375,
+              6.3125,
+              0
+            ]
+          },
+          "pathHash": "ed4d11f22ce6aacba3161a8f03a2f7ec32ef0cd4ff42cf425ced1a1e02a2c8de",
+          "layers": [
+            {
+              "z": -1.5,
+              "axial": 1.5,
+              "location": [
+                0.0625,
+                7.0625,
+                -1.5
+              ],
+              "present": true
+            },
+            {
+              "z": -2.698,
+              "axial": 1.198,
+              "location": [
+                0.0625,
+                7.0625,
+                -2.698
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "c56cfdfee39366255b1a34557d3f1f044fdd7c0911362d9f019bac5a5c2886bc"
+    },
+    "deep-a": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 3,
+            "radialMax": 0.768677049,
+            "fullWidth": 0,
+            "angle": 2.852292451,
+            "seconds": 472.132255121,
+            "cut": 7055.333675367,
+            "rapid": 445.628037697,
+            "retracts": 12,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.330836369,
+            "filmHeight": 6.298,
+            "filmArea": 2.28125,
+            "unreachable": 34.5855,
+            "unreachableArea": 760.5,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 52,
+            "entryFullWidth": 264.710009678,
+            "engaged": 4879.364314736,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 2.28125,
+            "volume": 14.3673125,
+            "coverage": 99.917245945,
+            "deviation": null,
+            "axialTypical": 3,
+            "radialTypical": 0.456750833,
+            "reachableArea": 755.25,
+            "filmShare": 0.302052301,
+            "axialOverArea": 0,
+            "contactTypical": 39.5,
+            "points": 12713
+          },
+          "locations": {
+            "axialMax": [
+              17.6875,
+              13.5625,
+              -3
+            ],
+            "angle": [
+              15.991,
+              14.625,
+              -0.025
+            ],
+            "contactMax": [
+              11.3321,
+              14.504666667,
+              -3
+            ],
+            "radialMax": [
+              11.3321,
+              14.504666667,
+              -3
+            ],
+            "filmThickness": [
+              66.457019298,
+              6.080050428,
+              -6.298
+            ],
+            "filmHeight": [
+              6.5625,
+              5.3125,
+              0
+            ]
+          },
+          "pathHash": "8245e4eb0b65324a863cf06234b371ffba6b438905418b5520d8f0d6de46a092",
+          "layers": [
+            {
+              "z": -3,
+              "axial": 3,
+              "location": [
+                17.6875,
+                13.5625,
+                -3
+              ],
+              "present": true
+            },
+            {
+              "z": -6,
+              "axial": 3,
+              "location": [
+                17.6875,
+                13.5625,
+                -6
+              ],
+              "present": true
+            },
+            {
+              "z": -6.298,
+              "axial": 0.298,
+              "location": [
+                17.6875,
+                13.5625,
+                -6.298
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "525f4ebabd8b1843dc874151e7e0d40642d79e2f1b67238525c45930ae00d2c2"
+    },
+    "deep-b": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 3,
+            "radialMax": 1.138402412,
+            "fullWidth": 0,
+            "angle": 2.852292451,
+            "seconds": 631.391735832,
+            "cut": 9778.97383369,
+            "rapid": 255.772801191,
+            "retracts": 6,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.275609125,
+            "filmHeight": 6.148,
+            "filmArea": 2.703125,
+            "unreachable": 62.96225,
+            "unreachableArea": 741.125,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 57,
+            "entryFullWidth": 264.710009678,
+            "engaged": 4552.137854635,
+            "above": 0,
+            "overload": 0,
+            "height": 0,
+            "area": 2.703125,
+            "volume": 16.6188125,
+            "coverage": 99.888869892,
+            "deviation": null,
+            "axialTypical": 3,
+            "radialTypical": 0.464711204,
+            "reachableArea": 731.125,
+            "filmShare": 0.36972132,
+            "axialOverArea": 0,
+            "contactTypical": 35.5,
+            "points": 31697
+          },
+          "locations": {
+            "axialMax": [
+              17.6875,
+              12.8125,
+              -3
+            ],
+            "angle": [
+              15.716,
+              14.35,
+              -0.025
+            ],
+            "contactMax": [
+              12.92306,
+              8.605,
+              -3
+            ],
+            "radialMax": [
+              12.92306,
+              8.605,
+              -3
+            ],
+            "filmThickness": [
+              66.149866413,
+              23.6501781,
+              -6.148
+            ],
+            "filmHeight": [
+              7.3125,
+              5.4375,
+              0
+            ]
+          },
+          "pathHash": "7634b97f87b79e8fb8005beef66f902178235ca2c35c7e1cc128507475dc535e",
+          "layers": [
+            {
+              "z": -3,
+              "axial": 3,
+              "location": [
+                17.6875,
+                12.8125,
+                -3
+              ],
+              "present": true
+            },
+            {
+              "z": -6,
+              "axial": 3,
+              "location": [
+                17.6875,
+                12.8125,
+                -6
+              ],
+              "present": true
+            },
+            {
+              "z": -6.148,
+              "axial": 0.148,
+              "location": [
+                17.6875,
+                12.8125,
+                -6.148
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "1c31bac2cd304820e9a9703f1e3272d6b1bba5508ac6a0bc4baaced0e5d38826"
+    },
+    "terrace-a": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 4,
+            "radialMax": 4,
+            "fullWidth": 78.717160952,
+            "angle": 2.637286902,
+            "seconds": 110.325207849,
+            "cut": 1125.185033916,
+            "rapid": 185.512458166,
+            "retracts": 16,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.160432917,
+            "filmHeight": 4.798,
+            "filmArea": 1.453125,
+            "unreachable": 259.087875,
+            "unreachableArea": 533.0625,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 180,
+            "entryFullWidth": 214.170793981,
+            "engaged": 788.053518842,
+            "height": 0,
+            "area": 1.453125,
+            "volume": 6.97209375,
+            "coverage": 99.9087736,
+            "deviation": null,
+            "axialTypical": 2,
+            "radialTypical": 0.727843559,
+            "reachableArea": 393.9375,
+            "filmShare": 0.368871966,
+            "axialOverArea": 0.03125,
+            "contactTypical": 49,
+            "points": 2646
+          },
+          "locations": {
+            "axialMax": [
+              3.4375,
+              21.4375,
+              -4
+            ],
+            "angle": [
+              23.013,
+              8.168,
+              -0.036
+            ],
+            "contactMax": [
+              20.516375,
+              7.296125,
+              -2
+            ],
+            "radialMax": [
+              20.516375,
+              7.296125,
+              -2
+            ],
+            "filmThickness": [
+              25.099971846,
+              3.680107504,
+              -4.798
+            ],
+            "filmHeight": [
+              4.5625,
+              3.3125,
+              0
+            ]
+          },
+          "pathHash": "e63a9fff7e0f343773759d3edc3570dde9e8705a3d3b6b541911297381892bba",
+          "layers": [
+            {
+              "z": -2,
+              "axial": 2,
+              "location": [
+                21.0625,
+                6.0625,
+                -2
+              ],
+              "present": true
+            },
+            {
+              "z": -4,
+              "axial": 4,
+              "location": [
+                3.4375,
+                21.4375,
+                -4
+              ],
+              "present": true
+            },
+            {
+              "z": -4.798,
+              "axial": 0.798,
+              "location": [
+                10.8125,
+                7.1875,
+                -4.798
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "dd101e731e6265477a2b24bfceeefccc8722ad047d02fcea86adda1e5713f9de"
+    },
+    "terrace-b": {
+      "operations": [
+        {
+          "operation": "adaptive3d",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": 0,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 4,
+            "radialMax": 5,
+            "fullWidth": 53.006806846,
+            "angle": 3.213462112,
+            "seconds": 99.324003855,
+            "cut": 768.102202456,
+            "rapid": 163.910347854,
+            "retracts": 17,
+            "linkCut": 0,
+            "linkContact": 0,
+            "allowanceLoss": 0,
+            "plunges": 0,
+            "filmThickness": 0.172628602,
+            "filmHeight": 4.648,
+            "filmArea": 1.8125,
+            "unreachable": 246.343375,
+            "unreachableArea": 517.6875,
+            "plungeMax": 0,
+            "missingLayers": 0,
+            "contactMax": 180,
+            "entryFullWidth": 302.410795464,
+            "engaged": 378.329935969,
+            "height": 0,
+            "area": 1.8125,
+            "volume": 8.362,
+            "coverage": 99.888374401,
+            "deviation": null,
+            "axialTypical": 0.648,
+            "radialTypical": 1.193753588,
+            "reachableArea": 377.9375,
+            "filmShare": 0.47957665,
+            "axialOverArea": 0.046875,
+            "contactTypical": 58.5,
+            "points": 2462
+          },
+          "locations": {
+            "axialMax": [
+              3.5625,
+              5.1875,
+              -4
+            ],
+            "angle": [
+              7.755,
+              6.969,
+              -4.088
+            ],
+            "contactMax": [
+              7.096,
+              11.0325,
+              -2
+            ],
+            "radialMax": [
+              7.096,
+              11.0325,
+              -2
+            ],
+            "filmThickness": [
+              25.379987141,
+              21.280113865,
+              -4.648
+            ],
+            "filmHeight": [
+              5.3125,
+              3.4375,
+              0
+            ]
+          },
+          "pathHash": "8ac700695437dc5d720de66a350814fac6fa9464f587fd756160d4aaf1207da0",
+          "layers": [
+            {
+              "z": -2,
+              "axial": 2,
+              "location": [
+                5.0625,
+                9.9375,
+                -2
+              ],
+              "present": true
+            },
+            {
+              "z": -4,
+              "axial": 4,
+              "location": [
+                3.5625,
+                5.1875,
+                -4
+              ],
+              "present": true
+            },
+            {
+              "z": -4.648,
+              "axial": 2.648,
+              "location": [
+                5.6875,
+                3.4375,
+                -4.648
+              ],
+              "present": true
+            }
+          ]
+        }
+      ],
+      "ncHash": "4d0fb3328454f5df44d9728689c78f8af2a7b9c5a3a2cfd34ecd3671d8288f2a"
+    },
+    "ridge-a": {
+      "operations": [
+        {
+          "operation": "rough",
+          "metrics": {
+            "gouge": 0,
+            "sphere": null,
+            "wall": null,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 2,
+            "radialMax": 2.5,
+            "fullWidth": 0,
+            "angle": 90,
+            "seconds": 86.2191151,
+            "cut": 998.320646459,
+            "rapid": 422.685410204,
+            "retracts": 84,
+            "linkCut": 0,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 39,
+            "filmThickness": null,
+            "filmHeight": 0,
+            "filmArea": 0,
+            "unreachable": 0,
+            "unreachableArea": 0,
+            "plungeMax": 2,
+            "missingLayers": 0,
+            "height": 0.205566822,
+            "area": 360,
+            "volume": 3.9843671,
+            "coverage": 99.652777778,
+            "deviation": null,
+            "axialTypical": 1.795,
+            "radialTypical": 1,
+            "reachableArea": 360,
+            "filmShare": 0,
+            "axialOverArea": 0,
+            "points": 693
+          },
+          "locations": {
+            "plungeMax": [
+              0.0625,
+              0.0625,
+              -2
+            ],
+            "axialMax": [
+              0.0625,
+              0.0625,
+              -2
+            ],
+            "angle": [
+              0,
+              0,
+              -2
+            ],
+            "radialMax": [
+              6.5625,
+              3.2,
+              -1.9715
+            ],
+            "height": [
+              15.9375,
+              1.1875,
+              -2.896824145
+            ]
+          },
+          "pathHash": "0953c5a17abd0fb2952dfdcd37c40de2de77fdadc862517416b48ea3a63ddffd",
+          "layers": [
+            {
+              "z": -2,
+              "axial": 2,
+              "location": [
+                0.0625,
+                0.0625,
+                -2
+              ],
+              "present": true
+            },
+            {
+              "z": -3.8,
+              "axial": 1.795,
+              "location": [
+                0.0625,
+                0.0625,
+                -3.795
+              ]
+            }
+          ]
+        }
+      ],
+      "ncHash": "ecb56551faa364d8e9707e5219e4d0b3adf0fc826951aeec23af4c3d28412ecb"
+    },
+    "ridge-b": {
+      "operations": [
+        {
+          "operation": "rough",
+          "metrics": {
+            "gouge": 0,
+            "sphere": 0,
+            "wall": null,
+            "rapidContact": 0,
+            "depth": 0,
+            "upper": 0,
+            "vertical": 0,
+            "shank": 0,
+            "holder": null,
+            "fixtures": null,
+            "plungeApproval": null,
+            "axialMax": 1.999218628,
+            "radialMax": 4.875,
+            "fullWidth": 0,
+            "angle": 90,
+            "seconds": 54.513901154,
+            "cut": 649.889,
+            "rapid": 182.028391032,
+            "retracts": 36,
+            "linkCut": 0,
+            "linkContact": null,
+            "allowanceLoss": 0,
+            "plunges": 31,
+            "filmThickness": null,
+            "filmHeight": 0,
+            "filmArea": 0,
+            "unreachable": 11.523265994,
+            "unreachableArea": 168,
+            "plungeMax": 1.998437011,
+            "missingLayers": 0,
+            "height": 0.273883159,
+            "area": 350,
+            "volume": 14.606319441,
+            "coverage": 90.285714286,
+            "deviation": null,
+            "axialTypical": 1.358557966,
+            "radialTypical": 3,
+            "reachableArea": 350,
+            "filmShare": 0,
+            "axialOverArea": 0,
+            "points": 72
+          },
+          "locations": {
+            "plungeMax": [
+              0.0625,
+              0.0625,
+              -1.998437011
+            ],
+            "axialMax": [
+              0.0625,
+              2.5625,
+              -1.999218628
+            ],
+            "angle": [
+              0,
+              0,
+              -2
+            ],
+            "radialMax": [
+              18,
+              15.75,
+              -3.645
+            ],
+            "height": [
+              6.3125,
+              0.0625,
+              -3.135563676
+            ]
+          },
+          "pathHash": "9bbee517d15137f5016217f23fb9634efa1aa48acc593e7a26f4db00ad4c61b7",
+          "layers": [
+            {
+              "z": -2,
+              "axial": 1.999218628,
+              "location": [
+                0.0625,
+                2.5625,
+                -1.999218628
+              ],
+              "present": true
+            },
+            {
+              "z": -3.65,
+              "axial": 1.645,
+              "location": [
+                0.5625,
+                2.3125,
+                -3.580896909
+              ]
+            }
+          ]
+        }
+      ],
+      "ncHash": "6d81d266928169ea0439f742b00a668726f7160106f044cf60a98616ac7a8bfc"
     }
   }
 }

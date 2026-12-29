@@ -11,10 +11,27 @@ export function boundaries(model){
    if(!edges.delete(b+'>'+a))edges.set(a+'>'+b,[a,b]);
   }
  }
+ // Follow oriented mesh edges to determine winding without a centre or a convexity test.
+ const next=new Map([...edges.values()].map(([a,b])=>[String(a),b]));
+ const winding=new Map();
+ for(const [a] of edges.values()){
+  if(winding.has(String(a)))continue;
+  const loop=new Set();
+  let point=a,area=0;
+  while(!loop.has(String(point))){
+   loop.add(String(point));
+   const b=next.get(String(point));
+   if(!b)throw Error('Open reference silhouette');
+   area+=point[0]*b[1]-point[1]*b[0];
+   point=b;
+  }
+  if(String(point)!==String(a)||!area)throw Error('Invalid reference silhouette');
+  for(const key of loop)winding.set(key,area>0);
+ }
  const result=[];
  for(const [[x,y],[u,v]] of edges.values()){
   const length=Math.hypot(u-x,v-y),dx=(u-x)/length,dy=(v-y)/length;
-  const outer=dx*(24-y)-dy*(32-x)>0;
+  const outer=winding.get(String([x,y]));
   result.push({x,y,dx,dy,length,outer});
  }
  if(!result.length)throw Error('Missing 2D silhouette');

@@ -29,7 +29,13 @@ export function calculate(id,input,limits,api){
   if(entry.result.p.operation!==params[i].operation||entry.id!==input.operations?.[i].id)throw Error('Wrong operation '+(i+1));
  }
  const nc=postReference(result,api);
- const operations=measure(id,input,nc,limits,api.simulationMotionSegments(result));
+ const stream=api.simulationMotionSegments(result);
+ if(input.drawing){
+  const links=new Set((result.hybridLinks??[]).map(([i,j])=>i+','+j));
+  for(const {path,point} of result.adaptive2d?.clearedLinks??[])links.add(path+','+point);
+  stream.links=links;
+ }
+ const operations=measure(id,input,nc,limits,stream);
  for(const [i,op] of operations.entries()){
   const paths=entries[i].result.paths;
   op.metrics.points=paths.reduce((n,path)=>n+path.length,0);
@@ -40,6 +46,8 @@ export function calculate(id,input,limits,api){
 }
 
 export function snapshot(run){
- const operations=run.operations.map(({operation,metrics,locations,pathHash})=>({operation,metrics,locations,pathHash}));
+ const operations=run.operations.map(({operation,metrics,locations,pathHash,layers})=>({
+  operation,metrics,locations,pathHash,...layers?{layers}:{}
+ }));
  return {operations,ncHash:run.ncHash};
 }

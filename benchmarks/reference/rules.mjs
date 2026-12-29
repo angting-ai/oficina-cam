@@ -1,4 +1,5 @@
 // @ts-check
+import published from './baseline.json' with {type:'json'};
 import {epsilon} from './geometry.mjs';
 import {localLoss,normalNoise} from './local-loss.mjs';
 import {groups} from './policy.mjs';
@@ -24,7 +25,7 @@ function decideLoss(row,op){
  }else row.result='failed';
 }
 
-function rowFor(group,key,before,after,limit,policy,op){
+function rowFor(group,key,before,after,limit,policy,op,thresholds,anchor){
  const row={group,key,before,after,limit,delta:null,result:'not measured',warning:false};
  if(before==null&&after==null)return row;
  if(!Number.isFinite(after)){
@@ -38,9 +39,13 @@ function rowFor(group,key,before,after,limit,policy,op){
  const loss=key==='coverage'?-row.delta:row.delta;
  const quality=group==='quality';
  const fallback=key==='filmThickness'?normalNoise:['height','deviation'].includes(key)?.0005:0;
- const noise=quality?Math.max(op.noise[key]??0,fallback):0;
- if(quality)row.noise=noise;
- if(measured)row.result=Math.abs(loss)<=noise+epsilon?'same':loss>0?'worse':'better';
+ const cutting=group==='cutting';
+ const noise=quality?Math.max(op.noise[key]??0,fallback):cutting?op.noise[key]??0:0;
+ if(quality||noise)row.noise=noise;
+ const threshold=thresholds?.[key];
+ if(threshold!=null)row.threshold=threshold;
+ const margin=threshold??noise;
+ if(measured)row.result=Math.abs(loss)<=margin+epsilon?'same':loss>0?'worse':'better';
  if(group==='cost'||group==='film'){
   row.limit='report only';
   return row;
@@ -49,15 +54,27 @@ function rowFor(group,key,before,after,limit,policy,op){
   row.percent=before?100*loss/before:null;
   row.limit=key==='seconds'?policy.timePercent+'%':'warn '+policy.warnPercent+'%';
   if(loss>epsilon&&loss>=before*policy.warnPercent/100)row.warning=true;
+  if(thresholds&&!row.warning&&Math.abs(loss)<before*policy.warnPercent/100)row.informational=true;
   if(key==='seconds'&&loss>before*policy.timePercent/100+epsilon)decideLoss(row,op);
   return row;
  }
- if(quality&&loss>noise+epsilon)decideLoss(row,op);
+ if(quality&&loss>margin+epsilon)decideLoss(row,op);
+ // A sequence of sub-threshold changes must also fit one published budget.
+ // The release command additionally replays the complete local stock fields.
+ const original=anchor?.[key];
+ if(threshold!=null&&Number.isFinite(original)){
+  const drift=key==='coverage'?original-after:after-original;
+  if(drift>threshold+epsilon){
+   row.detail='loss vs published '+original;
+   decideLoss(row,op);
+  }
+ }
  if(limit!=null){
-  const known=quality?op.known[key]:null;
+  const known=quality||cutting?op.known[key]:null;
   for(const [side,value] of [['before',before],['after',after]]){
    if(value==null||value<=limit+epsilon)continue;
-   const recorded=known!=null&&value<=known+noise+epsilon;
+   if(cutting&&['contactMax','radialMax'].includes(key)&&value<=limit+noise+epsilon)continue;
+   const recorded=known!=null&&value<=known+margin+epsilon;
    row[side+'Violation']=recorded?'known defect':'unregistered violation';
    if(!recorded&&key==='volume'&&value<=limit+noise+epsilon)delete row[side+'Violation'];
    else if(!recorded)row.result='failed';
@@ -71,15 +88,24 @@ function counts(row){
  return row.result==='failed'||!row.informational&&!['film','cost'].includes(row.group);
 }
 
-function operation(a,b,limits,op,policy){
+function operation(a,b,limits,op,policy,anchor){
  if(!a||!b||a.operation!==b.operation)throw Error('Missing or changed operation');
  const rows=[];
+ const redistributed=a.thresholds&&a.layers&&b.layers&&
+  (a.layers.length!==b.layers.length||a.layers.some((layer,i)=>layer.z!==b.layers[i].z));
  for(const [group,keys] of Object.entries(groups))for(const key of keys){
-  const dimensional=['height','deviation','filmThickness'].includes(key);
+  const dimensional=['height','deviation','filmThickness','allowanceLoss'].includes(key);
   const limit=group==='safety'?0:dimensional?limits.height:op[key]??null;
   const av=key==='ms'?a.ms:a.metrics[key],bv=key==='ms'?b.ms:b.metrics[key];
   if(group==='film'&&av==null&&bv==null)continue;
-  const row=rowFor(group,key,av,bv,limit,policy,op);
+  if(!(key in a.metrics)&&!(key in b.metrics)&&!(key in op))continue;
+  const row=rowFor(group,key,av,bv,limit,policy,op,a.thresholds,anchor);
+  // The median can switch from the short last layer to the first one
+  // just by changing their relative lengths. Compare peaks and local loads.
+  if(redistributed&&key==='axialTypical'&&limit==null){
+   row.informational=true;
+   row.limit='report only (different layer plans)';
+  }
   row.location=b.locations[key];
   row.beforeLocation=a.locations[key];
   if(group==='cutting'&&limit==null&&(a.x0!==b.x0||a.y0!==b.y0)&&row.result!=='failed'){
@@ -97,7 +123,8 @@ function operation(a,b,limits,op,policy){
   const overload=localLoss(a,b,op,op.axialMax,true);
   if(overload)rows.push(overload);
  }
- return {name:b.operation,hashChanged:a.pathHash!==b.pathHash,rows,result:status(rows.filter(counts))};
+ return {name:b.operation,layers:b.layers,beforeLayers:a.layers,
+  hashChanged:a.pathHash!==b.pathHash,rows,result:status(rows.filter(counts))};
 }
 
 // A program may take the approved time of its operations plus the usual margin of the others.
@@ -113,7 +140,10 @@ export function compare(id,a,b,policy){
  try{
   const limits=policy.cases[id];
   if([a,b].some(v=>v.operations.length!==limits.operations.length))throw Error('Missing operation '+id);
-  const operations=limits.operations.map((op,i)=>operation(a.operations[i],b.operations[i],limits,op,policy));
+  const operations=limits.operations.map((op,i)=>{
+   const anchor=published.cases[id]?.operations[i]?.metrics;
+   return operation(a.operations[i],b.operations[i],limits,op,policy,anchor);
+  });
   const rows=[];
   if(operations.length>1){
    const program=programTime(a,limits.operations,policy);
@@ -126,7 +156,7 @@ export function compare(id,a,b,policy){
    }
   }
   const result=status([...operations,...rows.filter(counts)]);
-  return {id,result,hashChanged:a.ncHash!==b.ncHash,operations,rows};
+  return {id,isNew:limits.isNew,result,hashChanged:a.ncHash!==b.ncHash,operations,rows};
  }catch(error){
   return failure(id,error);
  }

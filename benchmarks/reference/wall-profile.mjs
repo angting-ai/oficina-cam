@@ -35,7 +35,7 @@ function probes(model,p){
  return rays;
 }
 
-export function wallProfile(model,p,floor,noise){
+export function wallProfile(model,p,floor,noise,rays){
  const r=p.diameter/2,bin=x=>Math.floor(x/r),key=(i,j)=>i+j*256;
  const bins=new Map();
  function include(m,height){
@@ -51,7 +51,7 @@ export function wallProfile(model,p,floor,noise){
   }
  }
  function finish(){
-  return probes(model,p).map(([x,y,dx,dy])=>{
+  return (rays??probes(model,p)).map(([x,y,dx,dy])=>{
    const nearby=bins.get(key(bin(x),bin(y)))??[];
    // Find the first swept surface on the normal within one cutter radius.
    let width=r;
