@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -65,6 +66,17 @@ jobs:
         run: |
           node -e "if(!process.env.TAURI_SIGNING_PRIVATE_KEY)throw Error('Configure o segredo TAURI_SIGNING_PRIVATE_KEY antes de compilar o release.');const c=require('./src-tauri/tauri.conf.json');if(!c.plugins?.updater?.pubkey||c.plugins.updater.pubkey.includes('REPLACE_')||c.plugins.updater.requireSignedVersion!==true||c.bundle.createUpdaterArtifacts!==true)throw Error('Configuração de assinatura incompleta.');"
       - run: npm ci
+      - name: Compare all CAM references with the published release
+        run: |
+          mkdir "$RUNNER_TEMP/cam-base"
+          sha=$(node -p "require('./benchmarks/reference/baseline.json').commit")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git archive "$sha" src package.json tests/fixtures/cam-reference.json benchmarks |
+            tar -x -C "$RUNNER_TEMP/cam-base"
+          npm run cam:release -- "$RUNNER_TEMP/cam-base"
+      - name: Summarize measurements
+        if: always()
+        run: cat artifacts/cam-*.md >> "$GITHUB_STEP_SUMMARY"
       - run: npm test
       - run: npm run desktop:prepare
       - name: Verificar manuais localizados contra os hashes do desktop

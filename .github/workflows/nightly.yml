@@ -13,6 +13,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  cam-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Compare all CAM references with the published release
+        run: |
+          mkdir "$RUNNER_TEMP/cam-base"
+          sha=$(node -p "require('./benchmarks/reference/baseline.json').commit")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git archive "$sha" src package.json tests/fixtures/cam-reference.json benchmarks |
+            tar -x -C "$RUNNER_TEMP/cam-base"
+          npm run cam:release -- "$RUNNER_TEMP/cam-base"
+      - name: Summarize measurements
+        if: always()
+        run: cat artifacts/cam-*.md >> "$GITHUB_STEP_SUMMARY"
+
   browser:
     if: github.event_name == 'workflow_dispatch' || github.repository == 'gitalexcampos/oficina-cam'
     runs-on: ubuntu-24.04

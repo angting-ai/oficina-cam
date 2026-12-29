@@ -77,11 +77,56 @@ jobs:
       - run: npm run portable
       - run: npm run test:portable
 
+  cam-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Resolve comparison base
+        id: base
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            BASE_SHA="$(git rev-parse HEAD^1)"
+          fi
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "::error::Missing comparison base (PR base or previous push SHA)"
+            exit 1
+          fi
+          echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ steps.base.outputs.sha }}
+          path: cam-base
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Quick CAM comparison
+        run: npm run cam:quick -- cam-base
+      - name: Complete CAM comparison on relevant changes
+        if: ${{ !cancelled() }}
+        run: |
+          git diff --quiet "$BASE_SHA" HEAD -- src cam-core benchmarks tests scripts package*.json .github/workflows || {
+            test "$?" = 1 || exit 1
+            npm run cam:complete -- cam-base
+          }
+      - name: Summarize measurements
+        if: always()
+        run: cat artifacts/cam-*.md >> "$GITHUB_STEP_SUMMARY"
+
   # One stable name for the branch protection rule.
   complete:
     name: CI complete
     if: always()
-    needs: [lint, test, rust, packages]
+    needs: [lint, test, rust, packages, cam-reference]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
